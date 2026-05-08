@@ -226,6 +226,12 @@ export default function ElectricalCalculator({
     if (onElectricalSystemsUpdate) {
       onElectricalSystemsUpdate(updatedSystems);
     }
+
+    // Trigger recalculation after save
+    setTimeout(() => {
+      calculateAll();
+    }, 100);
+
     setEditingId(null);
     setEditForm(null);
   };
@@ -610,6 +616,15 @@ export default function ElectricalCalculator({
                     <Download className="h-4 w-4 mr-2" />
                     Export CSV
                   </Button>
+                  {!readonly && electricalSystems?.length > 0 && (
+                    <Button
+                      onClick={calculateAll}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      size="sm"
+                    >
+                      Calculate Materials
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardHeader>
@@ -1013,9 +1028,7 @@ export default function ElectricalCalculator({
                     {/* Lighting Section */}
                     <div>
                       <div className="flex justify-between items-center mb-4">
-                        <Label className="text-lg ">
-                          Lighting
-                        </Label>
+                        <Label className="text-lg ">Lighting</Label>
                         <Button
                           onClick={addLighting}
                           size="sm"

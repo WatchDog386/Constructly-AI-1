@@ -2,36 +2,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
 import Hero from "@/components/Hero";
 import WhoItsForSection from "@/components/sections/WhoItsForSection";
 import TestimonialsSection from "@/components/sections/TestimonialsSection";
+import PricingSection from "@/components/sections/PricingSection";
 import PublicLayout from "@/components/PublicLayout";
 
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [darkMode, setDarkMode] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   const [demoOpen, setDemoOpen] = useState(false);
-
-  // Initialize dark mode from localStorage
-  useEffect(() => {
-    const isDark = localStorage.getItem("darkMode") === "true";
-    setDarkMode(isDark);
-    if (isDark) document.documentElement.classList.add("dark");
-  }, []);
-
-  const toggleDarkMode = () => {
-    const newMode = !darkMode;
-    setDarkMode(newMode);
-    localStorage.setItem("darkMode", String(newMode));
-    document.documentElement.classList.toggle("dark", newMode);
-  };
-
-  // Redirect logged-in users to dashboard
-  useEffect(() => {
-    if (user) navigate("/dashboard");
-  }, [user, navigate]);
 
   // Smooth scroll helper
   const scrollTo = (id: string) => {
@@ -77,8 +60,13 @@ const Index = () => {
 
       {/* Testimonials Section */}
       <TestimonialsSection />
+
+      {/* Pricing Section */}
+      <PricingSection />
     </PublicLayout>
   );
 };
 
 export default Index;
+
+// Adjusted logo sizing and UI spacing

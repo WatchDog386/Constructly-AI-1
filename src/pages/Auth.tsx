@@ -113,7 +113,7 @@ const Auth = () => {
       <div
         className="min-h-screen w-full flex items-center justify-center p-4 font-technical relative"
         style={{
-          backgroundImage: `url('https://t4.ftcdn.net/jpg/03/57/34/39/360_F_357343965_u58BFcRrziBVMqgt6liwPHJKcIjHsPnc.jpg')`,
+          backgroundImage: `url('/auth-background.jpg')`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -364,7 +364,7 @@ const Auth = () => {
               >
                 <div className="mb-6 h-20 w-20 flex items-center justify-center ">
                   <img
-                    src="https://jtechai.vercel.app/jtech-small-light.png"
+                    src="https://jtechai.vercel.app/jtech-icon.svg"
                     alt="JTech AI Logo"
                     className="w-20 h-20 object-contain"
                   />
@@ -394,7 +394,7 @@ const Auth = () => {
               >
                 <div className="mb-6 h-20 w-20 flex items-center justify-center ">
                   <img
-                    src="https://jtechai.vercel.app/jtech-small-light.png"
+                    src="https://jtechai.vercel.app/jtech-icon.svg"
                     alt="JTech AI Logo"
                     className="w-20 h-20 object-contain"
                   />

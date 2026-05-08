@@ -333,11 +333,11 @@ const AdminDashboard = () => {
     <div className="min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
         <div className="mb-8">
-          <div className="flex items-center sm:text-2xl text-xl font-bold bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-white dark:to-white bg-clip-text text-transparent">
+          <div className="flex items-center sm:text-2xl text-xl font-bold ">
             <Crown className="sm:w-7 sm:h-7 mr-2 text-primary dark:text-white" />
             <h2 className="text-xl sm:text-2xl">Admin Dashboard</h2>
           </div>
-          <p className="text-sm sm:text-lg bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-blue-400 dark:to-purple-400  text-transparent bg-clip-text mt-2">
+          <p className="text-sm sm:text-lg mt-2">
             Manage users, monitor system performance, and control platform
             settings
           </p>

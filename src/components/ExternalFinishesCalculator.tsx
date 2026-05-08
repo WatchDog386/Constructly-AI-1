@@ -553,15 +553,14 @@ export default function ExternalFinishesCalculator({
               Wall Pointing / Keying
             </CardTitle>
             <CardDescription>
-              Configure wall pointing requirements for external walls (5mm
-              thickness)
+              Configure wall pointing requirements for external walls
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {wallPointingCalculations ? (
-              <div className="space-y-3 bg-amber-50 dark:bg-amber-900/20 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+              <div className="space-y-3 p-3 rounded-2xl border border-border">
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Pointing material requirements (5mm thickness):
+                  Pointing material requirements:
                 </p>
 
                 {/* Cement */}
@@ -621,7 +620,7 @@ export default function ExternalFinishesCalculator({
                 </div>
 
                 {/* Total */}
-                <div className="flex justify-between items-center p-2 bg-white dark:bg-gray-800 rounded border border-amber-300 dark:border-amber-700">
+                <div className="flex justify-between items-center p-2 bg-white dark:bg-gray-800 rounded border">
                   <p className="text-sm text-gray-600 dark:text-gray-400">
                     Total Wall Pointing Cost
                   </p>

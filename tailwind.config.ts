@@ -24,7 +24,7 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         primary: {
-          DEFAULT: "#015B97",
+          DEFAULT: "#f0514e",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {

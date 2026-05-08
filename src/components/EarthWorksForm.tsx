@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Plus, Calculator } from "lucide-react";
+import { Trash2, Plus, Calculator, RefreshCw } from "lucide-react";
 
 export interface EarthworkItem {
   id: string;
@@ -313,6 +313,56 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
     return earthworks.reduce((total, item) => total + calculatePrice(item), 0);
   };
 
+  // Sync depth for all items of the same type to the most recently updated depth
+  const syncEarthworkDepth = (id: string) => {
+    const sourceItem = earthworks.find((e) => e.id === id);
+    if (!sourceItem) return;
+
+    const itemsOfSameType = earthworks.filter(
+      (e) => e.type === sourceItem.type,
+    );
+    const sourceDepth = sourceItem.depth;
+
+    setEarthworks(
+      earthworks.map((item) => {
+        // Only sync items of the same type (excluding the source item itself)
+        if (item.type === sourceItem.type) {
+          const updatedItem = { ...item, depth: sourceDepth };
+
+          // Recalculate volume with new depth
+          updatedItem.volume = calculateVolume(
+            item.length,
+            item.width,
+            sourceDepth,
+            item.area,
+            item.areaSelectionMode,
+            item.type,
+          );
+
+          // Update cost when volume changes
+          updatedItem.cost =
+            parseFloat(updatedItem.volume) * getEarthworkRate();
+
+          // If updating foundation excavation depth, sync it back to foundationDetails.height
+          if (item.type === "foundation-excavation" && setQuote) {
+            setQuote((prev: any) => ({
+              ...prev,
+              foundationDetails: prev.foundationDetails?.map(
+                (foundation: any) => ({
+                  ...foundation,
+                  height: sourceDepth,
+                }),
+              ),
+            }));
+          }
+
+          return updatedItem;
+        }
+        return item;
+      }),
+    );
+  };
+
   // Update earthwork item
   const updateEarthwork = (
     id: string,
@@ -361,6 +411,21 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
                     row.id === groundFloorSlab.id
                       ? { ...row, slabArea: value }
                       : row,
+                  ),
+                }));
+              }
+            }
+
+            // If updating foundation excavation depth, sync it back to foundationDetails.height
+            if (item.type === "foundation-excavation" && field === "depth") {
+              if (setQuote) {
+                setQuote((prev: any) => ({
+                  ...prev,
+                  foundationDetails: prev.foundationDetails?.map(
+                    (foundation: any) => ({
+                      ...foundation,
+                      height: value,
+                    }),
                   ),
                 }));
               }
@@ -438,7 +503,7 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-2xl mt-4 mb-4 flex items-center gap-2 text-gray-900 dark:text-white">
+        <h3 className="text-2xl mt-4 mb-4 flex items-center gap-2 text-foreground">
           Earthworks Calculation
         </h3>
 
@@ -448,7 +513,7 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
             <Card key={earthwork.id} className="p-6">
               <CardContent className="p-0">
                 <div className="flex items-start justify-between mb-4">
-                  <h4 className="font-medium text-gray-900 dark:text-white">
+                  <h4 className="font-medium text-foreground">
                     Earthwork Item #{index + 1}
                   </h4>
                   <Button
@@ -665,17 +730,30 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
 
                   <div className="space-y-2">
                     <Label htmlFor={`depth-${earthwork.id}`}>Depth (m)</Label>
-                    <Input
-                      id={`depth-${earthwork.id}`}
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={earthwork.depth}
-                      onChange={(e) =>
-                        updateEarthwork(earthwork.id, "depth", e.target.value)
-                      }
-                      placeholder="0.0"
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        id={`depth-${earthwork.id}`}
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={earthwork.depth}
+                        key={earthwork.depth}
+                        onChange={(e) =>
+                          updateEarthwork(earthwork.id, "depth", e.target.value)
+                        }
+                        placeholder="0.0"
+                        className="flex-1"
+                      />
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        onClick={() => syncEarthworkDepth(earthwork.id)}
+                        title={`Sync depth with other ${earthwork.type} items`}
+                        className="h-10 w-10"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
 
                   {/* Calculated Values */}
@@ -729,8 +807,8 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
                 </div>
 
                 {/* Calculation Breakdown */}
-                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                <div className="mt-4 p-3 bg-primary/10 dark:bg-primary/30 rounded-lg">
+                  <p className="text-sm text-primary dark:text-white">
                     Calculation: {earthwork.volume}m³ × KES{" "}
                     {earthworkRate.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
@@ -756,13 +834,11 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
 
         {/* Total Summary */}
         {earthworks.length > 0 && (
-          <Card className="mt-6 bg-gradient-to-r from-blue-50 to-green-50 dark:from-blue-900/20 dark:to-green-900/20">
+          <Card className="mt-6 bg-gradient-to-r from-primary to-green-50 dark:from-primary/20 dark:to-green-900/20">
             <CardContent className="p-4">
               <div className="flex justify-between items-center">
                 <div>
-                  <h4 className="text-gray-900 dark:text-white">
-                    Total Earthworks Cost
-                  </h4>
+                  <h4 className="text-foreground">Total Earthworks Cost</h4>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {earthworks.length} item(s) • Total Volume:{" "}
                     {earthworks

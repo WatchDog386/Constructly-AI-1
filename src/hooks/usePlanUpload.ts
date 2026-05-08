@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { v4 as uuidv4 } from "uuid";
-import { planParserService } from "@/services/planParserService";
+import { apiService } from "@/services/api/api";
 import { ExtractedPlan } from "@/contexts/PlanContext";
 
 export interface PlanAnalysis {
@@ -82,17 +82,17 @@ export const usePlanUpload = () => {
 
       if (fileOrUrl instanceof File) {
         // If it's a File object, use parsePlanFile with optional BBS file
-        result = await planParserService.parsePlanFile(fileOrUrl, bbsFile);
+        result = await apiService.parsePlanFile(fileOrUrl, bbsFile);
       } else {
         // If it's a URL string, use parsePlanFromUrl
-        result = await planParserService.parsePlanFromUrl(fileOrUrl);
+        result = await apiService.parsePlanFromUrl(fileOrUrl);
       }
 
       toast({
         title: "Plan Analyzed",
         description: `Plan analyzed successfully. Found ${
           result.floors || 1
-      } floor(s). Rebar calculation method: ${result.rebar_calculation_method || "NORMAL_REBAR_MODE"}.`,
+        } floor(s). Rebar calculation method: ${result.rebar_calculation_method || "NORMAL_REBAR_MODE"}.`,
       });
 
       return result;

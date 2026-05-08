@@ -197,11 +197,11 @@ const Profile = () => {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8 flex items-center justify-between items-start">
           <div className="items-center">
-            <h1 className="sm:text-3xl items-center text-2xl flex bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-white dark:to-white bg-clip-text text-transparent">
+            <h1 className="sm:text-3xl items-center text-2xl flex ">
               <LucidePersonStanding className="sm:w-7 sm:h-7 mr-2 text-primary dark:text-white" />
               <h2 className="text-xl sm:text-2xl">Profile</h2>
             </h1>
-            <p className="text-sm sm:text-lg bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-blue-400 dark:to-purple-400 text-transparent bg-clip-text mt-2">
+            <p className="text-sm sm:text-lg mt-2">
               Manage your account and subscription
             </p>
           </div>

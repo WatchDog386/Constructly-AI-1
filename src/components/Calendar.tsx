@@ -155,7 +155,7 @@ const Calendar = () => {
         <h2 className="sm:text-2xl text-lg font-bold">Calendar</h2>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="text-white hover:bg-blue-500">
+            <Button className="text-white">
               <Plus className="w-4 h-4 mr-2 text-white" />
               Add Event
             </Button>
@@ -311,16 +311,14 @@ const Calendar = () => {
                           !isCurrentMonth
                             ? "bg-slate-50 dark:glass border-slate-100 dark:border-slate-800 text-slate-400"
                             : isSelected
-                              ? "bg-primary border-blue-600 text-white shadow-md scale-105"
+                              ? "bg-primary/70 border-primary text-white shadow-md scale-105"
                               : isTodayDate
                                 ? "bg-amber-50 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-slate-900 dark:text-white shadow-sm"
-                                : "bg-white dark:bg-blue-900/10 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white hover:border-blue-400 hover:shadow-md"
+                                : "bg-white dark:bg-blue-900/10 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white hover:border-primary hover:shadow-md"
                         }
                       `}
                     >
-                      <span className=" text-sm">
-                        {format(date, "d")}
-                      </span>
+                      <span className=" text-sm">{format(date, "d")}</span>
                       {eventCount > 0 && (
                         <span
                           className={`

@@ -11,14 +11,16 @@ import React, {
 import {
   useRebarCalculator,
   useRebarPrices,
+  createRebarSnapshot,
+  defaultRebarQSSettings,
+  RebarRow,
+} from "@/hooks/useRebarCalculator";
+import {
   CalcInput,
   ElementTypes,
   RebarSize,
-  RebarRow,
   BBSRow,
-  createRebarSnapshot,
   RebarQSSettings,
-  defaultRebarQSSettings,
   ReinforcementType,
   MESH_PROPERTIES,
   STANDARD_MESH_SHEETS,
@@ -31,7 +33,7 @@ import {
   DEFAULT_STEEL_INTENSITIES,
   INTENSITY_BOUNDS,
   REBAR_PROPERTIES,
-} from "@/hooks/useRebarCalculator";
+} from "@/types/rebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -587,7 +589,6 @@ export default function RebarCalculatorForm({
       const concreteRow = findMatchingConcreteRow(element, rowName);
 
       if (!concreteRow) {
-        console.log(`No matching concrete row found for element: ${element}`);
         return;
       }
 
@@ -663,7 +664,7 @@ export default function RebarCalculatorForm({
     rowsState.map((r) => r.name).join(","),
   ]);
 
-  const { results, totals } = useRebarCalculator(
+  const { results, totals, calculate, isLoading } = useRebarCalculator(
     rowsState,
     qsSettings,
     profile?.location || "Nairobi",
@@ -671,6 +672,30 @@ export default function RebarCalculatorForm({
 
   const prices = useRebarPrices(profile?.location || "Nairobi");
 
+  /**
+   * Recalculate estimated steel when wastage percentage changes
+   */
+  useEffect(() => {
+    setRowsState((prevRows) => {
+      const newRows = prevRows.map((row) => {
+        if (row.concreteVolumeM3 && row.steelIntensityKgPerM3) {
+          const concreteVolume =
+            parseFloat(row.concreteVolumeM3.toString()) || 0;
+          const steelIntensity = parseFloat(row.steelIntensityKgPerM3 || "0");
+          const wastageMultiplier = 1 + qsSettings.wastagePercent / 100;
+          return {
+            ...row,
+            estimatedSteelKg: parseFloat(
+              (concreteVolume * steelIntensity * wastageMultiplier).toFixed(1),
+            ),
+          };
+        }
+        return row;
+      });
+      pushRowsDebounced(newRows);
+      return newRows;
+    });
+  }, [qsSettings.wastagePercent, pushRowsDebounced]);
   /**
    * Auto-fill steel intensity based on element type
    */
@@ -906,7 +931,7 @@ export default function RebarCalculatorForm({
 
   return (
     <div className="space-y-6">
-      <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-900 border-blue-200">
+      <Card className="">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-primary dark:text-blue-100">
             <Calculator className="w-5 h-5" />
@@ -916,26 +941,26 @@ export default function RebarCalculatorForm({
         <CardContent className="sm:p-6 p-1">
           <div className="grid grid-cols-2 md:grid-cols-4 items-center justify-center text-center justify-center gap-4 text-sm">
             <div className="space-y-1">
-              <div className="text-blue-700 font-medium">Total Length</div>
-              <div className="text-lg font-bold text-primary dark:text-blue-600">
+              <div className="font-medium">Total Length</div>
+              <div className="text-lg font-bold">
                 {totals.totalLengthM?.toFixed(0) || 0} m
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-green-700 font-medium">Total Weight</div>
-              <div className="text-lg font-bold text-green-900 dark:text-green-600">
+              <div className="font-medium">Total Weight</div>
+              <div className="text-lg font-bold">
                 {totals.totalWeightKg?.toFixed(0) || 0} kg
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-purple-700 font-medium">Total Sheets</div>
-              <div className="text-lg font-bold text-purple-900 dark:text-purple-600">
+              <div className="font-medium">Total Sheets</div>
+              <div className="text-lg font-bold">
                 {totals.totalSheets?.toFixed(0) || 0}
               </div>
             </div>
             <div className="space-y-1">
-              <div className="text-orange-700 font-medium">Total Cost</div>
-              <div className="text-lg font-bold text-orange-900 dark:text-orange-600">
+              <div className="font-medium">Total Cost</div>
+              <div className="text-lg font-bold">
                 Ksh {Math.round(getTotalCost).toLocaleString()}
               </div>
             </div>
@@ -943,7 +968,7 @@ export default function RebarCalculatorForm({
 
           {totals.breakdown && totals.totalLengthM > 0 && (
             <div className="mt-4 pt-4 border-t border-blue-200">
-              <div className="text-sm text-blue-700 dark:text-blue-50 font-medium mb-2">
+              <div className="text-sm font-medium mb-2">
                 Bar Length Breakdown:
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
@@ -1690,13 +1715,7 @@ export default function RebarCalculatorForm({
                       </Label>
                       <div className="border rounded px-3 py-2 bg-white dark:bg-slate-950">
                         <p className="text-sm ">
-                          {row.concreteVolumeM3 && row.steelIntensityKgPerM3
-                            ? (
-                                parseFloat(row.concreteVolumeM3.toString()) *
-                                parseFloat(row.steelIntensityKgPerM3)
-                              ).toFixed(1)
-                            : "0.0"}
-                          {" kg"}
+                          {row.estimatedSteelKg || "0.0"} kg
                         </p>
                         <p className="text-xs text-gray-500">Auto-calculated</p>
                       </div>
@@ -3201,6 +3220,18 @@ export default function RebarCalculatorForm({
             </Card>
           );
         })}
+
+        {rowsState.length > 0 && (
+          <div className="flex justify-center pt-6">
+            <Button
+              onClick={calculate}
+              disabled={isLoading}
+              className="bg-green-600 hover:bg-green-700 text-white px-8"
+            >
+              {isLoading ? "Calculating..." : "Calculate Materials"}
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Bar Bending Schedule (BBS) Section */}

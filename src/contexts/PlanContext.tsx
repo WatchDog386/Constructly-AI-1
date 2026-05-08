@@ -15,7 +15,7 @@ import {
   RebarSize,
   ReinforcementType,
   RetainingWallType,
-} from "@/hooks/useRebarCalculator";
+} from "@/types/rebar";
 import React, { createContext, useContext, useState } from "react";
 
 export interface EquipmentSection {

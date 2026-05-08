@@ -63,7 +63,7 @@ import {
   Window,
 } from "@/hooks/useMasonryCalculatorNew";
 import { WallSection } from "@/hooks/useMasonryCalculatorNew";
-import { planParserService } from "@/services/planParserService";
+import { apiService } from "@/services/api/api";
 
 // RISA Color Palette
 const RISA_BLUE = "#015B97";
@@ -418,7 +418,7 @@ const UploadPlan = () => {
     bbs?: File,
   ): Promise<ExtractedPlan> => {
     try {
-      const parsedData = await planParserService.parsePlanFile(file, bbs);
+      const parsedData = await apiService.parsePlanFile(file, bbs);
 
       // Calculate build area from length and width with 300% multiplier
       let calculatedBuildArea = parsedData.projectInfo?.totalArea || 0;
@@ -1053,11 +1053,11 @@ const UploadPlan = () => {
           className="flex items-center justify-between mb-10"
         >
           <div className="text-center">
-            <div className="flex items-center sm:text-2xl text-xl bg-gradient-to-r from-blue-700 via-primary to-primary/90 dark:from-white dark:via-white dark:to-white dark:from-white dark:via-white dark:to-white  bg-clip-text text-transparent">
-              <UploadCloud className="sm:w-7 sm:h-7 mr-2 text-blue-700 dark:text-white dark:text-white" />
+            <div className="flex items-center sm:text-2xl text-xl">
+              <UploadCloud className="sm:w-7 sm:h-7 mr-2 text-primary dark:text-white" />
               <h2 className="text-2xl ">Upload & Analyze Plan</h2>
             </div>
-            <p className="text-sm sm:text-lg bg-gradient-to-r from-blue-700 via-primary to-primary/90 dark:from-white dark:via-white dark:to-white    text-transparent bg-clip-text mt-2">
+            <p className="text-sm sm:text-lg     mt-2">
               AI-powered extraction of rooms, dimensions, doors, and windows —
               instantly generate accurate construction estimates.
             </p>
@@ -1114,10 +1114,8 @@ const UploadPlan = () => {
                         </motion.div>
                         <span
                           className={`text-sm font-medium ${
-                            isActive || isDone
-                              ? "text-primary dark:text-blue-400"
-                              : "text-gray-500 dark:text-gray-400"
-                          }`}
+                            isActive ? "" : "text-gray-500 dark:text-gray-400"
+                          } ${isDone ? "text-green-500 dark:text-green-400" : ""}`}
                         >
                           {step.label}
                         </span>
@@ -1127,7 +1125,7 @@ const UploadPlan = () => {
                 </div>
                 <div className="w-full bg-gray-100 dark:bg-gray-700 rounded-full h-2">
                   <motion.div
-                    className="h-2 rounded-full"
+                    className="h-2 rounded-full bg-primary"
                     initial={{ width: "0%" }}
                     animate={{
                       width:
@@ -1138,7 +1136,6 @@ const UploadPlan = () => {
                             : "100%",
                     }}
                     transition={{ duration: 0.5 }}
-                    style={{ backgroundColor: RISA_BLUE }}
                   />
                 </div>
                 <motion.p
@@ -1160,7 +1157,7 @@ const UploadPlan = () => {
                         {[0, 1, 2].map((i) => (
                           <motion.div
                             key={i}
-                            className="w-2 h-2 bg-blue-500 rounded-full"
+                            className="w-2 h-2 bg-primary rounded-full"
                             animate={{ scale: [1, 1.5, 1] }}
                             transition={{
                               duration: 1.2,
@@ -1176,7 +1173,7 @@ const UploadPlan = () => {
                         AI is analyzing your plan...
                       </span>
                       {analysisTimeLeft !== null && (
-                        <span className="text-xs text-primary dark:text-blue-400 font-medium">
+                        <span className="text-xs text-primary font-medium">
                           Est. time: {analysisTimeLeft}s
                         </span>
                       )}
@@ -1435,8 +1432,8 @@ const UploadPlan = () => {
                     <div className="scrollbar-hide">
                       <div className="flex items-center justify-between mb-6">
                         <h3 className="sm:text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center">
-                          <span className="bg-blue-100 dark:bg-primary p-2 rounded-full mr-3">
-                            <FileText className="sm:w-5 sm:h-5 text-primary dark:text-blue-300" />
+                          <span className="bg-red-100 dark:bg-primary p-2 rounded-full mr-3">
+                            <FileText className="sm:w-5 sm:h-5 text-primary dark:text-red-100" />
                           </span>
                           Edit Extracted Plan
                         </h3>
@@ -2450,9 +2447,9 @@ const UploadPlan = () => {
                           <div className="space-y-6">
                             {/* Plan File Upload Section */}
                             <div>
-                              <div className="border-2 border-dashed border-blue-300 dark:border-blue-500 rounded-2xl p-12 text-center transition-all hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-xl bg-blue-50/30 dark:bg-primary/20">
-                                <UploadCloud className="w-16 h-16 mx-auto mb-4 text-blue-400 dark:text-blue-300" />
-                                <p className="mb-4 text-slate-600 dark:text-slate-300 font-medium">
+                              <div className="border-2 border-dashed dark:border-primary rounded-2xl p-12 text-center transition-all hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-xl bg-blue-50/30 dark:bg-primary/20">
+                                <UploadCloud className="w-16 h-16 mx-auto mb-4 " />
+                                <p className="mb-4 font-medium">
                                   Drag & drop your plan or click to upload
                                 </p>
                                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -2677,7 +2674,7 @@ const UploadPlan = () => {
                             <Button
                               onClick={handleDone}
                               disabled={false}
-                              className="flex-1 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-primary hover:to-indigo-700 font-bold  h-14 shadow-lg transition-all"
+                              className="flex-1 font-bold  h-14 shadow-lg transition-all"
                             >
                               {currentStep !== "complete" ? (
                                 <>
@@ -2707,20 +2704,18 @@ const UploadPlan = () => {
                       onDragLeave={handlePlanDragLeave}
                       onDragOver={handlePlanDragOver}
                       onDrop={handlePlanDrop}
-                      className={`border-2 border-dashed rounded-3xl p-12 text-center transition-all hover:shadow-xl ${
+                      className={`border-2 border-dashed border-primary/70 rounded-3xl p-12 text-center transition-all hover:shadow-xl ${
                         planDragActive
-                          ? "border-blue-500 bg-blue-100 dark:bg-blue-900/40 shadow-lg"
-                          : "border-blue-300 dark:border-blue-500 bg-blue-50/30 dark:bg-primary/20 hover:border-blue-500 dark:hover:border-blue-400"
+                          ? "border-primary shadow-lg"
+                          : "bg-primary/10 hover:border-primary"
                       }`}
                     >
                       <UploadCloud
                         className={`w-16 h-16 mx-auto mb-4 transition-colors ${
-                          planDragActive
-                            ? "text-blue-600 dark:text-blue-300 animate-bounce"
-                            : "text-blue-400 dark:text-blue-300"
+                          planDragActive ? "animate-bounce" : ""
                         }`}
                       />
-                      <p className="mb-4 text-slate-600 dark:text-slate-300 font-medium">
+                      <p className="mb-4 font-medium">
                         {planDragActive
                           ? "Drop your plan file here"
                           : "Drag & drop your plan or click to upload"}

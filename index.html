@@ -2,11 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link
-      rel="icon"
-      href="https://jtechai.vercel.app/jtech-small-color.png"
-      type="image/svg+xml"
-    />
+    <link rel="icon" href="/jtech-icon.svg" type="image/svg+xml" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JTech AI - Professional Construction Management SaaS</title>
@@ -24,10 +20,7 @@
       property="og:description"
       content="AI-powered construction management platform. Generate accurate quotes, manage projects, and grow your business with Jtech AI."
     />
-    <meta
-      property="og:image"
-      content="https://jtechai.vercel.app/color-icon-left-layout.png"
-    />
+    <meta property="og:image" content="/logo4.jpg" />
     <meta property="og:url" content="https://jtechai.vercel.app" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@jtech_ke" />
@@ -36,16 +29,86 @@
       content="https://jtechai.vercel.app/jtech-small-color.png"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
     <style>
+      :root {
+        --bg-color: #fcfdfd; /* Matches Hero background */
+        --logo-gold: #d4af37;
+        --text-color: #1a1a1a;
+        --accent: #43b02a;
+        --transition-duration: 0.8s;
+      }
+
       body {
         margin: 0;
-        background-color: #f5f7fa;
-        font-family: "Outfit", sans-serif;
+        background:
+          radial-gradient(
+            1000px 420px at 8% 96%,
+            rgba(240, 81, 78, 0.08),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 380px at 92% 12%,
+            rgba(240, 81, 78, 0.06),
+            transparent 62%
+          ),
+          #fcfdfd !important;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          "Noto Sans",
+          sans-serif;
+        color: var(--text-color);
+        overflow-x: hidden;
       }
+
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: -2;
+        opacity: 0.24;
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0,
+          transparent 220px,
+          rgba(240, 81, 78, 0.28) 221px,
+          transparent 222px,
+          transparent 520px
+        );
+      }
+
+      /* Hero pattern replicated for loading screen */
+      body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: linear-gradient(
+          105deg,
+          #f2f6f9 0%,
+          #f2f6f9 42%,
+          transparent 42.2%
+        );
+        pointer-events: none;
+        z-index: -2;
+      }
+
       .app-loader {
         position: fixed;
         inset: 0;
@@ -54,525 +117,943 @@
         justify-content: center;
         align-items: center;
         z-index: 9999;
-        background: linear-gradient(135deg, #f5f7fa, #e9eef5);
-        overflow: hidden;
-        gap: 40px;
+        /* Transparent so body pattern shows through */
+        background: transparent;
+        gap: 30px;
+        opacity: 0;
+        animation: fade-in var(--transition-duration) ease-out forwards;
       }
 
-      /* Blueprint grid background */
-      .app-loader::before {
+      /* Logo container to handle the complex structure */
+      .logo-outer {
+        position: relative;
+        z-index: 30;
+        transform: scale(1.1);
+        perspective: 1000px; /* Essential for 3D rotation */
+      }
+
+      /* Remodeled hexagonal interlocking logo as a sleek, background-less asset */
+      .logo-model {
+        position: relative;
+        width: 300px;
+        height: 300px;
+        animation:
+          logo-float 4s ease-in-out infinite,
+          logo-rotate-3d 8s linear infinite;
+        transform-style: preserve-3d;
+        mix-blend-mode: screen; /* Helps blend black background of jpg */
+      }
+
+      /* Adding a shimmer light effect across the gold facets */
+      .logo-model::after {
         content: "";
         position: absolute;
         inset: 0;
-        background-image:
-          linear-gradient(rgba(0, 119, 182, 0.06) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(0, 119, 182, 0.06) 1px, transparent 1px);
-        background-size: 40px 40px;
-        animation: grid-move 12s linear infinite;
+        border-radius: 50%;
+        background: linear-gradient(
+          120deg,
+          transparent 0%,
+          rgba(67, 176, 42, 0.2) 50%,
+          transparent 100%
+        );
+        filter: blur(12px);
+        transform: translateZ(10px);
+        animation: logo-shimmer 4s ease-in-out infinite;
+        pointer-events: none;
       }
 
-      /* ---------- BLOCK BLUE CRANE MOCKUP (moving) ---------- */
-      .crane-mockup {
+      /* Brand Text */
+      .brand-text {
         position: relative;
-        width: 400px;
-        height: 240px;
-        margin-bottom: 0px;
-        z-index: 20;
-        filter: drop-shadow(0 12px 18px rgba(0, 70, 140, 0.3));
-      }
-
-      /* === base / track (dark blue) === */
-      .crane-track {
-        position: absolute;
-        bottom: 8px;
-        left: 20px;
-        width: 340px;
-        height: 20px;
-        background: #1f4b8a;
-        border-radius: 10px;
-        box-shadow:
-          0 6px 0 #0f2d55,
-          inset 0 2px 5px #7aa5d9;
-        z-index: 2;
-      }
-
-      /* track blocks / tread */
-      .crane-track::after {
-        content: "";
-        position: absolute;
-        top: 3px;
-        left: 15px;
-        width: 310px;
-        height: 6px;
-        background: repeating-linear-gradient(
-          90deg,
-          #4f7eb3 0px,
-          #4f7eb3 16px,
-          #2b5a96 16px,
-          #2b5a96 26px
-        );
-        border-radius: 4px;
-      }
-
-      /* === tower (vertical mast) - big blue block === */
-      .crane-tower {
-        position: absolute;
-        bottom: 28px;
-        left: 160px;
-        width: 50px;
-        height: 150px;
-        background: #2c5da8;
-        border-radius: 10px 10px 0 0;
-        box-shadow:
-          inset -5px -5px 0 #1b3a70,
-          inset 5px 5px 0 #5a8bd0,
-          0 10px 0 #0f2d55;
-        z-index: 3;
-        transform: rotate(0.5deg); /* subtle movement */
-        animation: tower-sway 3s infinite alternate ease-in-out;
-      }
-
-      /* tower windows / vents (block style) */
-      .crane-tower::before {
-        content: "";
-        position: absolute;
-        top: 25px;
-        left: 12px;
-        width: 26px;
-        height: 20px;
-        background: #1a3f70;
-        border-radius: 6px;
-        box-shadow:
-          0 30px 0 #1a3f70,
-          0 60px 0 #1a3f70,
-          inset 0 0 0 3px #608bcf;
-      }
-
-      /* === jib (horizontal arm) - long blue block === */
-      .crane-jib {
-        position: absolute;
-        bottom: 118px;
-        left: 70px;
-        width: 260px;
-        height: 30px;
-        background: #3471b5;
-        border-radius: 20px 20px 8px 8px;
-        box-shadow:
-          inset -4px -4px 0 #1d4990,
-          inset 4px 4px 0 #79b0f0,
-          0 8px 0 #15407a;
-        z-index: 4;
-        transform-origin: right center;
-        animation: jib-lift 3.6s infinite alternate ease-in-out;
-      }
-
-      /* jib reinforcement blocks */
-      .crane-jib::before {
-        content: "";
-        position: absolute;
-        top: 5px;
-        left: 30px;
-        width: 200px;
-        height: 8px;
-        background: repeating-linear-gradient(
-          90deg,
-          #f4d27e 0px,
-          #f4d27e 15px,
-          #d9a341 15px,
-          #d9a341 25px
-        );
-        border-radius: 4px;
-        opacity: 0.9;
-        box-shadow: 0 8px 0 #bd882b;
-      }
-
-      /* === counterweight (big blue box on right) === */
-      .crane-counter {
-        position: absolute;
-        bottom: 110px;
-        left: 290px;
-        width: 60px;
-        height: 40px;
-        background: #174584;
-        border-radius: 12px;
-        box-shadow:
-          inset -3px -3px 0 #0b2652,
-          0 10px 0 #0e2b57,
-          8px 0 0 #1d3770;
-        z-index: 5;
-        transform: skewX(-2deg);
-        animation: counter-bob 2.2s infinite alternate;
-      }
-
-      /* counterweight stripes */
-      .crane-counter::after {
-        content: "";
-        position: absolute;
-        top: 8px;
-        left: 10px;
-        width: 40px;
-        height: 8px;
-        background: #7da2d1;
-        border-radius: 6px;
-        box-shadow: 0 14px 0 #7da2d1;
-      }
-
-      /* === cab (operator cabin) - bright blue === */
-      .crane-cab {
-        position: absolute;
-        bottom: 135px;
-        left: 200px;
-        width: 36px;
-        height: 28px;
-        background: #0088cc;
-        border-radius: 12px 12px 4px 4px;
-        box-shadow:
-          inset -3px -3px 0 #006199,
-          0 6px 0 #005688;
-        z-index: 6;
-        transform: rotate(1deg);
-        animation: cab-shake 2s infinite alternate;
-      }
-
-      /* cab window */
-      .crane-cab::after {
-        content: "";
-        position: absolute;
-        top: 5px;
-        left: 8px;
-        width: 20px;
-        height: 12px;
-        background: #bee0ff;
-        border-radius: 6px;
-        border: 2px solid #005faf;
-      }
-
-      /* === winch drum (block near cab) === */
-      .crane-winch {
-        position: absolute;
-        bottom: 125px;
-        left: 240px;
-        width: 30px;
-        height: 22px;
-        background: #3f6db0;
-        border-radius: 30%;
-        box-shadow:
-          inset -2px -2px 0 #1d3f75,
-          0 6px 0 #16427b;
-        z-index: 5;
-        transform: rotate(5deg);
-        animation: winch-spin 4s infinite linear;
-      }
-
-      /* winch detail */
-      .crane-winch::before {
-        content: "";
-        position: absolute;
-        left: 5px;
-        top: 4px;
-        width: 20px;
-        height: 6px;
-        background: #d4af37;
-        border-radius: 4px;
-        box-shadow: 0 7px 0 #b38b40;
-      }
-
-      /* === hook block (moving) - medium blue === */
-      .hook-block {
-        position: absolute;
-        bottom: 30px;
-        left: 160px;
-        width: 36px;
-        height: 40px;
-        background: #2d69b0;
-        border-radius: 12px 12px 20px 20px;
-        box-shadow:
-          inset -3px -3px 0 #12428a,
-          0 8px 0 #1a3e7c,
-          0 12px 8px rgba(0, 0, 0, 0.2);
-        z-index: 10;
-        animation: hoist-motion 2.2s infinite alternate ease-in-out;
-      }
-
-      /* hook (simple block style) */
-      .hook-block::after {
-        content: "";
-        position: absolute;
-        bottom: -18px;
-        left: 8px;
-        width: 20px;
-        height: 22px;
-        border: 6px solid #5a8fd0;
-        border-top: none;
-        border-right: none;
-        border-radius: 0 0 0 30px;
-        transform: rotate(-6deg);
-      }
-
-      /* hook tip */
-      .hook-block::before {
-        content: "";
-        position: absolute;
-        bottom: -22px;
-        left: 19px;
-        width: 10px;
-        height: 14px;
-        background: #f5c542;
-        clip-path: polygon(0 0, 100% 0, 50% 100%);
-        z-index: 11;
-      }
-
-      /* === cable (thick line) === */
-      .crane-cable {
-        position: absolute;
-        bottom: 95px;
-        left: 177px;
-        width: 6px;
-        height: 80px;
-        background: repeating-linear-gradient(
-          180deg,
-          #7a9ed6 0px,
-          #7a9ed6 8px,
-          #3165b0 8px,
-          #3165b0 16px
-        );
-        border-radius: 6px;
-        box-shadow: 2px 2px 0 #102b4e;
-        z-index: 8;
-        transform-origin: top;
-        animation: cable-stretch 2.2s infinite alternate;
-      }
-
-      /* small connector */
-      .crane-cable::after {
-        content: "";
-        position: absolute;
-        bottom: -6px;
-        left: -4px;
-        width: 14px;
-        height: 12px;
-        background: #5f8fd0;
-        border-radius: 6px;
-      }
-
-      /* additional moving elements: floating load indicator (tiny block) */
-      .load-cube {
-        position: absolute;
-        bottom: 6px;
-        left: 190px;
-        width: 16px;
-        height: 16px;
-        background: #ffd966;
-        border-radius: 4px;
-        box-shadow: 0 4px 0 #b08213;
-        z-index: 12;
-        animation: cube-swing 2.2s infinite alternate;
-      }
-
-      /* ---------- LOGO (block style harmony) ---------- */
-      .logo-pulse {
-        animation:
-          logo-intro 1.8s ease-out forwards,
-          logo-float 3s ease-in-out infinite 1.8s;
+        font-size: 2.5rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: white;
+        margin-top: 10px;
+        margin-bottom: 30px;
         opacity: 0;
-        transform: scale(0.45);
-        z-index: 30;
-        filter: drop-shadow(0 8px 16px #1f4973);
+        animation: text-reveal 1s ease-out 0.6s forwards;
+        text-align: center;
+      }
+      .brand-text span {
+        font-weight: 700;
+        color: var(--accent);
       }
 
-      /* progress bar refined */
-      .progress-bar {
-        width: 300px;
-        height: 10px;
-        background: #c9d6e9;
-        border-radius: 999px;
-        overflow: hidden;
+      /* Sleek Framer Motion-style morphing loader replacing the long bar */
+      .framer-style-spinner {
+        width: 50px;
+        height: 50px;
         position: relative;
-        z-index: 30;
-        box-shadow:
-          inset 0 3px 6px #a3b5d1,
-          0 4px 0 #6279a3;
+        animation: framer-spin 2.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)
+          infinite;
       }
 
-      .progress-fill {
-        height: 100%;
-        width: 44%;
-        background: linear-gradient(90deg, #0d5fa8, #3b9ee0, #0d5fa8);
-        animation: load-slide 1.9s infinite cubic-bezier(0.55, 0.3, 0.3, 0.8);
-        border-radius: 999px;
+      /* Base fade-in wrapper for spinner */
+      .spinner-wrapper {
+        opacity: 0;
+        animation: fade-in 1s ease-out 1.2s forwards;
       }
 
-      /* animations for movement */
-
-      @keyframes tower-sway {
-        0% {
-          transform: rotate(0deg) translateX(0);
-        }
-        100% {
-          transform: rotate(1deg) translateX(2px);
-        }
+      .framer-box {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        opacity: 1;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
       }
 
-      @keyframes jib-lift {
-        0% {
-          transform: rotate(0deg);
-          bottom: 118px;
-        }
-        100% {
-          transform: rotate(0.8deg);
-          bottom: 116px;
-        }
+      .box-1 {
+        top: 0;
+        left: 0;
+        background: #e63946;
+        animation: box-pulse 1.5s infinite ease-in-out;
+      }
+      .box-2 {
+        top: 0;
+        right: 0;
+        background: #ffcc00;
+        animation: box-pulse 1.5s infinite ease-in-out 0.2s;
+      }
+      .box-3 {
+        bottom: 0;
+        left: 0;
+        background: #43b02a;
+        animation: box-pulse 1.5s infinite ease-in-out 0.6s;
+      }
+      .box-4 {
+        bottom: 0;
+        right: 0;
+        background: #0077b6;
+        animation: box-pulse 1.5s infinite ease-in-out 0.4s;
       }
 
-      @keyframes counter-bob {
-        0% {
-          transform: translateY(0) skewX(-2deg);
-        }
-        100% {
-          transform: translateY(-4px) skewX(-2deg);
-        }
-      }
+      /* Animations */
 
-      @keyframes cab-shake {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(2deg);
-        }
-      }
-
-      @keyframes winch-spin {
-        0% {
-          transform: rotate(0deg);
-        }
-        100% {
-          transform: rotate(10deg);
-        }
-      }
-
-      @keyframes hoist-motion {
-        0% {
-          bottom: 30px;
-          left: 160px;
-        }
-        100% {
-          bottom: 45px;
-          left: 156px;
-        }
-      }
-
-      @keyframes cable-stretch {
-        0% {
-          height: 80px;
-          bottom: 95px;
-        }
-        100% {
-          height: 95px;
-          bottom: 80px;
-        }
-      }
-
-      @keyframes cube-swing {
-        0% {
-          transform: translateX(0) rotate(0deg);
-          bottom: 6px;
-        }
-        100% {
-          transform: translateX(8px) rotate(15deg);
-          bottom: 12px;
-        }
-      }
-
-      @keyframes logo-intro {
-        0% {
-          opacity: 0;
-          transform: scale(0.3) rotate(-10deg);
-        }
-        60% {
-          opacity: 1;
-          transform: scale(1.08) rotate(2deg);
-        }
-        100% {
-          opacity: 1;
-          transform: scale(1) rotate(0deg);
-        }
-      }
-
-      @keyframes logo-float {
-        0%,
-        100% {
-          transform: translateY(0);
-        }
-        50% {
-          transform: translateY(-10px);
-        }
-      }
-
-      @keyframes grid-move {
+      @keyframes fade-in {
         from {
-          background-position: 0 0;
+          opacity: 0;
         }
         to {
-          background-position: 40px 40px;
+          opacity: 1;
         }
       }
 
-      @keyframes load-slide {
+      /* --- ADVANCED 3D ARCHITECTURAL ANIMATION --- */
+      .story-container {
+        width: 300px;
+        height: 300px;
+        perspective: 1500px; /* Enhanced perspective for deep 3D */
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .holo-wrapper {
+        position: relative;
+        width: 140px;
+        height: 140px;
+        transform-style: preserve-3d;
+        transform: rotateX(60deg) rotateZ(45deg);
+        animation:
+          continuous-rotate 6s linear infinite,
+          morph-to-doc 1.2s cubic-bezier(0.86, 0, 0.07, 1) forwards 3.2s;
+      }
+
+      /* Base Grid / Foundation */
+      .orbit-ring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        border-radius: 50%;
+        border: 2px dashed rgba(212, 175, 55, 0.6);
+        box-shadow:
+          0 0 15px rgba(212, 175, 55, 0.3),
+          inset 0 0 10px rgba(212, 175, 55, 0.2);
+        opacity: 0;
+      }
+      .ring-1 {
+        width: 180px;
+        height: 180px;
+        animation:
+          spin-ring 4s linear infinite,
+          layer-fade 0.5s forwards 3.2s,
+          ring-appear 1s ease-out forwards 0s;
+      }
+      .ring-2 {
+        width: 220px;
+        height: 220px;
+        border: 1px solid rgba(0, 103, 177, 0.7);
+        animation:
+          spin-ring-rev 5s linear infinite,
+          layer-fade 0.5s forwards 3.2s,
+          ring-appear 1s ease-out forwards 0.2s;
+      }
+      .ring-3 {
+        width: 260px;
+        height: 260px;
+        border: 2px dotted rgba(67, 176, 42, 0.5);
+        animation:
+          spin-ring 6s linear infinite,
+          layer-fade 0.5s forwards 3.2s,
+          ring-appear 1s ease-out forwards 0.4s;
+      }
+
+      .ai-core {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 120px;
+        height: 120px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(67, 176, 42, 0.5) 0%,
+          transparent 70%
+        );
+        animation:
+          pulse-core 2s infinite ease-in-out,
+          layer-fade 0.5s forwards 3.2s;
+        pointer-events: none;
+      }
+
+      .grid-layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        border: 2px solid rgba(0, 103, 177, 0.6);
+        background-image:
+          linear-gradient(rgba(0, 103, 177, 0.3) 2px, transparent 2px),
+          linear-gradient(90deg, rgba(0, 103, 177, 0.3) 2px, transparent 2px);
+        background-size: 20px 20px;
+        box-shadow:
+          0 0 30px rgba(0, 103, 177, 0.4),
+          inset 0 0 20px rgba(0, 103, 177, 0.3);
+        transform: translateZ(0);
+        animation:
+          grid-pulse 2s ease-in-out infinite,
+          layer-fade 0.5s forwards 3.3s;
+      }
+
+      /* Building Floors */
+      .floor {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid rgba(67, 176, 42, 0.8);
+        background: rgba(0, 11, 41, 0.8);
+        box-shadow: inset 0 0 15px rgba(67, 176, 42, 0.4);
+        opacity: 0;
+        box-sizing: border-box;
+      }
+
+      .floor-1 {
+        width: 100px;
+        height: 100px;
+        animation:
+          build-floor-1 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.3s,
+          layer-fade 0.5s forwards 3.2s;
+      }
+      .floor-2 {
+        width: 80px;
+        height: 80px;
+        animation:
+          build-floor-2 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.6s,
+          layer-fade 0.5s forwards 3.1s;
+      }
+      .floor-3 {
+        width: 60px;
+        height: 60px;
+        animation:
+          build-floor-3 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.9s,
+          layer-fade 0.5s forwards 3s;
+      }
+      .floor-4 {
+        width: 40px;
+        height: 40px;
+        background: rgba(67, 176, 42, 0.4);
+        box-shadow:
+          0 0 30px var(--accent),
+          inset 0 0 20px var(--accent);
+        animation:
+          build-floor-4 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 1.2s,
+          layer-fade 0.5s forwards 2.9s;
+      }
+
+      /* Connecting Pillars (Vertical Lines) */
+      .pillar {
+        position: absolute;
+        width: 2px;
+        background: rgba(0, 103, 177, 0.8);
+        box-shadow: 0 0 10px rgba(0, 103, 177, 0.8);
+        opacity: 0;
+      }
+      .p1 {
+        left: 20px;
+        top: 20px;
+        height: 90px;
+        transform: translateZ(5px) rotateX(90deg);
+        transform-origin: top;
+        animation:
+          pillar-grow 0.6s ease-out forwards 0.8s,
+          layer-fade 0.5s forwards 3.1s;
+      }
+      .p2 {
+        right: 20px;
+        top: 20px;
+        height: 90px;
+        transform: translateZ(5px) rotateX(90deg);
+        transform-origin: top;
+        animation:
+          pillar-grow 0.6s ease-out forwards 0.9s,
+          layer-fade 0.5s forwards 3.1s;
+      }
+      .p3 {
+        left: 20px;
+        bottom: 20px;
+        height: 90px;
+        transform: translateZ(5px) rotateX(90deg);
+        transform-origin: top;
+        animation:
+          pillar-grow 0.6s ease-out forwards 1s,
+          layer-fade 0.5s forwards 3.1s;
+      }
+      .p4 {
+        right: 20px;
+        bottom: 20px;
+        height: 90px;
+        transform: translateZ(5px) rotateX(90deg);
+        transform-origin: top;
+        animation:
+          pillar-grow 0.6s ease-out forwards 1.1s,
+          layer-fade 0.5s forwards 3.1s;
+      }
+
+      /* Vertical AI Scan Plane */
+      .scanner-plane {
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        top: -20px;
+        left: -20px;
+        background: linear-gradient(
+          180deg,
+          transparent 40%,
+          rgba(67, 176, 42, 0.4) 95%,
+          var(--accent) 100%
+        );
+        border-bottom: 3px solid var(--accent);
+        box-shadow: 0 20px 40px rgba(67, 176, 42, 0.5);
+        opacity: 0;
+        transform-origin: center;
+        animation: advanced-scan 2.2s ease-in-out forwards 1.4s;
+      }
+
+      /* Secondary upward AI Scan */
+      .scanner-plane-up {
+        position: absolute;
+        width: 180px;
+        height: 180px;
+        top: -20px;
+        left: -20px;
+        background: linear-gradient(
+          0deg,
+          transparent 40%,
+          rgba(212, 175, 55, 0.3) 95%,
+          var(--logo-gold) 100%
+        );
+        border-top: 3px solid var(--logo-gold);
+        box-shadow: 0 -20px 40px rgba(212, 175, 55, 0.4);
+        opacity: 0;
+        transform-origin: center;
+        animation: advanced-scan-up 2.2s ease-in-out forwards 0.6s;
+      }
+
+      /* Document morph target (Quote generated) */
+      .boq-doc {
+        position: absolute;
+        inset: -25px; /* Widened to fit text */
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.97) 0%,
+          rgba(243, 244, 246, 0.97) 100%
+        );
+        border-radius: 12px;
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        box-shadow:
+          0 30px 60px rgba(0, 0, 0, 0.8),
+          inset 0 0 0 1px #e5e7eb,
+          0 0 30px rgba(212, 175, 55, 0.3);
+        opacity: 0;
+        transform: translateZ(0) scale(0.8);
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 6px;
+        box-sizing: border-box;
+        animation: doc-appear 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards
+          3.4s;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+
+      .doc-header-wrap {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 4px;
+        border-bottom: 2px solid rgba(212, 175, 55, 0.3);
+        padding-bottom: 6px;
+        opacity: 0;
+        transform: translateY(-10px);
+        animation: row-slide-down 0.5s forwards 3.7s;
+      }
+      .doc-logo {
+        width: 24px;
+        height: 24px;
+        background: linear-gradient(135deg, #d4af37, #8a5a19);
+        border-radius: 4px;
+        box-shadow: 0 2px 5px rgba(212, 175, 55, 0.4);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        line-height: 1;
+      }
+      .doc-logo::after {
+        content: "J";
+      }
+      .doc-title-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .doc-title {
+        font-size: 9px;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: 0.05em;
+        margin: 0;
+        line-height: 1;
+      }
+      .doc-subtitle {
+        font-size: 7px;
+        color: #6b7280;
+        margin: 0;
+        line-height: 1;
+      }
+
+      .doc-table {
+        width: 100%;
+        font-size: 7px;
+        color: #f2f6f9;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      .doc-table th {
+        font-weight: 800;
+        color: #111827;
+        text-align: left;
+        border-bottom: 1px solid #d1d5db;
+        padding-bottom: 3px;
+        font-size: 6.5px;
+        text-transform: uppercase;
+      }
+      .doc-table td {
+        padding: 3px 0;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .col-desc {
+        width: 50%;
+      }
+      .col-qty {
+        width: 18%;
+        text-align: center;
+      }
+      .col-rate {
+        width: 14%;
+        text-align: right;
+      }
+      .col-amount {
+        width: 18%;
+        text-align: right;
+        font-weight: 700;
+        color: #047857;
+      }
+
+      .doc-row {
+        opacity: 0;
+        transform: translateX(-15px);
+      }
+      .doc-row-0 {
+        animation: row-slide-right 0.4s forwards 3.8s;
+      }
+      .doc-row-1 {
+        animation: row-slide-right 0.4s forwards 3.9s;
+      }
+      .doc-row-2 {
+        animation: row-slide-right 0.4s forwards 4s;
+      }
+      .doc-row-3 {
+        animation: row-slide-right 0.4s forwards 4.1s;
+      }
+
+      .doc-total {
+        margin-top: auto;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 2px dashed #9ca3af;
+        padding-top: 6px;
+        opacity: 0;
+        transform: translateY(10px);
+        animation: row-slide-up 0.5s forwards 4.5s;
+      }
+      .doc-total-label {
+        font-size: 8px;
+        font-weight: 800;
+        color: #111827;
+      }
+      .doc-total-val {
+        font-size: 10px;
+        font-weight: 800;
+        color: #fff;
+        background: var(--accent);
+        padding: 3px 6px;
+        border-radius: 4px;
+        box-shadow: 0 2px 6px rgba(67, 176, 42, 0.4);
+        letter-spacing: 0.05em;
+      }
+
+      /* Dynamic Story Text Container */
+      .story-text-container {
+        position: relative;
+        height: 30px;
+        margin-bottom: 35px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .story-text {
+        position: absolute;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        opacity: 0;
+        white-space: nowrap;
+      }
+      .welcome-text {
+        background: linear-gradient(
+          to bottom,
+          #ffea8c 0%,
+          #d4af37 40%,
+          #8a5a19 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 1.6rem;
+        filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.4));
+        opacity: 0;
+        transform: translateY(30px) scale(0.9);
+        animation: come-in 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 1.2s;
+      }
+
+      @keyframes come-in {
         0% {
-          transform: translateX(-100%);
-        }
-        50% {
-          transform: translateX(60%);
+          opacity: 0;
+          transform: translateY(30px) scale(0.9);
         }
         100% {
-          transform: translateX(200%);
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      /* Keyframes */
+      @keyframes spin-ring {
+        0% {
+          transform: translate(-50%, -50%) rotateZ(0deg);
+        }
+        100% {
+          transform: translate(-50%, -50%) rotateZ(360deg);
+        }
+      }
+      @keyframes spin-ring-rev {
+        0% {
+          transform: translate(-50%, -50%) rotateZ(0deg);
+        }
+        100% {
+          transform: translate(-50%, -50%) rotateZ(-360deg);
+        }
+      }
+      @keyframes ring-appear {
+        0% {
+          opacity: 0;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+      @keyframes pulse-core {
+        0%,
+        100% {
+          transform: translate(-50%, -50%) scale(0.6);
+          opacity: 0.3;
+        }
+        50% {
+          transform: translate(-50%, -50%) scale(1.4);
+          opacity: 0.8;
+        }
+      }
+
+      @keyframes continuous-rotate {
+        0% {
+          transform: rotateX(60deg) rotateZ(45deg);
+        }
+        100% {
+          transform: rotateX(60deg) rotateZ(405deg);
+        }
+      }
+
+      @keyframes grid-pulse {
+        0%,
+        100% {
+          box-shadow:
+            0 0 30px rgba(0, 103, 177, 0.4),
+            inset 0 0 20px rgba(0, 103, 177, 0.3);
+        }
+        50% {
+          box-shadow:
+            0 0 50px rgba(0, 103, 177, 0.7),
+            inset 0 0 40px rgba(0, 103, 177, 0.6);
+        }
+      }
+
+      @keyframes build-floor-1 {
+        to {
+          opacity: 1;
+          transform: translate(-50%, -50%) translateZ(30px);
+        }
+      }
+      @keyframes build-floor-2 {
+        to {
+          opacity: 1;
+          transform: translate(-50%, -50%) translateZ(60px);
+        }
+      }
+      @keyframes build-floor-3 {
+        to {
+          opacity: 1;
+          transform: translate(-50%, -50%) translateZ(90px);
+        }
+      }
+      @keyframes build-floor-4 {
+        to {
+          opacity: 1;
+          transform: translate(-50%, -50%) translateZ(120px);
+        }
+      }
+
+      @keyframes pillar-grow {
+        from {
+          opacity: 0;
+          transform: translateZ(5px) rotateX(90deg) scaleY(0);
+        }
+        to {
+          opacity: 1;
+          transform: translateZ(5px) rotateX(90deg) scaleY(1);
+        }
+      }
+
+      @keyframes layer-fade {
+        to {
+          opacity: 0;
+          filter: blur(10px);
+          transform: translate(-50%, -50%) translateZ(0) scale(0.1);
+        }
+      }
+
+      @keyframes advanced-scan {
+        0% {
+          opacity: 0;
+          transform: translateZ(160px);
+        }
+        15% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 1;
+          transform: translateZ(60px);
+        }
+        85% {
+          opacity: 1;
+          transform: translateZ(-20px);
+        }
+        100% {
+          opacity: 0;
+          transform: translateZ(-50px);
+        }
+      }
+
+      @keyframes advanced-scan-up {
+        0% {
+          opacity: 0;
+          transform: translateZ(-30px);
+        }
+        15% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 1;
+          transform: translateZ(80px);
+        }
+        85% {
+          opacity: 1;
+          transform: translateZ(150px);
+        }
+        100% {
+          opacity: 0;
+          transform: translateZ(180px);
+        }
+      }
+
+      @keyframes morph-to-doc {
+        0% {
+          transform: rotateX(60deg) rotateZ(45deg);
+        }
+        100% {
+          transform: rotateX(0deg) rotateZ(0deg) scale(1.4);
+        }
+      }
+
+      @keyframes doc-appear {
+        0% {
+          opacity: 0;
+          transform: scale(0.6) rotateY(20deg);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.1) rotateY(-5deg);
+          filter: drop-shadow(0 0 30px rgba(212, 175, 55, 0.4));
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1) rotateY(0deg);
+        }
+      }
+
+      @keyframes row-slide-down {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes row-slide-right {
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+      @keyframes row-slide-up {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes text-pulse-fade {
+        0% {
+          opacity: 0;
+          transform: translateY(15px) scale(0.9);
+        }
+        15% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        75% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-15px) scale(1.05);
+          filter: blur(5px);
+        }
+      }
+
+      @keyframes step-fade-stay {
+        0% {
+          opacity: 0;
+          transform: translateY(15px);
+        }
+        20% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes framer-spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes box-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          border-radius: 6px;
+          opacity: 1;
+        }
+        50% {
+          transform: scale(0.4);
+          border-radius: 50%;
+          opacity: 0.7;
+          box-shadow: none;
         }
       }
 
       /* responsiveness */
       @media (max-width: 500px) {
-        .crane-mockup {
-          transform: scale(0.7);
+        .logo-model {
+          width: 110px;
+          height: 110px;
         }
-        .progress-bar {
-          width: 240px;
+        .brand-text {
+          font-size: 1.7rem;
+        }
+        .framer-style-spinner {
+          width: 40px;
+          height: 40px;
+        }
+        .framer-box {
+          width: 18px;
+          height: 18px;
         }
       }
     </style>
   </head>
   <body lang="en">
-    <div id="root">
-      <div class="app-loader">
-        <!-- block-style blue crane mockup with movement -->
-        <div class="crane-mockup">
-          <div class="crane-track"></div>
-          <div class="crane-tower"></div>
-          <div class="crane-jib"></div>
-          <div class="crane-counter"></div>
-          <div class="crane-cab"></div>
-          <div class="crane-winch"></div>
-          <div class="crane-cable"></div>
-          <div class="hook-block"></div>
-          <div class="load-cube"></div>
-        </div>
+    <!-- Moved outside of #root and gave it an ID -->
+    <div class="app-loader" id="global-loader">
+      <!-- HOLOGRAPHIC STORY: Blueprint to BOQ -->
+      <div class="story-container">
+        <div class="holo-wrapper">
+          <!-- Orbit Rings -->
+          <div class="orbit-ring ring-1"></div>
+          <div class="orbit-ring ring-2"></div>
+          <div class="orbit-ring ring-3"></div>
 
-        <!-- logo with refined scale -->
-        <div class="logo-pulse">
-          <img
-            src="https://jtechai.vercel.app/color-icon-left-layout.png"
-            alt="JTech AI Logo"
-            style="height: 120px; width: auto; display: block; padding: 30px"
-          />
-        </div>
+          <!-- Pulsing Core -->
+          <div class="ai-core"></div>
 
-        <!-- progress bar -->
-        <div class="progress-bar">
-          <div class="progress-fill"></div>
+          <!-- 3D Explosion Layers / Building Construction -->
+          <div class="grid-layer"></div>
+          <div class="floor floor-1"></div>
+          <div class="pillar p1"></div>
+          <div class="pillar p2"></div>
+          <div class="pillar p3"></div>
+          <div class="pillar p4"></div>
+          <div class="floor floor-2"></div>
+          <div class="floor floor-3"></div>
+          <div class="floor floor-4"></div>
+
+          <!-- Green Laser Sweep Scanner -->
+          <div class="scanner-plane"></div>
+          <!-- Gold Laser Sweep Scanner Up -->
+          <div class="scanner-plane-up"></div>
+
+          <!-- Final Loading Animation Result -->
+          <div
+            class="final-spinner"
+            style="
+              opacity: 0;
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              width: 50px;
+              height: 50px;
+              margin-left: -25px;
+              margin-top: -25px;
+              animation: doc-appear 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)
+                forwards 3.4s;
+            "
+          >
+            <div class="framer-style-spinner">
+              <div class="framer-box box-1"></div>
+              <div class="framer-box box-2"></div>
+              <div class="framer-box box-3"></div>
+              <div class="framer-box box-4"></div>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Dynamic Story Text -->
+      <div class="story-text-container">
+        <span class="story-text welcome-text">WELCOME TO JTECH AI</span>
       </div>
     </div>
 
+    <!-- React App Container -->
+    <div id="root" style="opacity: 0; transition: opacity 0.8s ease-in"></div>
+
     <script type="module" src="/src/main.tsx"></script>
+
+    <!-- Script to ensure the loader completes its animation before revealing the React project -->
+    <script>
+      // Prevent scrolling while loader is active
+      document.body.style.overflow = "hidden";
+
+      window.addEventListener("DOMContentLoaded", () => {
+        // Force the loader to display for 4.5 seconds so all animations finish cleanly
+        setTimeout(() => {
+          const loader = document.getElementById("global-loader");
+          const root = document.getElementById("root");
+
+          if (loader) {
+            loader.style.transition =
+              "opacity 0.8s ease-out, visibility 0.8s ease-out";
+            loader.style.opacity = "0";
+            loader.style.visibility = "hidden";
+
+            // Reveal the actual React application now that the animation is over
+            if (root) {
+              root.style.opacity = "1";
+            }
+
+            // Restore scrolling once loader fades out
+            document.body.style.overflow = "auto"; // or '' to remove
+            // Remove it from the DOM after the fade-out
+            setTimeout(() => loader.remove(), 800);
+          }
+        }, 800);
+      });
+    </script>
   </body>
 </html>
+<!-- Adjusted logo sizing and UI spacing -->

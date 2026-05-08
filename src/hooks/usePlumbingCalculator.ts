@@ -180,7 +180,7 @@ export default function usePlumbingCalculator(
   plumbingSystems: PlumbingSystem[],
   materialPrices: any[],
   quote: any,
-  setQuoteData
+  setQuoteData,
 ) {
   const [calculations, setCalculations] = useState<PlumbingCalculation[]>([]);
   const [totals, setTotals] = useState<PlumbingTotals>({
@@ -226,7 +226,7 @@ export default function usePlumbingCalculator(
       const adjustedQuantity = Math.ceil(quantity * (1 + wastagePercentage));
       return Math.ceil(adjustedQuantity);
     },
-    []
+    [],
   );
 
   const getMaterialPrice = useCallback(
@@ -235,13 +235,13 @@ export default function usePlumbingCalculator(
       const categories = materialPrices.filter(
         (cat) =>
           cat.name?.toLowerCase() === "fixtures" ||
-          cat.name?.toLowerCase() === "pipes"
+          cat.name?.toLowerCase() === "pipes",
       );
 
       for (const category of categories) {
         if (category.name.toLowerCase() === "fixtures") {
           const fixtureType = category.type?.find((f: any) =>
-            f.fixture?.toLowerCase().includes(materialName.toLowerCase())
+            f.fixture?.toLowerCase().includes(materialName.toLowerCase()),
           );
           if (fixtureType) {
             const qualityKey =
@@ -263,7 +263,7 @@ export default function usePlumbingCalculator(
         if (category.name.toLowerCase() === "pipes") {
           // Find pipe type (PVC-U, HDPE, etc.)
           const pipeType = category.type?.find((p: any) =>
-            p.type?.toLowerCase().includes(materialName.toLowerCase())
+            p.type?.toLowerCase().includes(materialName.toLowerCase()),
           );
 
           if (pipeType) {
@@ -285,13 +285,13 @@ export default function usePlumbingCalculator(
       // Default if not found
       return 0;
     },
-    [materialPrices]
+    [materialPrices],
   );
 
   const calculatePipeCost = useCallback(
     (
       pipe: PipeSection,
-      wastagePercentage: number
+      wastagePercentage: number,
     ): {
       materialCost: number;
       id: string;
@@ -304,7 +304,7 @@ export default function usePlumbingCalculator(
       // Apply wastage to quantity and round up
       const adjustedQuantity = applyWastageToQuantity(
         pipe.quantity,
-        wastagePercentage
+        wastagePercentage,
       );
       const wastageAmount = adjustedQuantity - pipe.quantity;
 
@@ -320,13 +320,13 @@ export default function usePlumbingCalculator(
         originalQuantity: pipe.quantity,
       };
     },
-    [getMaterialPrice, applyWastageToQuantity]
+    [getMaterialPrice, applyWastageToQuantity],
   );
 
   const calculateFixtureCost = useCallback(
     (
       fixture: PlumbingFixture,
-      wastagePercentage: number
+      wastagePercentage: number,
     ): {
       materialCost: number;
       id: string;
@@ -339,7 +339,7 @@ export default function usePlumbingCalculator(
       // Apply wastage to count and round up
       const adjustedCount = applyWastageToQuantity(
         fixture.count,
-        wastagePercentage
+        wastagePercentage,
       );
       const wastageAmount = adjustedCount - fixture.count;
 
@@ -354,7 +354,7 @@ export default function usePlumbingCalculator(
         originalCount: fixture.count,
       };
     },
-    [getMaterialPrice, applyWastageToQuantity]
+    [getMaterialPrice, applyWastageToQuantity],
   );
 
   // Apply wastage to breakdown
@@ -367,7 +367,7 @@ export default function usePlumbingCalculator(
         accessories: breakdown.accessories * (1 + wastagePercentage),
       };
     },
-    []
+    [],
   );
 
   const calculatePlumbingSystem = useCallback(
@@ -376,27 +376,27 @@ export default function usePlumbingCalculator(
 
       // Calculate costs with wastage applied to quantities
       const pipeCalculations = system.pipes.map((pipe) =>
-        calculatePipeCost(pipe, wastagePercentage)
+        calculatePipeCost(pipe, wastagePercentage),
       );
       const pipeMaterialCost = pipeCalculations.reduce(
         (sum, calc) => sum + calc.materialCost,
-        0
+        0,
       );
       const totalPipeLength = system.pipes.reduce(
         (sum, pipe) => sum + pipe.length * pipe.quantity,
-        0
+        0,
       );
 
       const fixtureCalculations = system.fixtures.map((fixture) =>
-        calculateFixtureCost(fixture, wastagePercentage)
+        calculateFixtureCost(fixture, wastagePercentage),
       );
       const fixtureMaterialCost = fixtureCalculations.reduce(
         (sum, calc) => sum + calc.materialCost,
-        0
+        0,
       );
       const totalFixtures = system.fixtures.reduce(
         (sum, fixture) => sum + fixture.count,
-        0
+        0,
       );
 
       // Calculate total costs
@@ -415,7 +415,7 @@ export default function usePlumbingCalculator(
       const installationEfficiency = Math.min(
         100,
         (totalCostWithWastage / Math.max(1, system.fixtures.length * 10000)) *
-          100
+          100,
       );
 
       // Calculate wastage details
@@ -433,7 +433,7 @@ export default function usePlumbingCalculator(
 
       const breakdownWithWastage = applyWastageToBreakdown(
         breakdown,
-        wastagePercentage
+        wastagePercentage,
       );
 
       return {
@@ -477,7 +477,7 @@ export default function usePlumbingCalculator(
       calculatePipeCost,
       calculateFixtureCost,
       applyWastageToBreakdown,
-    ]
+    ],
   );
 
   const calculateAll = useCallback(() => {
@@ -555,7 +555,7 @@ export default function usePlumbingCalculator(
               (curr.totalFixtures +
                 curr.wastage.adjustedQuantities.pipes.reduce(
                   (sum, pipe) => sum + pipe.adjustedQuantity,
-                  0
+                  0,
                 )),
             totalWastageItems:
               acc.wastage.totalWastageItems + curr.wastage.totalWastageItems,
@@ -581,7 +581,7 @@ export default function usePlumbingCalculator(
           totalAdjustedItems: 0,
           totalWastageItems: 0,
         },
-      }
+      },
     );
 
     setTotals(newTotals);
@@ -595,10 +595,6 @@ export default function usePlumbingCalculator(
       plumbing_calculations: combined,
     }));
   }, [combined]);
-
-  useEffect(() => {
-    if (plumbingSystems?.length > 0) calculateAll();
-  }, [plumbingSystems, calculateAll]);
 
   return {
     calculations,

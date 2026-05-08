@@ -13,11 +13,7 @@ import {
   DEFAULT_PAINTING_CONFIG,
   DEFAULT_COVERAGE_RATES,
 } from "@/types/painting";
-import {
-  calculatePaintingLayers,
-  calculatePaintingTotals,
-  extractPaintingPrices,
-} from "@/utils/paintingCalculations";
+import { apiService } from "@/services/apiService";
 
 export interface UsePaintingCalculatorProps {
   initialPaintings?: PaintingSpecification[];
@@ -30,21 +26,36 @@ export interface UsePaintingCalculatorProps {
 }
 
 /**
- * Get finishes wastage percentage from quote settings
+ * Extract painting prices from material prices data
+ * Returns an object with skimming, undercoat, and finishing prices
  */
-function getFinishesWastagePercentage(quote: any): number {
-  const wastageSetting = quote?.qsSettings?.wastageFinishes;
+function extractPaintingPrices(materialPrices: any[]): {
+  [key: string]: number;
+} {
+  const prices: { [key: string]: number } = {};
 
-  if (typeof wastageSetting === "number") {
-    return wastageSetting / 100;
+  // Find paint category
+  const paintCategory = materialPrices.find(
+    (p: any) => p.name.toLowerCase() === "paint",
+  );
+
+  if (!paintCategory?.type?.materials) {
+    return prices;
   }
 
-  if (typeof wastageSetting === "string") {
-    const parsed = parseFloat(wastageSetting);
-    return isNaN(parsed) ? 0.1 : parsed / 100;
-  }
+  // Extract individual material prices
+  Object.entries(paintCategory.type.materials).forEach(([name, price]) => {
+    const lower = name.toLowerCase();
+    if (lower.includes("skimming")) {
+      prices.skimming = price as number;
+    } else if (lower.includes("undercoat")) {
+      prices.undercoat = price as number;
+    } else if (lower.includes("emulsion") || lower.includes("enamel")) {
+      prices.finishing = price as number;
+    }
+  });
 
-  return 0.1;
+  return prices;
 }
 
 /**
@@ -128,51 +139,71 @@ export default function usePaintingCalculator({
     totalCost: 0,
     totalCostWithWastage: 0,
   });
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const paintingPrices = extractPaintingPrices(materialPrices);
-  const finishesWastage = getFinishesWastagePercentage(quote);
+  const wastagePercentage =
+    quote?.qsSettings?.wastageFinishes &&
+    typeof quote.qsSettings.wastageFinishes === "number"
+      ? quote.qsSettings.wastageFinishes / 100
+      : 0.1;
 
-  // Calculate and update all paintings (no onPaintingsChange in deps to avoid circular updates)
-  const calculateAll = useCallback(() => {
-    const calculated = paintings.map((painting) =>
-      calculatePaintingLayers(
-        painting,
-        DEFAULT_COVERAGE_RATES,
-        paintingPrices,
-        finishesWastage,
-      ),
-    );
-
-    setPaintings(calculated);
-    const newTotals = calculatePaintingTotals(calculated);
-    setTotals(newTotals);
-
-    return { paintings: calculated, totals: newTotals };
-  }, [paintings, paintingPrices, finishesWastage]);
-
-  // Auto-recalculate when material prices or wastage change
-  useEffect(() => {
-    if (paintings.length > 0) {
-      const calculated = paintings.map((painting) =>
-        calculatePaintingLayers(
-          painting,
-          DEFAULT_COVERAGE_RATES,
-          paintingPrices,
-          finishesWastage,
-        ),
-      );
-      setPaintings(calculated);
-      const newTotals = calculatePaintingTotals(calculated);
-      setTotals(newTotals);
+  /**
+   * Calculate all paintings via backend API
+   */
+  const calculateAll = useCallback(async () => {
+    if (paintings.length === 0) {
+      setTotals({
+        totalArea: 0,
+        skimmingBags: 0,
+        skimmingCost: 0,
+        undercoatLitres: 0,
+        undercoatCost: 0,
+        finishingLitres: 0,
+        finishingCost: 0,
+        totalLitres: 0,
+        totalBags: 0,
+        totalCost: 0,
+        totalCostWithWastage: 0,
+      });
+      return { paintings: [], totals: {} };
     }
-  }, [paintingPrices, finishesWastage]);
+
+    setIsCalculating(true);
+    setError(null);
+
+    try {
+      const response = await apiService.calculatePainting({
+        specifications: paintings,
+        materialPrices: paintingPrices,
+        wastagePercentage,
+      });
+
+      if (response.specifications && response.totals) {
+        setPaintings(response.specifications);
+        setTotals(response.totals);
+        return { paintings: response.specifications, totals: response.totals };
+      } else {
+        throw new Error("Invalid response structure from backend");
+      }
+    } catch (err) {
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to calculate paintings";
+      setError(errorMsg);
+      console.error("Painting calculation error:", err);
+      return { paintings: [], totals: {} };
+    } finally {
+      setIsCalculating(false);
+    }
+  }, [paintings, paintingPrices, wastagePercentage]);
 
   // Sync paintings to parent via callback (separate from calculations)
   useEffect(() => {
     if (onPaintingsChange && paintings.length > 0) {
       onPaintingsChange(paintings);
     }
-  }, [paintings]); // Only depend on paintings data, not the callback function
+  }, [paintings]);
 
   // Auto-initialize painting when location and surfaceArea are provided
   useEffect(() => {
@@ -211,35 +242,22 @@ export default function usePaintingCalculator({
         updatedAt: new Date().toISOString(),
       };
 
-      const calculated = calculatePaintingLayers(
-        newPainting,
-        DEFAULT_COVERAGE_RATES,
-        paintingPrices,
-        finishesWastage,
-      );
-
-      setPaintings([calculated]);
-      const newTotals = calculatePaintingTotals([calculated]);
-      setTotals(newTotals);
+      setPaintings([newPainting]);
 
       if (onPaintingsChange) {
-        onPaintingsChange([calculated]);
+        onPaintingsChange([newPainting]);
       }
     }
-  }, [
-    location,
-    surfaceArea,
-    autoInitialize,
-    paintings.length,
-    paintingPrices,
-    finishesWastage,
-  ]);
+  }, [location, surfaceArea, autoInitialize, paintings.length]);
 
   /**
    * Create a new painting specification
    */
   const addPainting = useCallback(
-    (surfaceArea: number, location?: string): PaintingSpecification => {
+    async (
+      surfaceArea: number,
+      location?: string,
+    ): Promise<PaintingSpecification> => {
       const newPainting: PaintingSpecification = {
         id: `painting-${Date.now()}`,
         surfaceArea,
@@ -268,30 +286,25 @@ export default function usePaintingCalculator({
         updatedAt: new Date().toISOString(),
       };
 
-      const calculated = calculatePaintingLayers(
-        newPainting,
-        DEFAULT_COVERAGE_RATES,
-        paintingPrices,
-        finishesWastage,
-      );
-
-      const updated = [...paintings, calculated];
+      const updated = [...paintings, newPainting];
       setPaintings(updated);
 
       if (onPaintingsChange) {
         onPaintingsChange(updated);
       }
 
-      return calculated;
+      return newPainting;
     },
-    [paintings, paintingPrices, finishesWastage, onPaintingsChange],
+    [paintings, onPaintingsChange],
   );
 
   /**
    * Create multiple painting specifications at once
    */
   const addMultiplePaintings = useCallback(
-    (paintingsToAdd: Array<{ surfaceArea: number; location?: string }>) => {
+    async (
+      paintingsToAdd: Array<{ surfaceArea: number; location?: string }>,
+    ) => {
       const newPaintings = paintingsToAdd.map((config) => {
         const newPainting: PaintingSpecification = {
           id: `painting-${Date.now()}-${Math.random()}`,
@@ -321,18 +334,11 @@ export default function usePaintingCalculator({
           updatedAt: new Date().toISOString(),
         };
 
-        return calculatePaintingLayers(
-          newPainting,
-          DEFAULT_COVERAGE_RATES,
-          paintingPrices,
-          finishesWastage,
-        );
+        return newPainting;
       });
 
       const updated = [...paintings, ...newPaintings];
       setPaintings(updated);
-      const newTotals = calculatePaintingTotals(updated);
-      setTotals(newTotals);
 
       if (onPaintingsChange) {
         onPaintingsChange(updated);
@@ -340,51 +346,40 @@ export default function usePaintingCalculator({
 
       return newPaintings;
     },
-    [paintings, paintingPrices, finishesWastage, onPaintingsChange],
+    [paintings, onPaintingsChange],
   );
 
   /**
    * Update a painting specification
    */
   const updatePainting = useCallback(
-    (id: string, updates: Partial<PaintingSpecification>) => {
+    async (id: string, updates: Partial<PaintingSpecification>) => {
       const updated = paintings.map((p) => {
         if (p.id !== id) return p;
 
-        const merged: PaintingSpecification = {
+        return {
           ...p,
           ...updates,
           updatedAt: new Date().toISOString(),
         };
-
-        return calculatePaintingLayers(
-          merged,
-          DEFAULT_COVERAGE_RATES,
-          paintingPrices,
-          finishesWastage,
-        );
       });
 
       setPaintings(updated);
-      const newTotals = calculatePaintingTotals(updated);
-      setTotals(newTotals);
 
       if (onPaintingsChange) {
         onPaintingsChange(updated);
       }
     },
-    [paintings, paintingPrices, finishesWastage, onPaintingsChange],
+    [paintings, onPaintingsChange],
   );
 
   /**
    * Delete a painting specification
    */
   const deletePainting = useCallback(
-    (id: string) => {
+    async (id: string) => {
       const updated = paintings.filter((p) => p.id !== id);
       setPaintings(updated);
-      const newTotals = calculatePaintingTotals(updated);
-      setTotals(newTotals);
 
       if (onPaintingsChange) {
         onPaintingsChange(updated);
@@ -397,7 +392,7 @@ export default function usePaintingCalculator({
    * Update skimming configuration
    */
   const updateSkimming = useCallback(
-    (id: string, enabled: boolean, coats: number) => {
+    async (id: string, enabled: boolean, coats: number) => {
       updatePainting(id, {
         skimming: { enabled, coats, coverage: DEFAULT_COVERAGE_RATES.skimming },
       });
@@ -409,7 +404,7 @@ export default function usePaintingCalculator({
    * Update undercoat configuration
    */
   const updateUndercoat = useCallback(
-    (id: string, enabled: boolean) => {
+    async (id: string, enabled: boolean) => {
       updatePainting(id, {
         undercoat: { enabled, coverage: DEFAULT_COVERAGE_RATES.undercoat },
       });
@@ -421,7 +416,7 @@ export default function usePaintingCalculator({
    * Update finishing paint configuration
    */
   const updateFinishingPaint = useCallback(
-    (id: string, category: string, subtype: string, coats: number) => {
+    async (id: string, category: string, subtype: string, coats: number) => {
       updatePainting(id, {
         finishingPaint: {
           category: category as any,
@@ -456,5 +451,7 @@ export default function usePaintingCalculator({
     deletePainting,
     calculateAll,
     getPainting,
+    isCalculating,
+    error,
   };
 }

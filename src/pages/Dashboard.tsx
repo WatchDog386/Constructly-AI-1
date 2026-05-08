@@ -91,6 +91,7 @@ const Dashboard = () => {
         .from("quotes")
         .select("*")
         .eq("user_id", profile.id)
+        .order("updated_at", { ascending: false })
         .limit(5);
       if (quotesError) throw quotesError;
 
@@ -251,14 +252,14 @@ const Dashboard = () => {
         <div className="mb-4 animate-fade-in">
           <div className="sm:flex flex-1 justify-between items-center">
             <div>
-              <div className="sm:text-2xl items-center text-xl flex font-bold bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-white dark:to-white bg-clip-text text-transparent">
+              <div className="sm:text-2xl items-center text-xl flex font-bold ">
                 <LayoutDashboard className="sm:w-7 sm:h-7 mr-2 text-primary dark:text-white" />
                 <h2 className="text-xl sm:text-2xl">
                   {" "}
                   Welcome back, {profile.name}!
                 </h2>
               </div>
-              <p className="text-sm sm:text-lg bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-blue-400 dark:to-purple-400 text-transparent bg-clip-text mt-2">
+              <p className="text-sm sm:text-lg mt-2">
                 Here's what's happening with your construction business today.
               </p>
             </div>

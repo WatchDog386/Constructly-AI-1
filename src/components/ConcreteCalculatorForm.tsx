@@ -9,7 +9,6 @@ import React, {
   useRef,
 } from "react";
 import {
-  calculateConcrete,
   ConcreteRow,
   useConcreteCalculator,
   ElementType,
@@ -443,13 +442,22 @@ export default function ConcreteCalculatorForm({
             }
           }
 
+          // Get ground floor elevation and topsoil depth
+          const groundFloorElevation =
+            parseFloat(
+              quote?.foundationDetails?.[0]?.groundFloorElevation || "0",
+            ) || 0;
+
+          const topsoilItem = quote?.earthwork?.find(
+            (e: any) => e.type === "topsoil-removal",
+          );
+          const topsoilDepth = parseFloat(topsoilItem?.depth || "0.2") || 0;
           // Calculate hardcore depth
-          const topOfFootingLevel = excavationDepth - footingThickness;
           const hardcoreDepth =
-            topOfFootingLevel -
-            slabThickness -
-            maramBlindingDepth -
-            concreteBlindingDepth;
+            topsoilDepth +
+              groundFloorElevation -
+              slabThickness -
+              maramBlindingDepth || 0;
           const calculatedDepth = Math.max(0, hardcoreDepth).toString();
 
           if (row.backFillDepth !== calculatedDepth) {
@@ -471,7 +479,7 @@ export default function ConcreteCalculatorForm({
     });
   }, [quote, rows, pushRowsDebounced]);
 
-  const { results, totals, calculateConcreteRateForRow } =
+  const { results, totals, calculate, calculateConcreteRateForRow } =
     useConcreteCalculator(rows, materials, qsSettings, quote);
 
   const cementMat = materials.find((m) => m.name?.toLowerCase() === "cement");
@@ -2503,6 +2511,13 @@ export default function ConcreteCalculatorForm({
 
       <Button onClick={addRow} className="px-4 py-2 text-white">
         + Add Element
+      </Button>
+
+      <Button
+        onClick={calculate}
+        className="px-6 py-2 text-white bg-primary hover:bg-primary/90 ml-3"
+      >
+        Calculate Materials
       </Button>
 
       <Card className="p-4 border rounded-lg mt-4">

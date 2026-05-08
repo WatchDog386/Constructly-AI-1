@@ -29,8 +29,15 @@ release-build/
 *.sln
 *.sw?
 .env
+.venv/
+.vscode/
+.idea/
 
 # Electron build artifacts
 dist_electron/
 out/
 release/
+
+/build/
+__pycache__/
+cert/

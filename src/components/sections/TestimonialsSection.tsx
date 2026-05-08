@@ -1,184 +1,228 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Quote, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-// Match RIB's color palette and design language
-const THEME = {
-  PRIMARY: "#00356B", // RIB blue
-  LIGHT_BLUE_BG: "#eef5ff",
-  WHITE: "#ffffff",
-  BLACK: "#000000",
-  TEXT_DARK: "#363d42",
-  TEXT_LIGHT: "#6c757d",
-  BORDER: "#d9d9d6",
-  SHADOW: "0 6px 34px 0 rgba(0,0,0,0.05)",
+type Testimonial = {
+  id: number;
+  company: string;
+  name: string;
+  quote: string;
+  imageUrl: string;
+  overlay: string;
 };
 
+const testimonials: Testimonial[] = [
+  {
+    id: 1,
+    company: "JTech AI Ltd",
+    name: "Michael Johnson",
+    quote:
+      "JTech AI reduced our estimation time by 70% and improved accuracy by 40%. The AI-powered insights have transformed how we approach project budgeting.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(126, 64, 160, 0.32)",
+  },
+  {
+    id: 2,
+    company: "UrbanBuild Group",
+    name: "Sarah Williams",
+    quote:
+      "We're now able to bid on more projects with confidence. The platform's ability to learn from past data has been a game changer for our margins.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(203, 84, 84, 0.34)",
+  },
+  {
+    id: 3,
+    company: "BuildPro Inc",
+    name: "David Chen",
+    quote:
+      "The automated BOQ generation has saved my team countless hours. We can finally focus on project delivery rather than administrative paperwork.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(65, 31, 76, 0.34)",
+  },
+  {
+    id: 4,
+    company: "Leipzig-Halle Airport",
+    name: "Lars Ohse",
+    quote:
+      "The bidder workflow is particularly popular with our vendors because the completeness checks and standards alignment are excellent.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(52, 76, 142, 0.32)",
+  },
+  {
+    id: 5,
+    company: "ab ARCHITECT",
+    name: "Amy Baker",
+    quote:
+      "I've been impressed by JTech's willingness to improve the product based on real user feedback. It feels like a true technical partnership.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(142, 71, 132, 0.33)",
+  },
+  {
+    id: 6,
+    company: "Delta Constructors",
+    name: "Daniel Reed",
+    quote:
+      "The platform gives us clear traceability from quantities to costs. That clarity improved trust with clients and internal teams.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=1200&q=80",
+    overlay: "rgba(176, 72, 70, 0.34)",
+  },
+];
+
+const PER_VIEW = 3;
+
 export default function TestimonialsSection() {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [page, setPage] = useState(0);
+  const [direction, setDirection] = useState(1);
 
-  const testimonials = [
-    {
-      id: 1,
-      refId: "REF: 104-AB",
-      quote:
-        "Over the years, I’ve been impressed by JTech’s willingness to make software improvements based on user feedback. It truly feels like a technical partnership.",
-      name: "Amy Baker",
-      title: "Spec Writing Consultant & Architect",
-      company: "ab ARCHITECT",
-    },
-    {
-      id: 2,
-      refId: "REF: 209-LH",
-      quote:
-        "The bidder client was particularly popular with our vendors due to its completeness check and the seamless integration of the GAEB standard.",
-      name: "Lars Ohse",
-      title: "Head of Procurement",
-      company: "LEIPZIG-HALLE AIRPORT",
-    },
-    {
-      id: 3,
-      refId: "REF: 440-JT",
-      quote:
-        "JTech AI reduced our estimation time by 70% and improved accuracy by 40%. The AI-powered insights have transformed how we approach project budgeting.",
-      name: "Michael Johnson",
-      title: "Senior Estimator",
-      company: "JTech AI Ltd",
-    },
-    {
-      id: 4,
-      refId: "REF: 992-UB",
-      quote:
-        "We're now able to bid on more projects with confidence. The platform's ability to learn from past data has been a game changer for our margins.",
-      name: "Sarah Williams",
-      title: "Project Director",
-      company: "UrbanBuild Group",
-    },
-  ];
+  const totalPages = Math.ceil(testimonials.length / PER_VIEW);
 
-  const totalPages = Math.ceil(testimonials.length / 2);
-  const currentPair = testimonials.slice(activeIndex * 2, activeIndex * 2 + 2);
+  const pages = useMemo(() => {
+    const arr: Testimonial[][] = [];
+    for (let i = 0; i < testimonials.length; i += PER_VIEW) {
+      arr.push(testimonials.slice(i, i + PER_VIEW));
+    }
+    return arr;
+  }, []);
 
   const nextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % totalPages);
+    setDirection(1);
+    setPage((prev) => (prev + 1) % totalPages);
   };
 
   const prevSlide = () => {
-    setActiveIndex((prev) => (prev - 1 + totalPages) % totalPages);
+    setDirection(-1);
+    setPage((prev) => (prev - 1 + totalPages) % totalPages);
   };
 
   useEffect(() => {
-    const interval = setInterval(nextSlide, 8000);
+    const interval = setInterval(nextSlide, 6500);
     return () => clearInterval(interval);
   }, []);
 
   return (
     <section
       id="testimonials"
-      className="py-16 bg-[#eef5ff] scroll-mt-28" // RIB light blue background
+      className="py-20 testimonials-bg scroll-mt-28 relative overflow-hidden"
+      style={{
+        fontFamily: "'Outfit', sans-serif",
+        WebkitFontSmoothing: "antialiased",
+        MozOsxFontSmoothing: "grayscale",
+      }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#000000]">
-            <span>What Our</span>{" "}
-            <span className="text-[#00356B]">Clients Say</span>
-          </h2>
-        </div>
+      <style>{`
+        .testimonials-bg {
+          background:
+            radial-gradient(1000px 420px at 8% 96%, rgba(240,81,78,0.08), transparent 60%),
+            radial-gradient(900px 380px at 92% 12%, rgba(240,81,78,0.06), transparent 62%),
+            #1a1b22;
+        }
+        .testimonials-bg::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          opacity: 0.24;
+          background-image:
+            repeating-linear-gradient(
+              135deg,
+              transparent 0,
+              transparent 220px,
+              rgba(240,81,78,0.28) 221px,
+              transparent 222px,
+              transparent 520px
+            );
+        }
+      `}</style>
 
-        {/* Slider Container */}
-        <div className="relative max-w-5xl mx-auto">
-          {/* Navigation Arrows (Desktop Only) */}
-          <button
-            onClick={prevSlide}
-            className="absolute -left-10 top-1/2 -translate-y-1/2 p-2 text-[#00356B] hover:bg-[#00356B] hover:text-white border border-[#d9d9d6] rounded-md transition-all z-10 hidden md:flex items-center justify-center"
-            aria-label="Previous testimonial"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      <div className="max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="text-center text-white text-2xl md:text-[42px] font-normal tracking-tight mb-11 md:mb-12 relative z-10">
+          What Our Clients Say
+        </h2>
 
-          <button
-            onClick={nextSlide}
-            className="absolute -right-10 top-1/2 -translate-y-1/2 p-2 text-[#00356B] hover:bg-[#00356B] hover:text-white border border-[#d9d9d6] rounded-md transition-all z-10 hidden md:flex items-center justify-center"
-            aria-label="Next testimonial"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+        <div className="relative z-10">
+          
 
-          {/* Testimonial Cards */}
-          <div
-            className="bg-white rounded-lg shadow-[0_6px_34px_0_rgba(0,0,0,0.05)] overflow-hidden min-h-[320px]"
-            style={{ border: `1px solid ${THEME.BORDER}` }}
-          >
-            <AnimatePresence mode="wait">
+          
+
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait" custom={direction}>
               <motion.div
-                key={activeIndex}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
-                className="grid grid-cols-1 md:grid-cols-2 w-full divide-y md:divide-y-0 md:divide-x"
-                style={{ borderColor: THEME.BORDER }}
+                key={page}
+                custom={direction}
+                initial={{ opacity: 0, x: direction > 0 ? -110 : 110 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: direction > 0 ? 110 : -110 }}
+                transition={{ duration: 0.55, ease: "easeOut" }}
+                className="grid grid-cols-1 md:grid-cols-3 gap-5"
               >
-                {currentPair.map((item) => (
-                  <div
+                {pages[page].map((item, idx) => (
+                  <motion.article
                     key={item.id}
-                    className="flex flex-col p-6 md:p-7 transition-colors"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: idx * 0.12 }}
+                    className="group"
                   >
-                    {/* Quote Icon & Ref ID */}
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="w-8 h-8 bg-[#00356B] rounded-full flex items-center justify-center text-white">
-                        <Quote
-                          className="w-4 h-4 fill-current"
-                          strokeWidth={0}
-                        />
+                    <div className="relative h-[220px] md:h-[250px] overflow-hidden">
+                      <img
+                        src={item.imageUrl}
+                        alt={`${item.name} testimonial`}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                      <div
+                        className="absolute inset-0"
+                        style={{ background: item.overlay }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent" />
+                      <div className="absolute bottom-4 left-4 right-4">
+                        <p className="text-[#f05847] text-[14px] md:text-[16px] font-medium">
+                          {item.company}
+                        </p>
+                        <div className="h-[2px] w-16 bg-[#f05847] mt-1" />
                       </div>
-                      <span className="text-xs font-mono text-[#6c757d] font-bold uppercase tracking-widest">
-                        {item.refId}
-                      </span>
                     </div>
 
-                    {/* Quote Text */}
-                    <p className="text-[#363d42] text-sm leading-relaxed mb-6 font-normal">
-                      “{item.quote}”
-                    </p>
-
-                    {/* Author Info */}
-                    <div className="mt-auto pt-4 border-t border-[#d9d9d6]">
-                      <h4 className="font-bold text-[#00356B] text-base">
+                    <div className="pt-4">
+                      <h3 className="text-[#f05847] text-[32px] md:text-[40px] font-medium leading-[1.05] tracking-tight">
                         {item.name}
-                      </h4>
-                      <p className="text-xs text-[#6c757d] font-medium mb-1">
-                        {item.title}
+                      </h3>
+                      <p className="mt-2.5 text-white/90 text-[12px] md:text-[13px] leading-relaxed font-medium">
+                        “{item.quote}”
                       </p>
-                      <div className="text-xs font-bold text-[#363d42] uppercase tracking-wide">
-                        {item.company}
-                      </div>
                     </div>
-                  </div>
+                  </motion.article>
                 ))}
               </motion.div>
             </AnimatePresence>
           </div>
+        </div>
 
-          {/* Pagination Dots */}
-          <div className="flex justify-center mt-6 gap-2">
-            {Array.from({ length: totalPages }).map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setActiveIndex(idx)}
-                aria-label={`Go to testimonial slide ${idx + 1}`}
-                className={`h-2 transition-all duration-300 ${
-                  idx === activeIndex
-                    ? "w-8 bg-[#00356B]"
-                    : "w-2 bg-[#d9d9d6] hover:bg-[#b0b0b0]"
-                }`}
-                style={{ borderRadius: "9999px" }}
-              />
-            ))}
-          </div>
+        <div className="flex justify-center mt-8 gap-2">
+          {Array.from({ length: totalPages }).map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => {
+                setDirection(idx > page ? 1 : -1);
+                setPage(idx);
+              }}
+              aria-label={`Go to testimonial page ${idx + 1}`}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                idx === page ? "w-9 bg-[#f05847]" : "w-2 bg-white/30 hover:bg-white/50"
+              }`}
+            />
+          ))}
         </div>
       </div>
     </section>
   );
 }
+
+
+// Adjusted logo sizing and UI spacing

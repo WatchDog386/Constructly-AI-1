@@ -49,16 +49,14 @@ const UserGuide = () => {
       description: "Understand the basics of creating a construction quote",
       content: (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
-            <h3 className="text-lg  text-blue-900 dark:text-blue-100 mb-4">
-              How JTech Works
-            </h3>
-            <p className="text-blue-800 dark:text-blue-200 mb-4">
+          <div className="bg-gray-50 dark:bg-gray-950/20 border border-gray-200 dark:border-gray-800 rounded-lg p-6">
+            <h3 className="text-lg   mb-4">How JTech Works</h3>
+            <p className=" mb-4">
               JTech AI helps construction professionals quickly create accurate
               cost estimates by analyzing your floor plans and calculating
               material and labor requirements.
             </p>
-            <p className="text-blue-800 dark:text-blue-200">
+            <p className="">
               The system asks you for basic project information, then
               automatically calculates quantities and costs based on
               industry-standard methods.
@@ -69,7 +67,7 @@ const UserGuide = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Settings className="w-5 h-5 text-blue-600" />
+                  <Settings className="w-5 h-5 " />
                   Step 1: Configure Settings
                 </CardTitle>
               </CardHeader>
@@ -402,11 +400,11 @@ const UserGuide = () => {
       duration: "15 minutes",
       content: (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">
+          <div className="bg-gray-50 dark:bg-gray-950/20 border border-gray-200 dark:border-gray-800 rounded-lg p-6">
+            <h3 className="text-lg font-semibold  mb-3">
               How to Use Each Calculator
             </h3>
-            <p className="text-blue-800 dark:text-blue-200">
+            <p className="">
               Each calculator section requires specific inputs and automatically
               calculates quantities and costs. Follow the order below for the
               most accurate results.
@@ -448,7 +446,7 @@ const UserGuide = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <span className="text-blue-600">1.</span> Project Details
+                    <span className="">1.</span> Project Details
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1101,7 +1099,7 @@ const UserGuide = () => {
                 <CardContent className="space-y-4">
                   <div className="space-y-4">
                     <div>
-                      <h5 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                      <h5 className="font-semibold  mb-2">
                         Electrical Calculator
                       </h5>
                       <div className="space-y-2 text-sm">
@@ -1487,11 +1485,9 @@ const UserGuide = () => {
       duration: "10 minutes",
       content: (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
-            <h3 className="text-lg  text-blue-900 dark:text-blue-100 mb-3">
-              What Are Variables?
-            </h3>
-            <p className="text-blue-800 dark:text-blue-200">
+          <div className="bg-gray-50 dark:bg-gray-950/20 border border-gray-200 dark:border-gray-800 rounded-lg p-6">
+            <h3 className="text-lg   mb-3">What Are Variables?</h3>
+            <p className="">
               Variables are all the pricing parameters that affect your quote
               calculations - materials, labor rates, equipment costs, and
               regional adjustments. By customizing these, you ensure your quotes
@@ -1965,11 +1961,9 @@ const UserGuide = () => {
       duration: "5 minutes",
       content: (
         <div className="space-y-6">
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
-            <h3 className="text-lg  text-blue-900 dark:text-blue-100 mb-3">
-              What is a PDF Quote?
-            </h3>
-            <p className="text-blue-800 dark:text-blue-200">
+          <div className="bg-gray-50 dark:bg-gray-950/20 border border-gray-200 dark:border-gray-800 rounded-lg p-6">
+            <h3 className="text-lg   mb-3">What is a PDF Quote?</h3>
+            <p className="">
               A PDF is a professional document format that looks exactly the
               same on every device. It's the industry standard for sending
               quotes to clients and is secure, reliable, and easy to share.
@@ -2412,9 +2406,7 @@ const UserGuide = () => {
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 dark:from-blue-400 dark:to-blue-300 bg-clip-text text-transparent mb-4">
-            User Guide
-          </h1>
+          <h1 className="text-4xl font-bold mb-4">User Guide</h1>
           <p className="text-lg text-gray-700 dark:text-gray-300">
             Learn how to create accurate construction quotes using JTech AI
           </p>
@@ -2436,7 +2428,7 @@ const UserGuide = () => {
                       onClick={() => setActiveSection(section.id)}
                       className={`w-full text-left px-4 py-2 rounded-lg transition-colors ${
                         activeSection === section.id
-                          ? "bg-blue-600 text-white"
+                          ? "bg-primary/60 text-white"
                           : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                       }`}
                     >
@@ -2470,7 +2462,7 @@ const UserGuide = () => {
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex items-start gap-4">
-                        <div className="w-12 h-12 rounded-lg bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-300">
+                        <div className="w-12 h-12 rounded-lg bg-primary/40 dark:bg-primary flex items-center justify-center  dark:text-red-100">
                           {section.icon}
                         </div>
                         <div>
@@ -2502,7 +2494,7 @@ const UserGuide = () => {
 
         {/* Footer CTA */}
         <div className="mt-12 text-center">
-          <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-blue-200 dark:border-blue-800">
+          <Card className="">
             <CardContent className="pt-8 pb-8 text-center">
               <h3 className="text-xl  text-gray-900 dark:text-white mb-4">
                 Ready to Create Your First Quote?
@@ -2513,7 +2505,7 @@ const UserGuide = () => {
               </p>
               <a
                 href="/quotes/new"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg  transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary/80 text-white rounded-lg  transition-colors"
               >
                 Start Building a Quote
                 <ChevronRight className="w-5 h-5" />

@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { apiService } from "@/services/apiService";
 import {
   RegionalMultiplier,
   useDynamicPricing,
@@ -18,7 +19,6 @@ import { UserMaterialPrice } from "@/hooks/useUserSettings";
 import { UserTransportRate } from "@/hooks/useUserSettings";
 import { useLocation } from "react-router-dom";
 import { Sun } from "lucide-react";
-import { calculateConcrete } from "./useConcreteCalculator";
 import ConcreteCalculatorForm from "@/components/ConcreteCalculatorForm";
 import { ElectricalSystem } from "./useElectricalCalculator";
 import { PlumbingSystem } from "./usePlumbingCalculator";
@@ -422,221 +422,45 @@ export const useQuoteCalculations = () => {
     if (!user || !profile) throw new Error("User not authenticated");
     setLoading(true);
     try {
-      const {
-        include_wastage,
-        boqData,
-        equipment,
-        location,
-        boq_data,
-        transport_costs,
-        services,
-        region,
-        subcontractors,
-        distance_km,
-        permit_cost,
-        contract_type,
-        preliminaries,
-        qsSettings,
-      } = params;
+      // Call backend API with all calculation parameters
+      const response = await apiService.calculateQuote({
+        include_wastage: params.include_wastage || false,
+        location: params.location || "Nairobi",
+        region: params.region || "Nairobi",
+        distance_km: params.distance_km || 0,
+        permit_cost: params.permit_cost || 0,
+        contract_type: params.contract_type || "full_contract",
+        boq_data: params.boq_data || params.boqData || [],
+        equipment: params.equipment || [],
+        services: params.services || [],
+        subcontractors: params.subcontractors || [],
+        preliminaries: params.preliminaries || [],
+        percentages: params.percentages || [],
+        labor_percentages: params.labor_percentages || 0,
+        overhead_percentages: params.overhead_percentages || 0,
+        profit_percentages: params.profit_percentages || 0,
+        contingency_percentages: params.contingency_percentages || 0,
+        unknown_contingency_percentages:
+          params.unknown_contingency_percentages || 0,
+        qsSettings: params.qsSettings || {},
+        transport_costs: params.distance_km || 0,
+      });
 
-      // Get percentage settings from either percentages array or qsSettings
-      const percentageSettings =
-        params.percentages && params.percentages.length > 0
-          ? params.percentages[0]
-          : {
-              labour: params.labor_percentages || 0,
-              overhead: params.overhead_percentages || 0,
-              profit: params.profit_percentages || 0,
-              contingency: params.contingency_percentages || 0,
-              unknowns_contingency: params.unknown_contingency_percentages || 0,
-              labourMode: "percent" as const,
-              overheadMode: "percent" as const,
-              profitMode: "percent" as const,
-              contingencyMode: "percent" as const,
-              unknownMode: "percent" as const,
-            };
-
-      const calculatePreliminariesTotal = (): number => {
-        return preliminaries.reduce((total, prelim) => {
-          return (
-            total +
-            prelim.items.reduce((subTotal, item) => {
-              if (item.isHeader) return subTotal;
-              return subTotal + (item.amount || 0);
-            }, 0)
-          );
-        }, 0);
-      };
-
-      const calculateMaterialTotals = (): number => {
-        let total = 0;
-        const boqItems = params.boqData || params.boq_data || [];
-        if (boqItems) {
-          boqItems.forEach((section) => {
-            section.items.forEach((item) => {
-              if (!item.isHeader) {
-                total += item.amount || 0;
-              }
-            });
-          });
-        }
-        return total;
-      };
-
-      const materials_cost = calculateMaterialTotals();
-      const preliminariesCost = calculatePreliminariesTotal();
-
-      // Calculate material profits based on profit mode
-      const materialProfits =
-        qsSettings?.financialModes?.profit === "percentage"
-          ? materials_cost * (percentageSettings.profit / 100)
-          : 0; // If profit is fixed, material profits are handled separately
-
-      const equipmentCost = equipment.reduce((total, item) => {
-        return total + item.total_cost;
-      }, 0);
-
-      const selectedSubcontractors = subcontractors ?? [];
-      const { updatedSubcontractors, subcontractorRates, subcontractorProfit } =
-        (() => {
-          let totalAll = 0;
-          let profitSub = 0;
-          const updated = selectedSubcontractors.map((sub) => {
-            let total = 0;
-            if (sub.subcontractor_payment_plan?.toLowerCase() === "daily") {
-              total = (Number(sub.price) || 10) * (Number(sub.days) || 0);
-            } else if (
-              sub.subcontractor_payment_plan?.toLowerCase() === "full"
-            ) {
-              total = Number(sub.total) || 0;
-            }
-            sub.total = total;
-
-            // Calculate subcontractor profit based on profit mode
-            if (qsSettings?.financialModes?.profit === "percentage") {
-              profitSub += total * (percentageSettings.profit / 100);
-            }
-
-            totalAll += total;
-            return {
-              ...sub,
-              total,
-            };
-          });
-          return {
-            updatedSubcontractors: updated,
-            subcontractorRates: totalAll,
-            subcontractorProfit: profitSub,
-          };
-        })();
-
-      const servicesCost = services.reduce((total, s) => {
-        return total + (s.price ?? 0);
-      }, 0);
-
-      // Handle permit cost based on mode (if stored in qsSettings)
-      const permitCostMode = qsSettings?.financialModes?.permit_cost;
-      const permitCost =
-        permitCostMode === "percentage"
-          ? permit_cost || 0
-          : qsSettings?.permit_cost_fixed || 0;
-      const laborCost =
-        qsSettings?.financialModes?.labour === "percentage"
-          ? Math.round(materials_cost * (percentageSettings.labour / 100))
-          : qsSettings?.labour_fixed || 0;
-
-      // Calculate subtotal based on contract type
-      let subtotalBeforeExtras;
-      if (contract_type === "full_contract") {
-        subtotalBeforeExtras =
-          materials_cost + laborCost + subcontractorRates + preliminariesCost;
-      } else {
-        subtotalBeforeExtras =
-          laborCost + preliminariesCost + subcontractorRates;
+      // Backend returns the result object directly
+      if (response) {
+        // Add material prices from hook state and regional multiplier
+        return {
+          ...response.result,
+          materialPrices: materials,
+          regional_multiplier:
+            regionalMultipliers.find(
+              (r) => r.region === (params.region || "Nairobi"),
+            )?.multiplier || 1,
+        };
       }
-
-      // Calculate overhead based on mode
-      const overheadAmount =
-        qsSettings?.financialModes?.overhead === "percentage"
-          ? Math.round(
-              subtotalBeforeExtras * (percentageSettings.overhead / 100),
-            )
-          : qsSettings?.overhead_fixed || 0;
-
-      // Calculate contingency based on mode
-      const contingencyAmount =
-        qsSettings?.financialModes?.contingency === "percentage"
-          ? Math.round(
-              subtotalBeforeExtras * (percentageSettings.contingency / 100),
-            )
-          : qsSettings?.contingency_fixed || 0;
-      const unknownContingencyAmount =
-        qsSettings?.financialModes?.unknowns_contingency === "percentage"
-          ? Math.round(
-              subtotalBeforeExtras *
-                (percentageSettings.unknowns_contingency || 0 / 100),
-            )
-          : qsSettings?.unknown_contingency_amount || 0;
-
-
-      // Calculate profit based on mode
-      const profitAmount =
-        qsSettings?.financialModes?.profit === "percentage"
-          ? Math.round(subcontractorProfit + materialProfits)
-          : qsSettings?.profit_fixed || 0;
-
-      const subtotalWithExtras =
-        subtotalBeforeExtras +
-        overheadAmount +
-        contingencyAmount +
-        unknownContingencyAmount;
-      const totalAmount = Math.round(subtotalWithExtras + profitAmount);
-
-      return {
-        labor_cost: laborCost,
-        equipment_cost: equipmentCost,
-        transport_cost: transport_costs,
-        selected_services_cost: servicesCost,
-        subcontractors_cost: subcontractorRates,
-        subcontractors_profit: subcontractorProfit,
-        material_profits: materialProfits,
-        distance_km: distance_km,
-        permit_cost: permitCost,
-        contingency_amount: contingencyAmount,
-        subtotal: subtotalBeforeExtras,
-        overhead_amount: overheadAmount,
-        profit_amount: profitAmount,
-        total_amount: totalAmount,
-        materials_cost: materials_cost,
-        preliminariesCost: preliminariesCost,
-        subcontractors: updatedSubcontractors,
-        unknown_contingency_amount: unknownContingencyAmount,
-        qsSettings: qsSettings,
-        percentages: [percentageSettings],
-        materialPrices: materials,
-        labor: [
-          {
-            type: percentageSettings.labour ? "calculated" : "fixed",
-            percentage: percentageSettings.labour,
-            cost: laborCost,
-          },
-        ],
-        equipment: equipment.map((item) => {
-          return {
-            ...item,
-            total_cost: item.total_cost,
-          };
-        }),
-        services: services.map((s) => ({
-          id: s.id,
-          name: s.name,
-          price: s.price ?? 0,
-        })),
-        regional_multiplier:
-          regionalMultipliers.find((r) => r.region === (region || "Nairobi"))
-            ?.multiplier || 1,
-        contract_type: contract_type,
-      };
+    } catch (error) {
+      console.error("Error calculating quote:", error);
+      throw error;
     } finally {
       setLoading(false);
     }

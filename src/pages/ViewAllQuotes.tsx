@@ -206,11 +206,11 @@ const ViewAllQuotes = () => {
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
           <div>
-            <h1 className="sm:text-2xl text-xl font-bold flex items-center gap-3 bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-white dark:to-white bg-clip-text text-transparent">
+            <h1 className="sm:text-2xl text-xl font-bold flex items-center gap-3 ">
               <Building2 className="sm:w-7 sm:h-7 text-primary dark:text-white" />
               <h2 className="text-xl sm:text-2xl">All Construction Quotes</h2>
             </h1>
-            <p className="text-sm sm:text-lg bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-blue-400 dark:to-purple-400  text-transparent bg-clip-text mt-2">
+            <p className="text-sm sm:text-lg mt-2">
               Manage and track all your construction quotes with ease
             </p>
           </div>
@@ -468,7 +468,7 @@ const ViewAllQuotes = () => {
                             <Button
                               size="sm"
                               onClick={() => setSelectedQuoteForExport(quote)}
-                              className="text-white flex-1 sm:flex-none bg-gradient-to-r from-primary to-blue-700 hover:from-primary/40 hover:to-primary/90"
+                              className="text-white flex-1 sm:flex-none hover:from-primary/40 hover:to-primary/90"
                             >
                               <FileText className="w-4 h-4 mr-2 text-white" />
                               Generate BOQ

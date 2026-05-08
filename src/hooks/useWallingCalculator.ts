@@ -45,8 +45,8 @@ function getWallingRate(finish: FinishElement, prices: any[]): number {
   if (!finish || !prices?.length) return 0;
 
   // Find the Walling category in materialPrices
-  const wallingCategory = prices.find((p: any) =>
-    p.name?.toLowerCase() === "walling"
+  const wallingCategory = prices.find(
+    (p: any) => p.name?.toLowerCase() === "walling",
   );
 
   if (!wallingCategory) return 0;
@@ -59,14 +59,14 @@ function getWallingRate(finish: FinishElement, prices: any[]): number {
   ];
 
   // Find material by name
-  let material = allMaterials.find((m: any) =>
-    m.name?.toLowerCase() === finish.material.toLowerCase()
+  let material = allMaterials.find(
+    (m: any) => m.name?.toLowerCase() === finish.material.toLowerCase(),
   );
 
   // If not found, try partial match
   if (!material) {
     material = allMaterials.find((m: any) =>
-      m.name?.toLowerCase().includes(finish.material.toLowerCase())
+      m.name?.toLowerCase().includes(finish.material.toLowerCase()),
     );
   }
 
@@ -172,7 +172,9 @@ export default function useWallingCalculator(
 
     const newTotals = calculated.reduce(
       (acc, curr) => ({
-        totalArea: acc.totalArea + (curr.unit === "m²" || curr.unit === "m" ? curr.quantity : 0),
+        totalArea:
+          acc.totalArea +
+          (curr.unit === "m²" || curr.unit === "m" ? curr.quantity : 0),
         totalQuantity: acc.totalQuantity + curr.quantity,
         totalAdjustedQuantity:
           acc.totalAdjustedQuantity + curr.adjustedQuantity,
@@ -208,29 +210,6 @@ export default function useWallingCalculator(
 
     setTotals(newTotals);
   }, [finishes, calculateFinish, getWastagePercentage]);
-
-  useEffect(() => {
-    if (finishes?.length > 0) {
-      calculateAll();
-    } else {
-      // Reset to empty when no finishes
-      setCalculations([]);
-      setTotals({
-        totalArea: 0,
-        totalQuantity: 0,
-        totalAdjustedQuantity: 0,
-        totalMaterialCost: 0,
-        totalMaterialCostWithWastage: 0,
-        totalCost: 0,
-        totalCostWithWastage: 0,
-        wastage: {
-          percentage: getWastagePercentage(),
-          totalWastageQuantity: 0,
-          totalWastageCost: 0,
-        },
-      });
-    }
-  }, [finishes, calculateAll, getWastagePercentage]);
 
   const combined = { ...totals, calculations };
 

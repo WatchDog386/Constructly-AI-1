@@ -194,6 +194,12 @@ export default function PlumbingCalculator({
     if (onPlumbingSystemsUpdate) {
       onPlumbingSystemsUpdate(updatedSystems);
     }
+
+    // Trigger recalculation after save
+    setTimeout(() => {
+      calculateAll();
+    }, 100);
+
     setEditingId(null);
     setEditForm(null);
   };
@@ -490,6 +496,15 @@ export default function PlumbingCalculator({
                     <Download className="h-4 w-4 mr-2" />
                     Export CSV
                   </Button>
+                  {!readonly && plumbingSystems?.length > 0 && (
+                    <Button
+                      onClick={calculateAll}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      size="sm"
+                    >
+                      Calculate Materials
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardHeader>
@@ -702,9 +717,7 @@ export default function PlumbingCalculator({
                     {/* Fixtures Section */}
                     <div>
                       <div className="flex justify-between items-center mb-4">
-                        <Label className="text-lg ">
-                          Fixtures
-                        </Label>
+                        <Label className="text-lg ">Fixtures</Label>
                         <Button
                           onClick={addFixture}
                           size="sm"

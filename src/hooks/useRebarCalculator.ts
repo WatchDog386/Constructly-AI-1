@@ -4,748 +4,44 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMemo, useEffect, useState, useCallback } from "react";
+import { apiService } from "@/services/apiService";
+import {
+  CalcInput,
+  CalcResult,
+  RebarQSSettings,
+  REBAR_PROPERTIES,
+  ElementTypes,
+  RebarSize,
+  BarScheduleItem,
+  CalcBreakdown,
+  WeightBreakdownKg,
+  EfficiencyMetrics,
+  CuttingPattern,
+  FootingType,
+  TankType,
+  TankReinforcement,
+  DEFAULT_TANK_REINFORCEMENT,
+  MeshReinforcementResult,
+  MESH_PROPERTIES,
+  DEFAULT_STEEL_INTENSITIES,
+  RetainingWallReinforcement,
+  ReinforcementType,
+  RebarCalculationMode,
+  SteelGrade,
+  AreaSelectionMode,
+  TankWallType,
+  RetainingWallType,
+  WallSection,
+  BBSRow,
+  CodeComplianceLimits,
+  STANDARD_MESH_SHEETS,
+  BRC_ROLLS,
+  INTENSITY_BOUNDS,
+  PriceMap,
+} from "@/types/rebar";
 import { Category } from "./useConcreteCalculator";
 import { useMaterialPrices } from "./useMaterialPrices";
 import { Material } from "./useQuoteCalculations";
-
-export type ElementTypes =
-  | "slab"
-  | "beam"
-  | "column"
-  | "raft-foundation"
-  | "strip-footing"
-  | "retaining-wall"
-  | "tank";
-export type RebarSize =
-  | "R6"
-  | "D6"
-  | "D8"
-  | "D10"
-  | "D12"
-  | "D14"
-  | "D16"
-  | "D18"
-  | "D20"
-  | "D22"
-  | "D25"
-  | "D28"
-  | "D32"
-  | "D36"
-  | "D40"
-  | "D50";
-
-export type ReinforcementType = "individual_bars" | "mesh";
-export type FootingType = "isolated" | "strip" | "combined";
-export type TankType =
-  | "septic"
-  | "underground"
-  | "overhead"
-  | "water"
-  | "circular";
-export type TankWallType = "walls" | "base" | "cover" | "all";
-
-export interface TankReinforcement {
-  walls: {
-    verticalBars: RebarSize;
-    horizontalBars: RebarSize;
-    verticalSpacing: number;
-    horizontalSpacing: number;
-  };
-  base: {
-    mainBars: RebarSize;
-    distributionBars: RebarSize;
-    mainSpacing: number;
-    distributionSpacing: number;
-  };
-  cover?: {
-    mainBars: RebarSize;
-    distributionBars: RebarSize;
-    mainSpacing: number;
-    distributionSpacing: number;
-  };
-}
-
-export const DEFAULT_TANK_REINFORCEMENT: Record<TankType, TankReinforcement> = {
-  septic: {
-    walls: {
-      verticalBars: "D12",
-      horizontalBars: "D10",
-      verticalSpacing: 150,
-      horizontalSpacing: 200,
-    },
-    base: {
-      mainBars: "D12",
-      distributionBars: "D10",
-      mainSpacing: 150,
-      distributionSpacing: 200,
-    },
-    cover: {
-      mainBars: "D10",
-      distributionBars: "D8",
-      mainSpacing: 200,
-      distributionSpacing: 250,
-    },
-  },
-  underground: {
-    walls: {
-      verticalBars: "D16",
-      horizontalBars: "D12",
-      verticalSpacing: 150,
-      horizontalSpacing: 150,
-    },
-    base: {
-      mainBars: "D16",
-      distributionBars: "D12",
-      mainSpacing: 150,
-      distributionSpacing: 150,
-    },
-    cover: {
-      mainBars: "D12",
-      distributionBars: "D10",
-      mainSpacing: 200,
-      distributionSpacing: 200,
-    },
-  },
-  overhead: {
-    walls: {
-      verticalBars: "D12",
-      horizontalBars: "D10",
-      verticalSpacing: 150,
-      horizontalSpacing: 200,
-    },
-    base: {
-      mainBars: "D12",
-      distributionBars: "D10",
-      mainSpacing: 150,
-      distributionSpacing: 200,
-    },
-    cover: {
-      mainBars: "D10",
-      distributionBars: "D8",
-      mainSpacing: 200,
-      distributionSpacing: 250,
-    },
-  },
-  water: {
-    walls: {
-      verticalBars: "D12",
-      horizontalBars: "D10",
-      verticalSpacing: 150,
-      horizontalSpacing: 200,
-    },
-    base: {
-      mainBars: "D12",
-      distributionBars: "D10",
-      mainSpacing: 150,
-      distributionSpacing: 200,
-    },
-  },
-  circular: {
-    walls: {
-      verticalBars: "D12",
-      horizontalBars: "D10",
-      verticalSpacing: 150,
-      horizontalSpacing: 200,
-    },
-    base: {
-      mainBars: "D12",
-      distributionBars: "D10",
-      mainSpacing: 150,
-      distributionSpacing: 200,
-    },
-    cover: {
-      mainBars: "D10",
-      distributionBars: "D8",
-      mainSpacing: 200,
-      distributionSpacing: 250,
-    },
-  },
-};
-
-export type RetainingWallType = "cantilever" | "gravity" | "counterfort";
-export type WallSection = "stem" | "base" | "heel" | "toe";
-
-// Rebar calculation modes
-export type RebarCalculationMode =
-  | "DETAILED_REBAR_MODE"
-  | "NORMAL_REBAR_MODE"
-  | "BBS_MODE";
-
-// Steel grade for intensity-based calculations (affects pricing)
-export type SteelGrade = "415" | "500" | "550" | "600";
-
-// Area selection mode - choose between providing area directly or calculating from length x width
-export type AreaSelectionMode = "LENGTH_WIDTH" | "DIRECT_AREA";
-
-// BBS Row interface for bar bending schedule items
-export interface BBSRow {
-  id: string;
-  bar_type: RebarSize; // D6, D8, D10, etc.
-  bar_length: string | number; // meters
-  quantity: string | number; // total count
-  weight_per_meter?: number; // kg/m (auto-calculated from rebar properties)
-  total_weight?: number; // kg (auto-calculated: weight_per_meter * bar_length * quantity)
-  description?: string; // optional description for the bar
-}
-
-// Default steel intensities (kg/m³) by element type
-export const DEFAULT_STEEL_INTENSITIES: Record<ElementTypes, number> = {
-  "strip-footing": 80,
-  slab: 80,
-  beam: 120,
-  column: 150,
-  "raft-foundation": 90,
-  "retaining-wall": 110,
-  tank: 100,
-};
-
-// Intensity bounds for validation
-export const INTENSITY_BOUNDS = {
-  min: 40,
-  max: 200,
-};
-
-export interface RetainingWallReinforcement {
-  stem: {
-    verticalBars: RebarSize;
-    horizontalBars: RebarSize;
-    verticalSpacing: number;
-    horizontalSpacing: number;
-  };
-  base: {
-    mainBars: RebarSize;
-    distributionBars: RebarSize;
-    mainSpacing: number;
-    distributionSpacing: number;
-  };
-  heel?: {
-    mainBars: RebarSize;
-    distributionBars: RebarSize;
-    mainSpacing: number;
-    distributionSpacing: number;
-  };
-  toe?: {
-    mainBars: RebarSize;
-    distributionBars: RebarSize;
-    mainSpacing: number;
-    distributionSpacing: number;
-  };
-}
-
-export const REBAR_PROPERTIES: Record<
-  RebarSize,
-  {
-    diameterMm: number;
-    weightKgPerM: number;
-    areaMm2: number;
-    yieldStrength: number;
-    standardLengths: number[];
-  }
-> = {
-  R6: {
-    diameterMm: 6,
-    areaMm2: 28.27,
-    weightKgPerM: 0.222,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D6: {
-    diameterMm: 6,
-    areaMm2: 28.27,
-    weightKgPerM: 0.222,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D8: {
-    diameterMm: 8,
-    areaMm2: 50.27,
-    weightKgPerM: 0.395,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D10: {
-    diameterMm: 10,
-    areaMm2: 78.54,
-    weightKgPerM: 0.617,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D12: {
-    diameterMm: 12,
-    areaMm2: 113.1,
-    weightKgPerM: 0.888,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D14: {
-    diameterMm: 14,
-    areaMm2: 153.94,
-    weightKgPerM: 1.209,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D16: {
-    diameterMm: 16,
-    areaMm2: 201.06,
-    weightKgPerM: 1.58,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D18: {
-    diameterMm: 18,
-    areaMm2: 254.47,
-    weightKgPerM: 2.0,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D20: {
-    diameterMm: 20,
-    areaMm2: 314.16,
-    weightKgPerM: 2.466,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D22: {
-    diameterMm: 22,
-    areaMm2: 380.13,
-    weightKgPerM: 2.985,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D25: {
-    diameterMm: 25,
-    areaMm2: 490.87,
-    weightKgPerM: 3.853,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D28: {
-    diameterMm: 28,
-    areaMm2: 615.75,
-    weightKgPerM: 4.834,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D32: {
-    diameterMm: 32,
-    areaMm2: 804.25,
-    weightKgPerM: 6.313,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D36: {
-    diameterMm: 36,
-    areaMm2: 1017.88,
-    weightKgPerM: 7.99,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D40: {
-    diameterMm: 40,
-    areaMm2: 1256.64,
-    weightKgPerM: 9.864,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-  D50: {
-    diameterMm: 50,
-    areaMm2: 1963.5,
-    weightKgPerM: 15.413,
-    yieldStrength: 500,
-    standardLengths: [6, 9, 12],
-  },
-};
-
-// BRC Mesh properties
-export const MESH_PROPERTIES: Record<
-  string,
-  { weightPerSqm: number; wireDiameter: number; spacing: number }
-> = {
-  A98: {
-    weightPerSqm: 1.54,
-    wireDiameter: 5,
-    spacing: 200,
-  },
-  A142: {
-    weightPerSqm: 2.22,
-    wireDiameter: 6,
-    spacing: 200,
-  },
-  A193: {
-    weightPerSqm: 3.02,
-    wireDiameter: 7,
-    spacing: 200,
-  },
-  A252: {
-    weightPerSqm: 3.95,
-    wireDiameter: 8,
-    spacing: 200,
-  },
-  A393: {
-    weightPerSqm: 6.16,
-    wireDiameter: 10,
-    spacing: 200,
-  },
-  B196: {
-    weightPerSqm: 2.45,
-    wireDiameter: 6,
-    spacing: 100,
-  },
-  B283: {
-    weightPerSqm: 3.73,
-    wireDiameter: 7,
-    spacing: 100,
-  },
-  B385: {
-    weightPerSqm: 5.0,
-    wireDiameter: 8,
-    spacing: 100,
-  },
-  B503: {
-    weightPerSqm: 6.72,
-    wireDiameter: 9,
-    spacing: 100,
-  },
-  B785: {
-    weightPerSqm: 10.9,
-    wireDiameter: 11,
-    spacing: 100,
-  },
-  C283: {
-    weightPerSqm: 4.34,
-    wireDiameter: 7,
-    spacing: 100,
-  },
-  C385: {
-    weightPerSqm: 6.0,
-    wireDiameter: 8.5,
-    spacing: 100,
-  },
-};
-
-export const STANDARD_MESH_SHEETS = [
-  { width: 2.4, length: 4.8 },
-  { width: 2.4, length: 6.0 },
-  { width: 2.4, length: 7.2 },
-  { width: 3.0, length: 6.0 },
-  { width: 3.6, length: 6.0 },
-];
-
-// BRC Roll definitions
-export const BRC_ROLLS = [
-  { width: 2.1, length: 48, name: "2.1m × 48m" },
-  { width: 2.4, length: 48, name: "2.4m × 48m" },
-];
-
-export interface CodeComplianceLimits {
-  minSlabReinforcement: number;
-  maxSlabReinforcement: number;
-  minBeamReinforcement: number;
-  maxBeamReinforcement: number;
-  minColumnReinforcement: number;
-  maxColumnReinforcement: number;
-  minStripFootingReinforcement: number;
-  maxStripFootingReinforcement: number;
-  minBarSpacing: number;
-  maxBarSpacing: number;
-  minSlabCover: number;
-  minBeamCover: number;
-  minColumnCover: number;
-  minFoundationCover: number;
-  maxCrackControlSpacing: number;
-  minTankWallReinforcement: number;
-  maxTankWallReinforcement: number;
-  minTankBaseReinforcement: number;
-  maxTankBaseReinforcement: number;
-  minTankCoverReinforcement: number;
-  maxTankCoverReinforcement: number;
-  minTankCover: number;
-  minRetainingWallStemReinforcement: number;
-  maxRetainingWallStemReinforcement: number;
-  minRetainingWallBaseReinforcement: number;
-  maxRetainingWallBaseReinforcement: number;
-  minRetainingWallHeelReinforcement: number;
-  maxRetainingWallHeelReinforcement: number;
-  minRetainingWallToeReinforcement: number;
-  maxRetainingWallToeReinforcement: number;
-}
-
-export interface BarScheduleItem {
-  barMark: string;
-  diameter: number;
-  shape: string;
-  cuttingLength: number;
-  numberRequired: number;
-  totalLength: number;
-  weight: number;
-  bendingInstructions?: string;
-  bendingDiagram?: string;
-}
-
-export interface EfficiencyMetrics {
-  materialUtilization: number;
-  standardBarUtilization: number;
-  wastePercentage: number;
-  cuttingEfficiency: number;
-  complianceScore: number;
-}
-
-export interface CuttingPattern {
-  standardLength: number;
-  requiredLengths: number[];
-  cuts: Array<{
-    requiredLength: number;
-    waste: number;
-    position: number;
-  }>;
-  totalWaste: number;
-  efficiency: number;
-}
-
-export interface MeshReinforcementResult {
-  totalSheets: number;
-  totalArea: number;
-  totalWeight: number;
-  lapArea: number;
-  netArea: number;
-  wastePercentage: number;
-  productType: "sheet" | "roll"; // Whether this is a sheet or roll calculation
-  rollType?: "2.1x48" | "2.4x48"; // Roll type if productType is "roll"
-  productArea?: number; // Area of a single sheet or roll (width × length)
-}
-
-export interface RebarQSSettings {
-  wastagePercent: number;
-  bindingWirePercent: number;
-  standardBarLength: number;
-  lapLengthFactor: number;
-  developmentLengthFactor: number;
-  slabCover: number;
-  beamCover: number;
-  columnCover: number;
-  foundationCover: number;
-  beamMainReinforcementRatio: number;
-  beamDistributionReinforcementRatio: number;
-  columnReinforcementRatio: number;
-  stripFootingMainReinforcementRatio: number;
-  stripFootingDistributionReinforcementRatio: number;
-  minSlabBars: number;
-  minBeamMainBars: number;
-  minBeamDistributionBars: number;
-  minColumnBars: number;
-  minStripFootingBars: number;
-  complianceLimits: CodeComplianceLimits;
-  optimizeCutting: boolean;
-  allowMultipleStandardLengths: boolean;
-  // Mesh settings
-  meshWastagePercent: number;
-  standardMeshLap: number;
-  tankWallReinforcementRatio: number;
-  tankBaseReinforcementRatio: number;
-  tankCoverReinforcementRatio: number;
-  minTankWallBars: number;
-  minTankBaseBars: number;
-  minTankCoverBars: number;
-
-  retainingWallStemReinforcementRatio: number;
-  retainingWallBaseReinforcementRatio: number;
-  retainingWallHeelReinforcementRatio: number;
-  retainingWallToeReinforcementRatio: number;
-  minRetainingWallStemBars: number;
-  minRetainingWallBaseBars: number;
-  minRetainingWallHeelBars: number;
-  minRetainingWallToeBars: number;
-}
-
-export interface CalcInput {
-  id: string;
-  element: ElementTypes;
-  name: string;
-  length: string;
-  width: string;
-  depth: string;
-  columnHeight?: string;
-  mainBarSpacing?: string;
-  distributionBarSpacing?: string;
-  mainBarsCount?: string;
-  distributionBarsCount?: string;
-  slabLayers?: string;
-  mainBarSize: RebarSize;
-  distributionBarSize?: RebarSize;
-  stirrupSize?: RebarSize;
-  tieSize?: RebarSize;
-  stirrupSpacing?: string;
-  tieSpacing?: string;
-  category: Category;
-  number: string;
-  reinforcementType: ReinforcementType;
-  meshGrade?: string;
-  meshSheetWidth?: string;
-  meshSheetLength?: string;
-  meshLapLength?: string;
-  // BRC Product Type Selection
-  brcProductType?: "sheet" | "roll"; // "sheet" for standard sheets, "roll" for BRC rolls
-  brcRollType?: "2.1x48" | "2.4x48"; // Roll size when using rolls (default: "2.1x48")
-  footingType?: FootingType;
-  longitudinalBars?: string;
-  transverseBars?: string;
-  topReinforcement?: string;
-  bottomReinforcement?: string;
-
-  // Tank specific fields
-  tankType?: TankType;
-  tankShape?: "rectangular" | "circular";
-  wallThickness?: string;
-  baseThickness?: string;
-  coverThickness?: string;
-  includeCover?: boolean;
-  wallVerticalBarSize?: RebarSize;
-  wallHorizontalBarSize?: RebarSize;
-  wallVerticalSpacing?: string;
-  wallHorizontalSpacing?: string;
-  baseMainBarSize?: RebarSize;
-  baseDistributionBarSize?: RebarSize;
-  baseMainSpacing?: string;
-  baseDistributionSpacing?: string;
-  coverMainBarSize?: RebarSize;
-  coverDistributionBarSize?: RebarSize;
-  coverMainSpacing?: string;
-  coverDistributionSpacing?: string;
-
-  // Retaining wall specific fields
-  retainingWallType?: RetainingWallType;
-  heelLength?: string;
-  toeLength?: string;
-  stemVerticalBarSize?: RebarSize;
-  stemHorizontalBarSize?: RebarSize;
-  stemVerticalSpacing?: string;
-  stemHorizontalSpacing?: string;
-
-  // Rebar calculation mode fields
-  rebarCalculationMode?: RebarCalculationMode;
-  steelIntensityKgPerM3?: string; // kg/m³ for INTENSITY_REBAR_MODE
-  concreteVolumeM3?: number; // Calculated volume (m³)
-  steelGrade?: SteelGrade; // For pricing in intensity mode
-
-  // Area selection fields - choose between direct area input or length x width
-  areaSelectionMode?: AreaSelectionMode; // "LENGTH_WIDTH" or "DIRECT_AREA"
-  area?: string; // Direct area input (m²) when using DIRECT_AREA mode
-}
-export interface CalcBreakdown {
-  // Existing fields
-  mainBarsLength?: number;
-  distributionBarsLength?: number;
-  stirrupsLength?: number;
-  tiesLength?: number;
-  mainBarsCount?: number;
-  distributionBarsCount?: number;
-  stirrupsCount?: number;
-  tiesCount?: number;
-
-  // Tank specific fields
-  wallVerticalBarsLength?: number;
-  wallHorizontalBarsLength?: number;
-  baseMainBarsLength?: number;
-  baseDistributionBarsLength?: number;
-  coverMainBarsLength?: number;
-  coverDistributionBarsLength?: number;
-  wallVerticalBarsCount?: number;
-  wallHorizontalBarsCount?: number;
-  baseMainBarsCount?: number;
-  baseDistributionBarsCount?: number;
-  coverMainBarsCount?: number;
-  coverDistributionBarsCount?: number;
-  stemVerticalBarsLength?: number;
-  stemHorizontalBarsLength?: number;
-  heelMainBarsLength?: number;
-  heelDistributionBarsLength?: number;
-  toeMainBarsLength?: number;
-  toeDistributionBarsLength?: number;
-  stemVerticalBarsCount?: number;
-  stemHorizontalBarsCount?: number;
-  heelMainBarsCount?: number;
-  heelDistributionBarsCount?: number;
-  toeMainBarsCount?: number;
-  toeDistributionBarsCount?: number;
-  weightBreakdownKg?: any;
-}
-
-export interface WeightBreakdownKg {
-  // Existing fields
-  mainBars?: number;
-  distributionBars?: number;
-  stirrups?: number;
-  ties?: number;
-
-  // Tank specific fields
-  wallVerticalBars?: number;
-  wallHorizontalBars?: number;
-  baseMainBars?: number;
-  baseDistributionBars?: number;
-  coverMainBars?: number;
-  coverDistributionBars?: number;
-
-  // Retaining wall specific fields
-  stemVerticalBars?: number;
-  stemHorizontalBars?: number;
-  heelMainBars?: number;
-  heelDistributionBars?: number;
-  toeMainBars?: number;
-  toeDistributionBars?: number;
-}
-type PriceMap = Record<RebarSize, number>;
-
-export interface CalcResult {
-  id: string;
-  name: string;
-  element: ElementTypes;
-  mainBarSize: string;
-  totalBars: number;
-  totalLengthM: number;
-  totalWeightKg: number;
-  pricePerKg: number;
-  totalPrice: number;
-  bindingWireWeightKg: number;
-  bindingWirePrice: number;
-  breakdown: CalcBreakdown;
-  number: string;
-  rate: number;
-  category: Category;
-  weightBreakdownKg: WeightBreakdownKg;
-  requiredSteelAreaMm2?: number;
-  providedSteelAreaMm2?: number;
-  reinforcementRatio?: number;
-  barSchedule: BarScheduleItem[];
-  efficiency: EfficiencyMetrics;
-  compliance: {
-    isValid: boolean;
-    warnings: string[];
-    errors: string[];
-    score: number;
-  };
-  wasteOptimization: {
-    actualWastePercentage: number;
-    optimizedWastePercentage: number;
-    cuttingPatterns: CuttingPattern[];
-    savedMaterialKg: number;
-  };
-  // New mesh reinforcement fields
-  reinforcementType: ReinforcementType;
-  meshResult?: MeshReinforcementResult;
-  meshPricePerSqm?: number;
-  meshTotalPrice?: number;
-  // Strip footing specific fields
-  footingType?: FootingType;
-  // Intensity-based rebar calculation fields
-  rebarCalculationMode?: RebarCalculationMode;
-  steelIntensityKgPerM3?: number; // kg/m³ used in calculation
-  concreteVolumeM3?: number; // Concrete volume (m³)
-  steelGrade?: SteelGrade; // Steel grade used for pricing
-
-  // Area selection fields - persisted from input
-  areaSelectionMode?: AreaSelectionMode; // "LENGTH_WIDTH" or "DIRECT_AREA"
-  area?: number; // Direct area (m²) when using DIRECT_AREA mode
-}
 
 const mmToM = (mm: number) => (isNaN(mm) ? 0 : mm / 1000);
 const withWaste = (quantity: number, wastePct: number) =>
@@ -3600,14 +2896,56 @@ export function useRebarCalculator(
 ) {
   const [results, setResults] = useState<CalcResult[]>([]);
   const [totals, setTotals] = useState<any>({});
+  const [isLoading, setIsLoading] = useState(false);
   const prices = useRebarPrices(region);
 
-  useEffect(() => {
-    const calculatedResults = rows.map((row) =>
-      calculateRebar(row, settings, prices),
-    );
-    setResults(calculatedResults);
-  }, [rows, settings, prices]);
+  // Manual calculation function - called only when user clicks Calculate button
+  const calculate = useCallback(async () => {
+    if (!rows || rows.length === 0 || !prices.rebarPrices) {
+      setResults([]);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await apiService.calculateRebar({
+        rows: rows.map((row) => ({
+          ...row,
+          mainBarSpacing: row.mainBarSpacing?.toString() || "200",
+          distributionBarSpacing:
+            row.distributionBarSpacing?.toString() || "200",
+          stirrupSpacing: row.stirrupSpacing?.toString() || "200",
+          tieSpacing: row.tieSpacing?.toString() || "250",
+          mainBarsCount: row.mainBarsCount?.toString() || undefined,
+          distributionBarsCount:
+            row.distributionBarsCount?.toString() || undefined,
+          slabLayers: row.slabLayers?.toString() || "1",
+          number: row.number?.toString() || "1",
+          length: row.length?.toString() || "0",
+          width: row.width?.toString() || "0",
+          depth: row.depth?.toString() || "0",
+          columnHeight: row.columnHeight?.toString() || undefined,
+          area: row.area?.toString() || undefined,
+          steelIntensityKgPerM3:
+            row.steelIntensityKgPerM3?.toString() || undefined,
+        })),
+        settings,
+        region,
+        rebarPrices: prices.rebarPrices,
+        bindingWirePrice: prices.bindingWirePrice,
+        meshPrices: prices.meshPrices,
+      });
+
+      if (response && response.results) {
+        setResults(response.results);
+      }
+    } catch (error) {
+      console.error("Error calculating rebar:", error);
+      setResults([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [rows, settings, prices, region]);
 
   useEffect(() => {
     const newTotals = results.reduce(
@@ -3666,9 +3004,9 @@ export function useRebarCalculator(
       },
     );
     setTotals(newTotals);
-  }, [results, prices]);
+  }, [results]);
 
-  return { results, totals };
+  return { results, totals, isLoading, calculate };
 }
 
 export function useRebarCalculatorRow(
@@ -3676,11 +3014,64 @@ export function useRebarCalculatorRow(
   settings: RebarQSSettings,
   region: string,
 ) {
+  const [result, setResult] = useState<CalcResult | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const prices = useRebarPrices(region);
-  return useMemo(
-    () => calculateRebar(input, settings, prices),
-    [input, settings, prices],
-  );
+
+  useEffect(() => {
+    if (!input || !prices.rebarPrices) {
+      setResult(null);
+      return;
+    }
+
+    const calculateAsync = async () => {
+      setIsLoading(true);
+      try {
+        const response = await apiService.calculateRebar({
+          rows: [
+            {
+              ...input,
+              mainBarSpacing: input.mainBarSpacing?.toString() || "200",
+              distributionBarSpacing:
+                input.distributionBarSpacing?.toString() || "200",
+              stirrupSpacing: input.stirrupSpacing?.toString() || "200",
+              tieSpacing: input.tieSpacing?.toString() || "250",
+              mainBarsCount: input.mainBarsCount?.toString() || undefined,
+              distributionBarsCount:
+                input.distributionBarsCount?.toString() || undefined,
+              slabLayers: input.slabLayers?.toString() || "1",
+              number: input.number?.toString() || "1",
+              length: input.length?.toString() || "0",
+              width: input.width?.toString() || "0",
+              depth: input.depth?.toString() || "0",
+              columnHeight: input.columnHeight?.toString() || undefined,
+              area: input.area?.toString() || undefined,
+              steelIntensityKgPerM3:
+                input.steelIntensityKgPerM3?.toString() || undefined,
+            },
+          ],
+          settings,
+          region,
+          rebarPrices: prices.rebarPrices,
+          bindingWirePrice: prices.bindingWirePrice,
+          meshPrices: prices.meshPrices,
+        });
+
+        if (response && response.results && response.results.length > 0) {
+          setResult(response.results[0]);
+        }
+      } catch (error) {
+        console.error("Error calculating rebar row:", error);
+        setResult(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    calculateAsync();
+  }, [input, settings, prices, region]);
+
+  return result;
 }
 
 export type RebarRow = CalcInput & {

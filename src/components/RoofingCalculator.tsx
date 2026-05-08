@@ -83,7 +83,7 @@ export default function RoofingCalculatorUI({
   setQuoteData,
   quote,
 }: RoofingCalculatorUIProps) {
-  const { calculateRoofMaterials } = useRoofingCalculator(
+  const { calculateRoofing, loading, error } = useRoofingCalculator(
     [],
     materialPrices,
     quote,
@@ -161,9 +161,22 @@ export default function RoofingCalculatorUI({
   );
 
   // Handle calculation
-  const handleCalculate = useCallback(() => {
+  const handleCalculate = useCallback(async () => {
     try {
-      const result = calculateRoofMaterials(inputs);
+      // Validate required inputs
+      if (!inputs.footprintAreaM2 || inputs.footprintAreaM2 <= 0) {
+        alert("Please enter a valid Footprint Area (m²) greater than 0");
+        return;
+      }
+
+      if (!inputs.externalPerimeterM || inputs.externalPerimeterM <= 0) {
+        alert("Please enter a valid External Perimeter (m) greater than 0");
+        return;
+      }
+
+      // Call the async backend calculation
+      const result = await calculateRoofing(inputs);
+
       setBreakdown(result);
       onCalculationResult?.(result);
       setQuoteData?.((prev: any) => ({
@@ -172,8 +185,12 @@ export default function RoofingCalculatorUI({
       }));
     } catch (error) {
       console.error("Calculation error:", error);
+      alert(
+        "Calculation failed: " +
+          (error instanceof Error ? error.message : "Unknown error"),
+      );
     }
-  }, [inputs, calculateRoofMaterials, onCalculationResult, setQuoteData]);
+  }, [inputs, calculateRoofing, onCalculationResult, setQuoteData]);
 
   // Toggle section expansion
   const toggleSection = useCallback((section: string) => {
@@ -182,6 +199,18 @@ export default function RoofingCalculatorUI({
       [section]: !prev[section],
     }));
   }, []);
+
+  // Auto-trigger calculation 2 seconds after inputs change
+  useEffect(() => {
+    // Only auto-trigger if inputs are valid
+    if (inputs.footprintAreaM2 > 0 && inputs.externalPerimeterM > 0) {
+      const timer = setTimeout(() => {
+        handleCalculate();
+      }, 2000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [inputs, handleCalculate]);
 
   // Format functions
   const formatNumber = (value: number, decimals = 2) => {
@@ -211,12 +240,19 @@ export default function RoofingCalculatorUI({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* Sync Status Alert */}
+
           {/* Building Inputs */}
           <div>
-            <Label className="text-base  mb-4 block">Building Parameters</Label>
+            <Label className="text-base  mb-4 block">
+              Building Parameters <span className="text-red-500">*</span>{" "}
+              (Required)
+            </Label>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <Label htmlFor="footprint-area">Footprint Area (m²)</Label>
+                <Label htmlFor="footprint-area">
+                  Footprint Area (m²) <span className="text-red-500">*</span>
+                </Label>
                 <Input
                   id="footprint-area"
                   type="number"
@@ -234,7 +270,9 @@ export default function RoofingCalculatorUI({
               </div>
 
               <div>
-                <Label htmlFor="perimeter">External Perimeter (m)</Label>
+                <Label htmlFor="perimeter">
+                  External Perimeter (m) <span className="text-red-500">*</span>
+                </Label>
                 <Input
                   id="perimeter"
                   type="number"
@@ -459,18 +497,28 @@ export default function RoofingCalculatorUI({
             </div>
           </div>
 
+          {/* Error Display */}
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-3 mt-4">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-5 w-5 text-red-600" />
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </div>
+          )}
+
           {/* Calculate Button */}
           <div className="flex gap-2 justify-end pt-4 border-t">
-            <Button onClick={handleCalculate} size="lg">
+            <Button onClick={handleCalculate} size="lg" disabled={loading}>
               <Calculator className="h-4 w-4 mr-2" />
-              Calculate Materials
+              {loading ? "Calculating..." : "Calculate Materials"}
             </Button>
           </div>
         </CardContent>
       </Card>
 
       {/* Results Section */}
-      {breakdown && (
+      {breakdown && breakdown.geometry && (
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -528,7 +576,7 @@ export default function RoofingCalculatorUI({
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {breakdown.defaults.pitchDegrees}°
+                  {breakdown.defaults?.pitchDegrees ?? 25}°
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {(breakdown.geometry.pitchRadians * (180 / Math.PI)).toFixed(
@@ -550,25 +598,25 @@ export default function RoofingCalculatorUI({
                 <div>
                   <span className="font-medium">Roof Type:</span>
                   <p className="text-muted-foreground">
-                    {breakdown.defaults.roofType}
+                    {breakdown.defaults?.roofType ?? "gable"}
                   </p>
                 </div>
                 <div>
                   <span className="font-medium">Timber Wastage:</span>
                   <p className="text-muted-foreground">
-                    {breakdown.defaults.structuralTimberWastagePercent}%
+                    {breakdown.defaults?.structuralTimberWastagePercent ?? 15}%
                   </p>
                 </div>
                 <div>
                   <span className="font-medium">Sheet Wastage:</span>
                   <p className="text-muted-foreground">
-                    {breakdown.defaults.roofingSheetWastagePercent}%
+                    {breakdown.defaults?.roofingSheetWastagePercent ?? 15}%
                   </p>
                 </div>
                 <div>
                   <span className="font-medium">Misc. Allowance:</span>
                   <p className="text-muted-foreground">
-                    {breakdown.defaults.miscellaneousAllowancePercent}%
+                    {breakdown.defaults?.miscellaneousAllowancePercent ?? 5}%
                   </p>
                 </div>
               </div>
@@ -590,108 +638,116 @@ export default function RoofingCalculatorUI({
                   <CardTitle>Structural Timber Breakdown</CardTitle>
                   <CardDescription>
                     All timbers include{" "}
-                    {breakdown.defaults.structuralTimberWastagePercent}% wastage
+                    {breakdown.defaults?.structuralTimberWastagePercent ?? 15}%
+                    wastage
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     {/* Wall Plates */}
-                    <div className="border rounded-lg overflow-hidden">
-                      <button
-                        onClick={() => toggleSection("wallPlates")}
-                        className="w-full flex items-center justify-between p-4 bg-muted hover:bg-muted/80 transition-colors"
-                      >
-                        <div className="flex items-center gap-2">
-                          {expandedSections["wallPlates"] ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                          <div className="text-left">
-                            <h4 className="">{breakdown.wallPlates.name}</h4>
-                            <p className="text-sm text-muted-foreground">
-                              {breakdown.wallPlates.sizeXxY} mm
-                            </p>
-                          </div>
-                        </div>
-                        <Badge variant="secondary">
-                          {formatLength(
-                            breakdown.wallPlates.totalLengthWithWastageM,
-                          )}
-                        </Badge>
-                      </button>
-                      {expandedSections["wallPlates"] && (
-                        <div className="p-4 border-t space-y-4">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                            <div>
-                              <span className="font-medium">Base Length:</span>
-                              <p>
-                                {formatLength(
-                                  breakdown.wallPlates.totalLengthM,
-                                )}
+                    {breakdown.wallPlates && (
+                      <div className="border rounded-lg overflow-hidden">
+                        <button
+                          onClick={() => toggleSection("wallPlates")}
+                          className="w-full flex items-center justify-between p-4 bg-muted hover:bg-muted/80 transition-colors"
+                        >
+                          <div className="flex items-center gap-2">
+                            {expandedSections["wallPlates"] ? (
+                              <ChevronUp className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                            <div className="text-left">
+                              <h4 className="">{breakdown.wallPlates.name}</h4>
+                              <p className="text-sm text-muted-foreground">
+                                {breakdown.wallPlates.sizeXxY} mm
                               </p>
-                            </div>
-                            <div>
-                              <span className="font-medium">With Wastage:</span>
-                              <p>
-                                {formatLength(
-                                  breakdown.wallPlates.totalLengthWithWastageM,
-                                )}
-                              </p>
-                            </div>
-                            <div>
-                              <span className="font-medium">Wastage:</span>
-                              <p>
-                                {formatLength(
-                                  breakdown.wallPlates.wasteageAllowanceM,
-                                )}
-                              </p>
-                            </div>
-                            <div>
-                              <span className="font-medium">Unit:</span>
-                              <p>{breakdown.wallPlates.unitLm}</p>
                             </div>
                           </div>
-                          {breakdown.wallPlates.unitPrice !== undefined && (
-                            <div className="border-t pt-4">
-                              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                                <div>
-                                  <span className="font-medium">
-                                    Price per Unit:
-                                  </span>
-                                  <p className="text-blue-600 dark:text-blue-400 ">
-                                    {formatCurrency(
-                                      breakdown.wallPlates.unitPrice,
-                                    )}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className="font-medium">
-                                    Total (Base):
-                                  </span>
-                                  <p className="text-green-600 dark:text-green-400 ">
-                                    {formatCurrency(
-                                      breakdown.wallPlates.totalPrice || 0,
-                                    )}
-                                  </p>
-                                </div>
-                                <div>
-                                  <span className="font-medium">
-                                    Total (with Wastage):
-                                  </span>
-                                  <p className="text-orange-600 dark:text-orange-400  text-lg">
-                                    {formatCurrency(
-                                      breakdown.wallPlates
-                                        .totalPriceWithWastage || 0,
-                                    )}
-                                  </p>
-                                </div>
+                          <Badge variant="secondary">
+                            {formatLength(
+                              breakdown.wallPlates.totalLengthWithWastageM,
+                            )}
+                          </Badge>
+                        </button>
+                        {expandedSections["wallPlates"] && (
+                          <div className="p-4 border-t space-y-4">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                              <div>
+                                <span className="font-medium">
+                                  Base Length:
+                                </span>
+                                <p>
+                                  {formatLength(
+                                    breakdown.wallPlates.totalLengthM,
+                                  )}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="font-medium">
+                                  With Wastage:
+                                </span>
+                                <p>
+                                  {formatLength(
+                                    breakdown.wallPlates
+                                      .totalLengthWithWastageM,
+                                  )}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="font-medium">Wastage:</span>
+                                <p>
+                                  {formatLength(
+                                    breakdown.wallPlates.wasteageAllowanceM,
+                                  )}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="font-medium">Unit:</span>
+                                <p>{breakdown.wallPlates.unitLm}</p>
                               </div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                            {breakdown.wallPlates.unitPrice !== undefined && (
+                              <div className="border-t pt-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                                  <div>
+                                    <span className="font-medium">
+                                      Price per Unit:
+                                    </span>
+                                    <p className="text-blue-600 dark:text-blue-400 ">
+                                      {formatCurrency(
+                                        breakdown.wallPlates.unitPrice,
+                                      )}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">
+                                      Total (Base):
+                                    </span>
+                                    <p className="text-green-600 dark:text-green-400 ">
+                                      {formatCurrency(
+                                        breakdown.wallPlates.totalPrice || 0,
+                                      )}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <span className="font-medium">
+                                      Total (with Wastage):
+                                    </span>
+                                    <p className="text-orange-600 dark:text-orange-400  text-lg">
+                                      {formatCurrency(
+                                        breakdown.wallPlates
+                                          .totalPriceWithWastage || 0,
+                                      )}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Tie Beams */}
                     <div className="border rounded-lg overflow-hidden">

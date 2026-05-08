@@ -564,11 +564,11 @@ const Variables = () => {
     <div className=" scrollbar-hide min-h-screen animate-fade-in">
       <div className="container  scrollbar-hide mx-auto px-4 py-8">
         <div className="mb-8 animate-fade-in">
-          <h1 className="sm:text-2xl text-xl flex items-center bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-white dark:to-white bg-clip-text text-transparent">
+          <h1 className="sm:text-2xl text-xl flex items-center ">
             <Settings className="sm:w-7 sm:h-7 mr-3 text-primary dark:text-white" />
             <h2 className="text-xl sm:text-2xl">Variables & Pricing</h2>
           </h1>
-          <p className="text-sm sm:text-lg bg-gradient-to-r from-primary via-indigo-600 to-indigo-900 dark:from-white dark:via-blue-400 dark:to-purple-900 bg-clip-text text-transparent mt-2">
+          <p className="text-sm sm:text-lg mt-2">
             Configure all pricing variables and settings for your construction
             projects
           </p>
@@ -606,8 +606,8 @@ const Variables = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="mb-3 p-3 sm:p-4 bg-blue-50 dark:bg-primary/20 rounded-lg">
-                  <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-300">
+                <div className="mb-3 p-3 sm:p-4 bg-gray-50 dark:bg-primary/20 rounded-lg">
+                  <p className="text-xs sm:text-sm">
                     <strong>Region:</strong> {profile?.location || "Nairobi"} -
                     Prices shown include regional multipliers for base prices.
                   </p>
@@ -825,17 +825,17 @@ const Variables = () => {
             </Card>
 
             {/* Custom Materials Section */}
-            <Card className="animate-slide-in border-blue-200 dark:border-blue-800">
+            <Card className="animate-slide-in">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center">
-                    <Building className="w-5 h-5 mr-2 text-blue-600" />
+                    <Building className="w-5 h-5 mr-2" />
                     My Custom Materials
                   </CardTitle>
                   <Button
                     size="sm"
                     onClick={() => setShowAddMaterial(!showAddMaterial)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    className="text-white"
                   >
                     <Plus className="w-4 h-4 mr-2" />
                     Add Material
@@ -852,9 +852,6 @@ const Variables = () => {
                           materialInputMode === "simple" ? "default" : "outline"
                         }
                         onClick={() => setMaterialInputMode("simple")}
-                        className={
-                          materialInputMode === "simple" ? "bg-blue-600" : ""
-                        }
                       >
                         Single Material
                       </Button>
@@ -864,9 +861,6 @@ const Variables = () => {
                           materialInputMode === "json" ? "default" : "outline"
                         }
                         onClick={() => setMaterialInputMode("json")}
-                        className={
-                          materialInputMode === "json" ? "bg-blue-600" : ""
-                        }
                       >
                         Bulk (JSON)
                       </Button>
@@ -967,7 +961,7 @@ const Variables = () => {
                             size="sm"
                             onClick={handleAddCustomMaterial}
                             disabled={loading}
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            className="text-white"
                           >
                             {loading ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1033,7 +1027,7 @@ const Variables = () => {
                             size="sm"
                             onClick={handleAddMaterialsFromJSON}
                             disabled={loading}
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
+                            className="text-white"
                           >
                             {loading ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1615,8 +1609,8 @@ const Variables = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="mb-4 p-4 bg-blue-50 dark:bg-primary/20 rounded-lg">
-                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                <div className="mb-4 p-4 bg-gray-50 dark:bg-primary/20 rounded-lg">
+                  <p className="text-sm">
                     <strong>Your Region:</strong>{" "}
                     {profile?.location || "Not set"} - Transport rates shown for
                     all regions. Custom prices will override defaults.

@@ -642,6 +642,12 @@ export default function FlooringCalculator({
       }
 
       onFinishesUpdate(updatedFinishes);
+
+      // Trigger recalculation after save
+      setTimeout(() => {
+        calculateAll();
+      }, 100);
+
       setEditingId(null);
       setEditForm(null);
     }
@@ -1067,6 +1073,15 @@ export default function FlooringCalculator({
                 <Download className="h-4 w-4 mr-2" />
                 Export CSV
               </Button>
+              {!readonly && finishes?.length > 0 && (
+                <Button
+                  onClick={calculateAll}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                  size="sm"
+                >
+                  Calculate Materials
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>
