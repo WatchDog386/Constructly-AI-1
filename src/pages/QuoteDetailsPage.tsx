@@ -9,14 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { quotePaymentService } from "@/services/quotePaymentService";
 import {
   Loader,
   ArrowLeft,
-  Lock,
-  CheckCircle,
   Pen,
-  CreditCard,
   FileText,
   TrendingUp,
   Building2,
@@ -54,13 +50,11 @@ const QuoteDetailsPage = () => {
 
   const [quote, setQuote] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [isPaid, setIsPaid] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (quoteId) {
       fetchQuoteDetails();
-      checkPaymentStatus();
     }
   }, [quoteId]);
 
@@ -96,19 +90,6 @@ const QuoteDetailsPage = () => {
       navigate("/quotes/all");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const checkPaymentStatus = async () => {
-    if (!quoteId) return;
-    try {
-      const paid = await quotePaymentService.isQuotePaid(quoteId);
-      setIsPaid(paid);
-      if (!paid && profile?.is_admin) {
-        setIsPaid(true);
-      }
-    } catch (error) {
-      console.error("Error checking payment status:", error);
     }
   };
 
@@ -236,17 +217,6 @@ const QuoteDetailsPage = () => {
                   {quote.status.charAt(0).toUpperCase() +
                     quote.status.slice(1).replace("_", " ")}
                 </Badge>
-                {isPaid ? (
-                  <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                    <CheckCircle className="w-3 h-3 mr-1" />
-                    Paid
-                  </Badge>
-                ) : (
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
-                    <Lock className="w-3 h-3 mr-1" />
-                    Unpaid
-                  </Badge>
-                )}
               </div>
             </div>
           </motion.div>
@@ -483,112 +453,90 @@ const QuoteDetailsPage = () => {
             </motion.div>
           )}
 
-          {/* Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.5 }}
-            className="flex flex-wrap gap-3"
-          >
-            {isPaid && (
-              <>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button variant="outline">
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      View Progress
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl">
-                    <DialogTitle></DialogTitle>
-                    <ProjectProgress
-                      quoteId={quote.id}
-                      quoteName={quote.title}
-                      onQuoteUpdated={() => fetchQuoteDetails()}
-                    />
-                  </DialogContent>
-                </Dialog>
+{/* Actions */}
+           <motion.div
+             initial={{ opacity: 0, y: 20 }}
+             animate={{ opacity: 1, y: 0 }}
+             transition={{ duration: 0.4, delay: 0.5 }}
+             className="flex flex-wrap gap-3"
+           >
+             <Dialog>
+               <DialogTrigger asChild>
+                 <Button variant="outline">
+                   <TrendingUp className="w-4 h-4 mr-2" />
+                   View Progress
+                 </Button>
+               </DialogTrigger>
+               <DialogContent className="max-w-2xl">
+                 <DialogTitle></DialogTitle>
+                 <ProjectProgress
+                   quoteId={quote.id}
+                   quoteName={quote.title}
+                   onQuoteUpdated={() => fetchQuoteDetails()}
+                 />
+               </DialogContent>
+             </Dialog>
 
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button className="text-white hover:from-primary/40 hover:to-primary/90">
-                      <FileText className="w-4 h-4 mr-2" />
-                      Generate BOQ
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent
-                    onPointerDownOutside={(e) => e.preventDefault()}
-                  >
-                    <QuoteExportDialog
-                      open={true}
-                      onOpenChange={() => {}}
-                      quote={quote}
-                      contractorName={profile?.name || ""}
-                      companyName={profile?.company || ""}
-                      logoUrl={profile?.avatar_url || ""}
-                    />
-                  </DialogContent>
-                </Dialog>
+             <Dialog>
+               <DialogTrigger asChild>
+                 <Button className="text-white hover:from-primary/40 hover:to-primary/90">
+                   <FileText className="w-4 h-4 mr-2" />
+                   Generate BOQ
+                 </Button>
+               </DialogTrigger>
+               <DialogContent
+                 onPointerDownOutside={(e) => e.preventDefault()}
+               >
+                 <QuoteExportDialog
+                   open={true}
+                   onOpenChange={() => {}}
+                   quote={quote}
+                   contractorName={profile?.name || ""}
+                   companyName={profile?.company || ""}
+                   logoUrl={profile?.avatar_url || ""}
+                 />
+               </DialogContent>
+             </Dialog>
 
-                <Button
-                  onClick={() => navigate("/quotes/new", { state: { quote } })}
-                  className="text-white bg-gradient-to-r from-green-800 to-green-600 hover:from-green-900 hover:to-green-700"
-                >
-                  <Pen className="w-4 h-4 mr-2" />
-                  Edit Quote
-                </Button>
-              </>
-            )}
+             <Button
+               onClick={() => navigate("/quotes/new", { state: { quote } })}
+               className="text-white bg-gradient-to-r from-green-800 to-green-600 hover:from-green-900 hover:to-green-700"
+             >
+               <Pen className="w-4 h-4 mr-2" />
+               Edit Quote
+             </Button>
 
-            {!isPaid && (
-              <Button
-                onClick={() =>
-                  navigate("/payments/quote", {
-                    state: {
-                      quoteId: quote.id,
-                      quoteTitle: quote.title,
-                      amount: 200,
-                    },
-                  })
-                }
-                className="text-white bg-gradient-to-r from-[#D85C2C] to-[#C94820] hover:from-[#C94820] hover:to-[#B83B1A]"
-              >
-                <CreditCard className="w-4 h-4 mr-2" />
-                Pay 200 KSH
-              </Button>
-            )}
-
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  disabled={deleting}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  {deleting ? "Deleting..." : "Delete"}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Quote</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete "{quote.title}"? This action
-                    cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleDeleteQuote}
-                    className="bg-red-600 hover:bg-red-200 hover:text-red-800 text-white"
-                  >
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </motion.div>
+             <AlertDialog>
+               <AlertDialogTrigger asChild>
+                 <Button
+                   variant="outline"
+                   className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                   disabled={deleting}
+                 >
+                   <Trash2 className="w-4 h-4 mr-2" />
+                   {deleting ? "Deleting..." : "Delete"}
+                 </Button>
+               </AlertDialogTrigger>
+               <AlertDialogContent>
+                 <AlertDialogHeader>
+                   <AlertDialogTitle>Delete Quote</AlertDialogTitle>
+                   <AlertDialogDescription>
+                     Are you sure you want to delete "{quote.title}"? This action
+                     cannot be undone.
+                   </AlertDialogDescription>
+                 </AlertDialogHeader>
+                 <AlertDialogFooter>
+                   <AlertDialogCancel>Cancel</AlertDialogCancel>
+                   <AlertDialogAction
+                     onClick={handleDeleteQuote}
+                     className="bg-red-600 hover:bg-red-200 hover:text-red-800 text-white"
+                   >
+                     Delete
+                   </AlertDialogAction>
+                 </AlertDialogFooter>
+               </AlertDialogContent>
+             </AlertDialog>
+           </motion.div>
         </div>
       </div>
     </div>
