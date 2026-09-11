@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>jTech - Professional Construction Management SaaS</title>
+    <meta
+      name="description"
+      content="Kenya's leading construction management platform. Create professional quotes, manage projects, and grow your construction business with JTech AI."
+    />
+    <meta name="author" content="Jeffrey" />
+    <meta
+      property="og:title"
+      content="jTech - Professional Construction Management SaaS"
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="AI-powered construction management platform. Generate accurate quotes, manage projects, and grow your business with jTech."
+    />
+    <meta property="og:image" content="/logo4.jpg" />
+    <meta property="og:url" content="https://jtechai.vercel.app" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@jtech_ke" />
+    <meta
+      name="twitter:image"
+      content="https://jtechai.vercel.app/jtech-small-color.png"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg-color: #fafafa;
+        --logo-gold: #d4af37;
+        --text-color: #1a1a1a;
+        --accent: #43b02a;
+        --transition-duration: 0.8s;
+      }
+
+      body {
+        margin: 0;
+        background: #fafafa !important;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial,
+          "Noto Sans",
+          sans-serif;
+        color: var(--text-color);
+        overflow-x: hidden;
+      }
+
+      .app-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+        /* Transparent so body pattern shows through */
+        background: transparent;
+        gap: 30px;
+        opacity: 0;
+        animation: fade-in var(--transition-duration) ease-out forwards;
+      }
+
+      .jtech-logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .jtech-logo .cpanel-logo {
+        font-family: 'Nunito', sans-serif;
+        font-weight: 900;
+        font-style: italic;
+        letter-spacing: -0.06em;
+        color: #1a1a1a;
+        display: inline-block;
+        transform: skewX(-6deg);
+        font-size: 44px;
+      }
+      .jtech-logo .cpanel-logo > span {
+        display: inline-block;
+        transform: skewX(6deg);
+      }
+
+      /* Sleek Framer Motion-style morphing loader replacing the long bar */
+      .framer-style-spinner {
+        width: 50px;
+        height: 50px;
+        position: relative;
+        animation: framer-spin 2.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)
+          infinite;
+      }
+
+      .framer-box {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        opacity: 1;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      }
+
+      .box-1 {
+        top: 0;
+        left: 0;
+        background: #e63946;
+        animation: box-pulse 1.5s infinite ease-in-out;
+      }
+      .box-2 {
+        top: 0;
+        right: 0;
+        background: #ffcc00;
+        animation: box-pulse 1.5s infinite ease-in-out 0.2s;
+      }
+      .box-3 {
+        bottom: 0;
+        left: 0;
+        background: #43b02a;
+        animation: box-pulse 1.5s infinite ease-in-out 0.6s;
+      }
+      .box-4 {
+        bottom: 0;
+        right: 0;
+        background: #0077b6;
+        animation: box-pulse 1.5s infinite ease-in-out 0.4s;
+      }
+
+      /* Animations */
+
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes framer-spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes box-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          border-radius: 6px;
+          opacity: 1;
+        }
+        50% {
+          transform: scale(0.4);
+          border-radius: 50%;
+          opacity: 0.7;
+          box-shadow: none;
+        }
+      }
+
+      /* responsiveness */
+      @media (max-width: 500px) {
+        .framer-style-spinner {
+          width: 40px;
+          height: 40px;
+        }
+        .framer-box {
+          width: 18px;
+          height: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body lang="en">
+    <!-- Moved outside of #root and gave it an ID -->
+    <div class="app-loader" id="global-loader">
+      <div class="framer-style-spinner">
+        <div class="framer-box box-1"></div>
+        <div class="framer-box box-2"></div>
+        <div class="framer-box box-3"></div>
+        <div class="framer-box box-4"></div>
+      </div>
+      <div class="jtech-logo">
+        <span class="cpanel-logo"><span>jTech</span></span>
+      </div>
+    </div>
+
+    <!-- React App Container -->
+    <div id="root" style="opacity: 0; transition: opacity 0.8s ease-in"></div>
+
+    <script type="module" src="/src/main.tsx"></script>
+
+    <!-- Script to ensure the loader completes its animation before revealing the React project -->
+    <script>
+      // Prevent scrolling while loader is active
+      document.body.style.overflow = "hidden";
+
+      window.addEventListener("DOMContentLoaded", () => {
+        // Show the loading spinner briefly before revealing the app
+        setTimeout(() => {
+          const loader = document.getElementById("global-loader");
+          const root = document.getElementById("root");
+
+          if (loader) {
+            loader.style.transition =
+              "opacity 0.8s ease-out, visibility 0.8s ease-out";
+            loader.style.opacity = "0";
+            loader.style.visibility = "hidden";
+
+            // Reveal the actual React application now that the animation is over
+            if (root) {
+              root.style.opacity = "1";
+            }
+
+            // Restore scrolling once loader fades out
+            document.body.style.overflow = "auto"; // or '' to remove
+            // Remove it from the DOM after the fade-out
+            setTimeout(() => loader.remove(), 800);
+          }
+        }, 800);
+      });
+    </script>
+  </body>
+</html>
+<!-- Adjusted logo sizing and UI spacing -->
