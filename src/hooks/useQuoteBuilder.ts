@@ -1385,6 +1385,34 @@ export const useQuoteBuilder = () => {
     }
   };
 
+  // A step is unlocked only when every previous step validates - no skipping.
+  const isStepUnlocked = (step: number): boolean => {
+    for (let s = 1; s < step; s++) {
+      if (!validateStep(s)) return false;
+    }
+    return true;
+  };
+
+  // Guarded navigation used by the steppers - blocked steps toast instead.
+  const goToStep = (step: number): boolean => {
+    if (step < 1 || step > 10) return false;
+    if (!isStepUnlocked(step)) {
+      toast({
+        title: "Step locked",
+        description:
+          "Please complete the previous steps first - no step can be skipped.",
+        variant: "destructive",
+      });
+      return false;
+    }
+    setDirection(step > currentStep ? "right" : "left");
+    setCurrentStep(step);
+    if (step === 10) {
+      handleCalculate();
+    }
+    return true;
+  };
+
   const handleCalculate = useCallback(async () => {
     try {
       // Auto-generate BOQ if empty
@@ -1755,5 +1783,7 @@ export const useQuoteBuilder = () => {
     handleCalculate,
     handleSaveQuote,
     validateStep,
+    isStepUnlocked,
+    goToStep,
   };
 };

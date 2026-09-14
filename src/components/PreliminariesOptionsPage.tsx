@@ -2,13 +2,11 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export interface PreliminaryOption {
@@ -211,43 +209,42 @@ const PreliminariesOptionsPage = ({
       className="space-y-6"
     >
       <div>
-        <h2 className="text-2xl text-foreground mb-2">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
           Preliminaries & Statutory Requirements
-        </h2>
-        <p className="text-gray-600 dark:text-gray-300">
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
           Configure preliminary works and statutory requirements for your
           project
         </p>
       </div>
 
       {/* Project Type Information */}
-      <Card className="bg-primary/10 dark:bg-primary/30 border-primary/20 dark:border-primary/30">
-        <CardContent className="pt-6">
-          <div className="flex gap-3">
-            <AlertCircle className="w-5 h-5 text-primary dark:text-primary flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-primary dark:text-primary">
-                Customize Preliminary Works
-              </p>
-              <p className="text-sm text-primary dark:text-primary mt-1">
-                Select the preliminary items you need for your project. Some items are recommended for specific building types, but you can include any that apply to your project.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          Customize Preliminary Works
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Select the preliminary items you need for your project. Some items
+          are recommended for specific building types, but you can include any
+          that apply to your project.
+        </p>
+      </div>
 
       {/* Preliminaries Options Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          Preliminary Items
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Toggle items to include in your quotation
+        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {preliminaries.map((preliminary) => {
           const applicabilityNote = getApplicabilityNote(preliminary.id);
 
           return (
-            <Card
-              key={preliminary.id}
-              className="transition-all border-primary/20 dark:border-primary/30 bg-card"
-            >
-              <CardHeader className="pb-3">
+            <div key={preliminary.id}>
+              <div>
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3 flex-1">
                     <Checkbox
@@ -259,9 +256,9 @@ const PreliminariesOptionsPage = ({
                       title={preliminary.name}
                     />
                     <div className="flex-1">
-                      <CardTitle className="text-lg text-foreground">
+                      <h4 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                         {preliminary.name}
-                      </CardTitle>
+                      </h4>
                       <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                         {preliminary.description}
                       </p>
@@ -273,10 +270,10 @@ const PreliminariesOptionsPage = ({
                     </div>
                   </div>
                 </div>
-              </CardHeader>
+              </div>
 
               {preliminary.isApplicable && (
-                <CardContent className="space-y-4">
+                <div className="space-y-4">
                   {/* Site Clearance specific inputs */}
                   {preliminary.id === "site-clearance" && (
                     <div className="grid grid-cols-2 gap-3 mb-4">
@@ -385,31 +382,33 @@ const PreliminariesOptionsPage = ({
                       </span>
                     </div>
                   </div>
-                </CardContent>
+                </div>
               )}
 
               {!preliminary.isApplicable && (
-                <CardContent className="py-4">
+                <div className="py-4">
                   <div className="text-center">
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       Check to include this item
                     </p>
                   </div>
-                </CardContent>
+                </div>
               )}
-            </Card>
+            </div>
           );
         })}
+        </div>
       </div>
 
       {/* Summary Card */}
-      <Card className="bg-gradient-to-r from-primary to-indigo-50 dark:from-primary/20 dark:to-indigo-900/20 border-primary/20 dark:border-primary/30">
-        <CardHeader>
-          <CardTitle className="text-foreground">
-            Preliminaries Summary
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          Preliminaries Summary
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Selected preliminaries and total cost
+        </p>
+        <div>
           <div className="space-y-2">
             {preliminaries
               .filter((p) => p.isApplicable)
@@ -424,7 +423,7 @@ const PreliminariesOptionsPage = ({
                 </div>
               ))}
           </div>
-          <div className="pt-3 border-t border-primary/20 dark:border-primary/30">
+          <div className="pt-3 border-t border-border">
             <div className="flex justify-between items-center">
               <span className="text-base font-bold text-foreground">
                 Total Preliminaries Cost
@@ -434,16 +433,14 @@ const PreliminariesOptionsPage = ({
               </span>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      <div className="p-4 bg-gray-50 dark:bg-[#111418] rounded-lg border border-border">
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          <strong>Note:</strong> These preliminaries will be included in your
-          final Bill of Quantities. Prices and quantities can be adjusted based
-          on actual site requirements and project scope.
-        </p>
+        </div>
       </div>
+
+      <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+        Note: These preliminaries will be included in your final Bill of
+        Quantities. Prices and quantities can be adjusted based on actual site
+        requirements and project scope.
+      </p>
     </motion.div>
   );
 };

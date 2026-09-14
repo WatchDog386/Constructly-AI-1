@@ -19,29 +19,33 @@ class PlanParserService {
     }
     this.genAI = new GoogleGenerativeAI(apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.6-flash",
       generationConfig: { responseMimeType: "application/json" },
     });
   }
 
   /**
-   * Parse a construction plan file using Gemini Vision API
-   * Supports PDF, images (JPG, PNG)
+   * Parse construction plan file(s) using Gemini Vision API
+   * Supports PDF, images (JPG, PNG). Accepts a single file or an array
+   * of files (e.g. multiple plan images) which are analyzed together.
    * Optionally accepts a Bar Bending Schedule (BBS) file for rebar extraction
    */
-  async parsePlanFile(file: File, bbsFile?: File): Promise<ExtractedPlan> {
+  async parsePlanFile(
+    file: File | File[],
+    bbsFile?: File,
+  ): Promise<ExtractedPlan> {
     try {
-      const base64Data = await this.fileToBase64(file);
-      const mimeType = this.getMimeType(file.name);
+      const planFiles = Array.isArray(file) ? file : [file];
+      const contentParts: any[] = [];
 
-      const contentParts: any[] = [
-        {
+      for (const planFile of planFiles) {
+        contentParts.push({
           inlineData: {
-            data: base64Data,
-            mimeType: mimeType,
+            data: await this.fileToBase64(planFile),
+            mimeType: this.getMimeType(planFile.name),
           },
-        },
-      ];
+        });
+      }
 
       // If BBS file provided, add it to the content
       if (bbsFile) {

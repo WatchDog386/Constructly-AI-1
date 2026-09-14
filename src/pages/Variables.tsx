@@ -15,7 +15,6 @@ import { useDynamicPricing } from "@/hooks/useDynamicPricing";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Settings,
   DollarSign,
   Wrench,
   Truck,
@@ -591,21 +590,24 @@ const Variables = () => {
     navigate("/dashboard");
   }
   return (
-    <div className="scrollbar-hide min-h-screen animate-fade-in bg-white dark:bg-[#08090b]">
-      <div className="max-w-7xl  scrollbar-hide mx-auto px-6 sm:px-8 py-8">
-        <div className="mb-8 animate-fade-in">
-          <h1 className="sm:text-2xl text-xl flex items-center ">
-            <Settings className="sm:w-7 sm:h-7 mr-3 text-primary dark:text-white" />
-            <h2 className="text-xl sm:text-2xl">Variables & Pricing</h2>
-          </h1>
-          <p className="text-sm sm:text-lg mt-2">
-            Configure all pricing variables and settings for your construction
-            projects
-          </p>
+    <div className="w-full min-h-screen animate-fade-in bg-white dark:bg-gray-950 text-gray-900 dark:text-white">
+      <div className="w-full px-3 py-5 sm:px-6 sm:py-6 min-h-[calc(100vh-4rem)] overflow-visible">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center mb-6 animate-fade-in">
+          <div>
+            <span className="text-gray-400 dark:text-white/40 text-[10px] font-bold uppercase tracking-[2px]">
+              Pricing Setup
+            </span>
+            <h2 className="mt-1 text-2xl tracking-tight text-gray-900 dark:text-white">
+              Variables & <span className="text-[#D85C2C]">Pricing</span>
+            </h2>
+            <p className="mt-1 text-xs text-gray-500 dark:text-[#7f8a97]">
+              Configure all pricing variables for your construction projects.
+            </p>
+          </div>
         </div>
 
         <Tabs defaultValue="materials" className="w-full">
-          <TabsList className="grid w-full grid-cols-5 md:gap-2 mb-2 h-full">
+          <TabsList className="grid w-full grid-cols-5 gap-1 rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-100 dark:bg-[#0f141b] p-1.5 shadow-sm mb-6">
             {[
               { value: "materials", icon: Building, label: "Materials" },
               { value: "equipment", icon: Wrench, label: "Equipment" },
@@ -616,9 +618,9 @@ const Variables = () => {
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="flex flex-col sm:flex-row items-center justify-center p-2 sm:p-2 text-sm"
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl px-2 py-2.5 text-xs font-medium sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-[#131923] data-[state=active]:text-gray-900 dark:data-[state=active]:text-white data-[state=active]:shadow-sm text-gray-500 dark:text-[#98a3b0] hover:text-gray-700 dark:hover:text-white"
               >
-                <tab.icon className="w-4 h-4 sm:mr-2 sm:mb-0" />
+                <tab.icon className="h-4 w-4 shrink-0" />
                 <span className="hidden md:inline">{tab.label}</span>
               </TabsTrigger>
             ))}
@@ -628,21 +630,24 @@ const Variables = () => {
             value="materials"
             className="space-y-3 sm:space-y-4 animate-fade-in"
           >
-            <Card className=" animate-slide-in">
-              <CardHeader>
-                <CardTitle className="flex items-center text-base">
-                  <Building className="w-5 h-5 sm:w-5 sm:h-5 mr-2" />
-                  Material Prices
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-3 p-3 sm:p-4 bg-gray-50 dark:bg-primary/20 rounded-lg">
-                  <p className="text-xs sm:text-sm">
-                    <strong>Region:</strong> {profile?.location || "Nairobi"} -
-                    Prices shown include regional multipliers for base prices.
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D85C2C]/10 text-[#D85C2C] dark:bg-[#D85C2C]/15">
+                  <Building className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Material Prices</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Base rates · {profile?.location || "Nairobi"} region
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              </div>
+              <div className="mb-4 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#0f141b] p-3 sm:p-4">
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-white/75">
+                  <strong className="font-semibold text-gray-900 dark:text-white">Region:</strong> {profile?.location || "Nairobi"} — prices include regional multipliers for base prices.
+                </p>
+              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {materialBasePrices.map((material) => {
                     const userRegion = profile?.location || "Nairobi";
                     const userOverride = userMaterialPrices.find(
@@ -656,34 +661,33 @@ const Variables = () => {
                     );
                     const isCustomPrice = !!userOverride;
                     return (
-                      <Card key={material.id}>
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-center mb-2">
-                            <div>
-                              <h4 className="font-medium">{material.name}</h4>
-                              {material.description && (
-                                <p className="text-xs text-muted-foreground">
-                                  {material.description}
-                                </p>
-                              )}
-                            </div>
-                            <div className="text-right">
-                              <Badge
-                                className="text-gray-700"
-                                variant="secondary"
-                              >
-                                {material.unit}
-                              </Badge>
-                              {isCustomPrice && (
-                                <Badge
-                                  variant="outline"
-                                  className="ml-1 text-xs"
-                                >
-                                  Custom
-                                </Badge>
-                              )}
-                            </div>
+                      <div key={material.id} className="p-4 border rounded-lg bg-white dark:bg-gray-800">
+                        <div className="flex justify-between items-center mb-2">
+                          <div>
+                            <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{material.name}</h4>
+                            {material.description && (
+                              <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                                {material.description}
+                              </p>
+                            )}
                           </div>
+                          <div className="text-right">
+                            <Badge
+                              className="rounded-r-full rounded-bl-full rounded-tl-none bg-gray-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:bg-white/10 dark:text-white/70"
+                              variant="secondary"
+                            >
+                              {material.unit}
+                            </Badge>
+                            {isCustomPrice && (
+                              <Badge
+                                variant="outline"
+                                className="ml-1 text-xs"
+                              >
+                                Custom
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
                           <div className="space-y-2">
                             {![
                               "Bricks",
@@ -718,7 +722,7 @@ const Variables = () => {
                               "Wall-Finishes",
                               "Waterproof",
                             ].includes(material.name) && (
-                              <div className="text-sm text-muted-foreground">
+                              <div className="text-sm text-gray-500 dark:text-[#7f8a97]">
                                 Base: KSh {material.price.toLocaleString()}
                                 {!isCustomPrice && (
                                   <span className="text-xs ml-1">
@@ -846,35 +850,35 @@ const Variables = () => {
                             userRegion,
                             getEffectiveMaterialPrice,
                           )}
-                        </CardContent>
-                      </Card>
+                        </div>
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Custom Materials Section */}
-            <Card className="animate-slide-in">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center">
-                    <Building className="w-5 h-5 mr-2" />
-                    My Custom Materials
-                  </CardTitle>
-                  <Button
-                    size="sm"
-                    onClick={() => setShowAddMaterial(!showAddMaterial)}
-                    className="text-white"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Material
-                  </Button>
+              {/* Custom Materials Section */}
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                  <Building className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">My Custom Materials</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Your own catalogue · overrides base prices
+                  </p>
                 </div>
-              </CardHeader>
-              <CardContent>
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddMaterial(!showAddMaterial)}
+                  className="ml-auto rounded-full bg-[#D85C2C] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(216,92,44,0.28)] hover:bg-[#e3733a]"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Material
+                </Button>
+              </div>
                 {showAddMaterial && (
-                  <Card className="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20">
+                  <div className="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border">
                     <div className="flex gap-2 mb-4">
                       <Button
                         size="sm"
@@ -991,7 +995,7 @@ const Variables = () => {
                             size="sm"
                             onClick={handleAddCustomMaterial}
                             disabled={loading}
-                            className="text-white"
+                            className="rounded-full bg-[#D85C2C] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(216,92,44,0.28)] hover:bg-[#e3733a]"
                           >
                             {loading ? (
                               <Loader className="w-4 h-4 animate-spin" />
@@ -1042,7 +1046,7 @@ const Variables = () => {
                             rows={8}
                             className="font-mono text-sm"
                           />
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
                             Required fields: material_name, price_per_unit.
                             Optional: unit, category, description
                             <br />
@@ -1057,7 +1061,7 @@ const Variables = () => {
                             size="sm"
                             onClick={handleAddMaterialsFromJSON}
                             disabled={loading}
-                            className="text-white"
+                            className="rounded-full bg-[#D85C2C] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(216,92,44,0.28)] hover:bg-[#e3733a]"
                           >
                             {loading ? (
                               <Loader className="w-4 h-4 animate-spin" />
@@ -1081,45 +1085,44 @@ const Variables = () => {
                         </div>
                       </>
                     )}
-                  </Card>
+                  </div>
                 )}
 
                 {customMaterials && customMaterials.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {customMaterials.map((material) => (
-                      <Card
+                      <div
                         key={material.id}
-                        className="border-blue-200 dark:border-blue-800"
+                        className="border-blue-200 dark:border-blue-800 p-4 border rounded-lg bg-white dark:bg-gray-800"
                       >
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-start mb-3">
-                            <div>
-                              <h4 className="font-medium">
-                                {material.material_name}
-                              </h4>
-                              {material.description && (
-                                <p className="text-sm text-muted-foreground">
-                                  {material.description}
-                                </p>
-                              )}
-                              {material.category && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-xs mt-1"
-                                >
-                                  {material.category}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="flex gap-1">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                onClick={() => setEditingMaterial(material.id)}
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+                              {material.material_name}
+                            </h4>
+                            {material.description && (
+                              <p className="text-sm text-gray-500 dark:text-[#7f8a97]">
+                                {material.description}
+                              </p>
+                            )}
+                            {material.category && (
+                              <Badge
+                                variant="secondary"
+                                className="text-xs mt-1"
                               >
-                                <Edit className="w-4 h-4" />
-                              </Button>
-                              <Button
+                                {material.category}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex gap-1">
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => setEditingMaterial(material.id)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
                                 size="icon"
                                 variant="destructive"
                                 onClick={() =>
@@ -1133,7 +1136,7 @@ const Variables = () => {
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-sm">
                             <div>
-                              <span className="text-muted-foreground">
+                              <span className="text-gray-500 dark:text-[#7f8a97]">
                                 Price:
                               </span>
                               <p className="">
@@ -1142,36 +1145,38 @@ const Variables = () => {
                               </p>
                             </div>
                             <div>
-                              <span className="text-muted-foreground">
+                              <span className="text-gray-500 dark:text-[#7f8a97]">
                                 Unit:
                               </span>
                               <p className="">{material.unit}</p>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                        </div>
+                      ))}
                   </div>
                 ) : (
-                  <div className="p-4 text-center text-muted-foreground rounded-lg bg-gray-50 dark:bg-gray-800/20">
+                  <div className="p-4 text-center text-gray-500 dark:text-[#7f8a97] rounded-lg bg-gray-50 dark:bg-[#0f141b]/20">
                     No custom materials added yet. Click "Add Material" to
                     create one.
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </TabsContent>
 
-          <TabsContent value="equipment" className="space-y-4 animate-fade-in">
-            <Card className="animate-slide-in">
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Wrench className="w-5 h-5 mr-2" />
-                  Equipment Daily Rates
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TabsContent value="equipment" className="space-y-4 animate-fade-in">
+              <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <Wrench className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Equipment Daily Rates</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Default hire rates · save overrides per item
+                  </p>
+                </div>
+              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {equipmentTypes.map((equipment) => {
                     const userRate = equipmentRates.find(
                       (r) => r.equipment_type_id === equipment.id,
@@ -1205,19 +1210,18 @@ const Variables = () => {
                       tempUnit !== undefined ? tempUnit : usageUnit;
 
                     return (
-                      <Card key={equipment.id} className="card-hover">
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-center mb-2">
-                            <h4 className="font-medium">{equipment.name}</h4>
-                            <Badge
-                              className="text-gray-700"
-                              variant="secondary"
-                            >
-                              KSh {displayRate?.toLocaleString()}/{displayUnit}
-                            </Badge>
+                      <div key={equipment.id} className="card-hover p-4 border rounded-lg bg-white dark:bg-gray-800">
+                        <div className="flex justify-between items-center mb-2">
+                          <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{equipment.name}</h4>
+                          <Badge
+                            className="rounded-r-full rounded-bl-full rounded-tl-none bg-gray-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:bg-white/10 dark:text-white/70"
+                            variant="secondary"
+                          >
+                            KSh {displayRate?.toLocaleString()}/{displayUnit}
+                          </Badge>
                           </div>
                           {equipment.description && (
-                            <p className="text-sm text-muted-foreground mb-3">
+                            <p className="text-sm text-gray-500 dark:text-[#7f8a97] mb-3">
                               {equipment.description}
                             </p>
                           )}
@@ -1313,39 +1317,39 @@ const Variables = () => {
                           {(tempRate !== undefined ||
                             tempQuantity !== undefined ||
                             tempUnit !== undefined) && (
-                            <div className="mt-2 text-xs text-muted-foreground">
+                            <div className="mt-2 text-xs text-gray-500 dark:text-[#7f8a97]">
                               Unsaved changes
                             </div>
                           )}
-                        </CardContent>
-                      </Card>
+                        </div>
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Custom Equipment Section */}
-            <Card className="animate-slide-in border-green-200 dark:border-green-800">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center">
-                    <Wrench className="w-5 h-5 mr-2 text-green-600" />
-                    My Custom Equipment
-                  </CardTitle>
-                  <Button
-                    size="sm"
-                    onClick={() => setShowAddEquipment(!showAddEquipment)}
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Equipment
-                  </Button>
+              {/* Custom Equipment Section */}
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300">
+                  <Wrench className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">My Custom Equipment</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Your own plant & machinery rates
+                  </p>
                 </div>
-              </CardHeader>
-              <CardContent>
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddEquipment(!showAddEquipment)}
+                  className="ml-auto rounded-full bg-green-600 px-4 py-2 text-xs font-bold text-white shadow-[0_8px_20px_rgba(22,163,74,0.28)] hover:bg-green-700"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Equipment
+                </Button>
+              </div>
                 {showAddEquipment && (
-                  <Card className="mb-4 p-4 bg-green-50 dark:bg-green-900/20">
+                  <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div className="space-y-2">
                         <Label>Equipment Name *</Label>
@@ -1445,11 +1449,11 @@ const Variables = () => {
                         Cancel
                       </Button>
                     </div>
-                  </Card>
+                  </div>
                 )}
 
                 {customEquipment && customEquipment.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {customEquipment.map((equipment) => {
                       const tempRate = tempValues[
                         `custom-equipment-rate-${equipment.id}`
@@ -1468,28 +1472,27 @@ const Variables = () => {
                           : equipment.usage_unit || "day";
 
                       return (
-                        <Card
+                        <div
                           key={equipment.id}
-                          className="border-green-200 dark:border-green-800 card-hover"
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex justify-between items-center mb-2">
-                              <h4 className="font-medium">
-                                {equipment.equipment_name}
-                              </h4>
-                              <Badge
-                                className="text-gray-700"
-                                variant="secondary"
-                              >
-                                KSh {displayRate?.toLocaleString()}/
-                                {displayUnit}
-                              </Badge>
-                            </div>
-                            {equipment.description && (
-                              <p className="text-sm text-muted-foreground mb-3">
-                                {equipment.description}
-                              </p>
-                            )}
+                          className="border-green-200 dark:border-green-800 card-hover p-4 border rounded-lg bg-white dark:bg-gray-800"
+                          >
+                          <div className="flex justify-between items-center mb-2">
+                            <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">
+                              {equipment.equipment_name}
+                            </h4>
+                            <Badge
+                              className="rounded-r-full rounded-bl-full rounded-tl-none bg-gray-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:bg-white/10 dark:text-white/70"
+                              variant="secondary"
+                            >
+                              KSh {displayRate?.toLocaleString()}/
+                              {displayUnit}
+                            </Badge>
+                          </div>
+                          {equipment.description && (
+                            <p className="text-sm text-gray-500 dark:text-[#7f8a97] mb-3">
+                              {equipment.description}
+                            </p>
+                          )}
                             <div className="grid grid-cols-2 gap-3 mb-3">
                               <div className="space-y-2">
                                 <Label htmlFor={`rate-${equipment.id}`}>
@@ -1615,71 +1618,72 @@ const Variables = () => {
                                 <Trash className="w-4 h-4" />
                               </Button>
                             </div>
-                          </CardContent>
-                        </Card>
+                        </div>
                       );
                     })}
                   </div>
                 ) : (
-                  <div className="p-4 text-center text-muted-foreground rounded-lg bg-gray-50 dark:bg-gray-800/20">
+                  <div className="p-4 text-center text-gray-500 dark:text-[#7f8a97] rounded-lg bg-gray-50 dark:bg-[#0f141b]/20">
                     No custom equipment added yet. Click "Add Equipment" to
                     create one.
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </TabsContent>
 
           <TabsContent value="transport" className="space-y-4 animate-fade-in">
-            <Card className="animate-slide-in">
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Truck className="w-5 h-5 mr-2" />
-                  Transport Rates by Region
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="mb-4 p-4 bg-gray-50 dark:bg-primary/20 rounded-lg">
-                  <p className="text-sm">
-                    <strong>Your Region:</strong>{" "}
-                    {profile?.location || "Not set"} - Transport rates shown for
-                    all regions. Custom prices will override defaults.
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300">
+                  <Truck className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Transport Rates by Region</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    {profile?.location || "Not set"} · custom prices override defaults
                   </p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              </div>
+              <div className="mb-4 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#0f141b] p-3 sm:p-4">
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-white/75">
+                  <strong className="font-semibold text-gray-900 dark:text-white">Your Region:</strong>{" "}
+                  {profile?.location || "Not set"} — transport rates shown for
+                  all regions. Custom prices will override defaults.
+                </p>
+              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {transportRates.map((rate) => {
                     const costPerKm = rate ? rate.cost_per_km : 50;
                     const baseCost = rate ? rate.base_cost : 500;
                     return (
-                      <Card key={rate.region} className="card-hover">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <h4 className="font-medium">{rate.region}</h4>
-                            {rate.region === profile?.location && (
-                              <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
-                                Your Region
-                              </span>
-                            )}
-                          </div>
-                          <div className="space-y-3">
-                            <div>
-                              <Label className="text-sm">
-                                Cost per KM (KSh)
-                              </Label>
-                              <div className="flex items-center space-x-2">
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  placeholder={costPerKm.toLocaleString()}
-                                  onChange={(e) =>
-                                    setTempValues({
-                                      ...tempValues,
-                                      [`transport-${rate.region}-km`]:
-                                        parseFloat(e.target.value) || 0,
-                                    })
-                                  }
-                                  className="flex-1"
-                                />
+                      <div key={rate.region} className="card-hover p-4 border rounded-lg bg-white dark:bg-gray-800">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{rate.region}</h4>
+                          {rate.region === profile?.location && (
+                            <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">
+                              Your Region
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-3">
+                          <div>
+                            <Label className="text-sm">
+                              Cost per KM (KSh)
+                            </Label>
+                            <div className="flex items-center space-x-2">
+                              <Input
+                                type="number"
+                                min="0"
+                                placeholder={costPerKm.toLocaleString()}
+                                onChange={(e) =>
+                                  setTempValues({
+                                    ...tempValues,
+                                    [`transport-${rate.region}-km`]:
+                                      parseFloat(e.target.value) || 0,
+                                  })
+                                }
+                                className="flex-1"
+                              />
                                 <Button
                                   size="sm"
                                   onClick={() =>
@@ -1737,25 +1741,27 @@ const Variables = () => {
                               </div>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
+                        </div>
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </TabsContent>
 
-          <TabsContent value="services" className="space-y-4 animate-fade-in">
-            <Card className=" animate-slide-in">
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Plus className="w-5 h-5 mr-2" />
-                  Additional Services
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <TabsContent value="services" className="space-y-4 animate-fade-in">
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                  <Plus className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Additional Services</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Labour & service rates · save overrides per item
+                  </p>
+                </div>
+              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {additionalServices.map((service) => {
                     const userRate = serviceRates.find(
                       (r) => r.service_id === service.id,
@@ -1764,82 +1770,89 @@ const Variables = () => {
                       ? userRate.price
                       : service.price;
                     return (
-                      <Card key={service.id} className=" card-hover">
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-center mb-2">
-                            <h4 className="font-medium">{service.name}</h4>
-                            <Badge
-                              className="text-gray-700"
-                              variant="secondary"
-                            >
-                              {service.category}
-                            </Badge>
-                          </div>
-                          {service.description && (
-                            <p className="text-sm text-muted-foreground mb-3">
-                              {service.description}
-                            </p>
-                          )}
-                          <div className="flex items-center space-x-2">
-                            <Input
-                              type="number"
-                              min="0"
-                              placeholder={currentPrice.toLocaleString()}
-                              onChange={(e) =>
-                                setTempValues({
-                                  ...tempValues,
-                                  [`service-${service.id}`]:
-                                    parseFloat(e.target.value) || 0,
-                                })
-                              }
-                              className="flex-1"
-                            />
-                            <Button
-                              size="sm"
-                              onClick={() =>
-                                handleSave(
-                                  undefined,
-                                  "service",
-                                  service.id,
-                                  "name",
-                                  tempValues[`service-${service.id}`] ||
-                                    currentPrice,
-                                  0,
-                                )
-                              }
-                              disabled={loading}
-                            >
-                              <Save className="w-4 h-4 text-white" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
+                      <div key={service.id} className="card-hover p-4 border rounded-lg bg-white dark:bg-gray-800">
+                        <div className="flex justify-between items-center mb-2">
+                          <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{service.name}</h4>
+                          <Badge
+                            className="rounded-r-full rounded-bl-full rounded-tl-none bg-gray-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:bg-white/10 dark:text-white/70"
+                            variant="secondary"
+                          >
+                            {service.category}
+                          </Badge>
+                        </div>
+                        {service.description && (
+                          <p className="text-sm text-gray-500 dark:text-[#7f8a97] mb-3">
+                            {service.description}
+                          </p>
+                        )}
+                        <div className="flex items-center space-x-2">
+                          <Input
+                            type="number"
+                            min="0"
+                            placeholder={currentPrice.toLocaleString()}
+                            onChange={(e) =>
+                              setTempValues({
+                                ...tempValues,
+                                [`service-${service.id}`]:
+                                  parseFloat(e.target.value) || 0,
+                              })
+                            }
+                            className="flex-1"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              handleSave(
+                                undefined,
+                                "service",
+                                service.id,
+                                "name",
+                                tempValues[`service-${service.id}`] ||
+                                  currentPrice,
+                                0,
+                              )
+                            }
+                            disabled={loading}
+                          >
+                            <Save className="w-4 h-4 text-white" />
+                          </Button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </TabsContent>
 
-          <TabsContent
+            <TabsContent
             value="subcontractors"
             className="space-y-4 animate-fade-in"
           >
-            <Card className=" animate-slide-in">
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Users className="w-5 h-5 mr-2" />
-                  Subcontractor Rates
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {services.map((sub) => (
-                    <Card key={sub.id} className=" card-hover">
-                      <CardContent className="p-4">
+            <div className="animate-slide-in">
+              <div className="mb-4 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                  <Users className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Subcontractor Rates</h3>
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+                    Specialist rates · save overrides per item
+                  </p>
+                </div>
+              </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {services.map((sub) => {
+                    const userRate = serviceRates.find(
+                      (r) => r.service_id === sub.id,
+                    );
+                    const currentPrice = userRate
+                      ? userRate.price
+                      : sub.price;
+                    return (
+                      <div key={sub.id} className="card-hover p-4 border rounded-lg bg-white dark:bg-gray-800">
                         <div className="flex justify-between items-center mb-2">
-                          <h4 className="font-medium">{sub.name}</h4>
-                          <Badge className="text-gray-700" variant="secondary">
+                          <h4 className="text-sm font-semibold tracking-tight text-gray-900 dark:text-white">{sub.name}</h4>
+                          <Badge className="rounded-r-full rounded-bl-full rounded-tl-none bg-gray-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-600 dark:bg-white/10 dark:text-white/70" variant="secondary">
                             KSh {Number(sub.price || 0).toLocaleString()}/
                             {sub.unit ?? "unit"}
                           </Badge>
@@ -1874,13 +1887,12 @@ const Variables = () => {
                             <Save className="w-4 h-4 text-white" />
                           </Button>
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+              </div>
+            </TabsContent>
         </Tabs>
       </div>
 
@@ -1910,7 +1922,7 @@ const Variables = () => {
               </div>
               <div className="p-3 space-y-3">
                 <div>
-                  <p className="text-xs text-muted-foreground mb-2">
+                  <p className="text-xs text-gray-500 dark:text-[#7f8a97] mb-2">
                     Ask about current market prices for construction materials and services in Kenya.
                   </p>
                   <div className="flex gap-2">

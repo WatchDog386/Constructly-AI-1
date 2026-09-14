@@ -38,7 +38,6 @@ import { Checkbox } from "./ui/checkbox";
 import useMasonryCalculatorNew, {
   MasonryQSSettings,
 } from "@/hooks/useMasonryCalculatorNew";
-import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Material } from "@/hooks/useQuoteCalculations";
@@ -583,7 +582,7 @@ export default function ConcreteCalculatorForm({
     switch (row.element) {
       case "staircase":
         return (
-          <div className="grid sm:grid-cols-3 gap-2 p-2 bg-gray-50 dark:bg-[#111418] rounded-md">
+          <div className="grid sm:grid-cols-3 gap-2">
             <Input
               type="number"
               value={row.staircaseDetails?.riserHeight || ""}
@@ -626,7 +625,7 @@ export default function ConcreteCalculatorForm({
       case "septic-tank":
         initializeSpecializedDetails(row);
         return (
-          <div className="space-y-4 p-4 bg-orange-50 dark:bg-orange-900/20 rounded-md">
+          <div className="space-y-4">
             <h4 className=" text-orange-800 dark:text-orange-200">
               Septic Tank Details
             </h4>
@@ -741,8 +740,8 @@ export default function ConcreteCalculatorForm({
       case "underground-tank":
         initializeSpecializedDetails(row);
         return (
-          <div className="space-y-4 p-4 bg-primary/10 dark:bg-primary/30 rounded-md">
-            <h4 className=" text-primary dark:text-primary">
+          <div className="space-y-4">
+            <h4 className="font-semibold">
               Underground Tank Details
             </h4>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -854,7 +853,7 @@ export default function ConcreteCalculatorForm({
       case "soak-pit":
         initializeSpecializedDetails(row);
         return (
-          <div className="space-y-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-md">
+          <div className="space-y-4">
             <h4 className=" text-amber-800 dark:text-amber-200">
               Soak Pit Details
             </h4>
@@ -1001,7 +1000,7 @@ export default function ConcreteCalculatorForm({
       case "soakaway":
         initializeSpecializedDetails(row);
         return (
-          <div className="space-y-4 p-4 bg-teal-50 dark:bg-teal-900/20 rounded-md">
+          <div className="space-y-4">
             <h4 className=" text-teal-800 dark:text-teal-200">
               Soakaway Details
             </h4>
@@ -1142,7 +1141,7 @@ export default function ConcreteCalculatorForm({
 
       case "water-tank":
         return (
-          <div className="grid sm:grid-cols-3 gap-2 p-2 bg-gray-50 dark:bg-[#111418] rounded-md">
+          <div className="grid sm:grid-cols-3 gap-2">
             <Input
               type="number"
               value={row.tankDetails?.capacity || ""}
@@ -1190,7 +1189,7 @@ export default function ConcreteCalculatorForm({
 
       case "retaining-wall":
         return (
-          <div className="p-2 bg-gray-50 dark:bg-[#111418] rounded-md">
+          <div>
             <Label className="text-sm font-medium">
               Retaining Wall Configuration
             </Label>
@@ -1799,7 +1798,7 @@ export default function ConcreteCalculatorForm({
   }, [qsSettings, setQuote]);
 
   return (
-    <div className="space-y-4 p-1 rounded-lg">
+    <div className="space-y-4">
       <h2 className="text-2xl ">Concrete & Foundation Calculator</h2>
       <Label className="mt-5 items-center space-x-2">
         {" "}
@@ -1821,11 +1820,11 @@ export default function ConcreteCalculatorForm({
       </Label>
 
       {!qsSettings.clientProvidesWater && totals.waterRequired > 0 && (
-        <div className="mb-3 p-3 bg-green-50 border border-primary/20 dark:bg-green-500/30 dark:border-green-500/50 rounded-lg">
-          <p className="text-sm text-green-800 dark:text-white font-medium">
-            💧 Water Cost Calculation:
+        <div className="mb-3">
+          <p className="text-sm font-medium">
+            Water Cost Calculation:
           </p>
-          <div className="text-sm text-green-700 dark:text-white mt-1 space-y-1">
+          <div className="text-sm mt-1 space-y-1">
             <div>
               • Water Required: {totals.waterRequired?.toFixed(0)} liters
             </div>
@@ -1842,9 +1841,9 @@ export default function ConcreteCalculatorForm({
       )}
 
       {qsSettings.clientProvidesWater && totals.waterRequired > 0 && (
-        <div className="mb-3 p-2 bg-green-50 border border-primary/20 dark:bg-green-500/30 dark:border-green-500/50 rounded-lg">
+        <div className="mb-3">
           <p className="text-sm">
-            💧 Water required: {totals.waterRequired?.toFixed(0)} liters (Client
+            Water required: {totals.waterRequired?.toFixed(0)} liters (Client
             provided - no cost included)
           </p>
         </div>
@@ -1855,10 +1854,7 @@ export default function ConcreteCalculatorForm({
       {rows.map((row) => {
         const result = results.find((r) => r.id === row.id);
         return (
-          <Card
-            key={row.id}
-            className="p-4 border dark:border-white/20 border-primary/40 space-y-2"
-          >
+          <div key={row.id}>
             <Input
               type="text"
               value={row.name}
@@ -2084,7 +2080,7 @@ export default function ConcreteCalculatorForm({
             {(row.element === "slab" || row.element === "paving") && (
               <div className="space-y-4">
                 {/* Back Fill */}
-                <div className="space-y-2 p-3 rounded-md">
+                <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id={`backfill-${row.id}`}
@@ -2121,7 +2117,7 @@ export default function ConcreteCalculatorForm({
             {row.element === "slab" && (
               <div>
                 {/* Murram Blinding */}
-                <div className="space-y-2 p-3 rounded-md">
+                <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id={`maram-${row.id}`}
@@ -2161,7 +2157,7 @@ export default function ConcreteCalculatorForm({
                 </div>
 
                 {/* Anti-termite Treatment */}
-                <div className="flex items-center space-x-2 p-2 rounded-md">
+                <div className="flex items-center space-x-2">
                   <Checkbox
                     id={`termite-${row.id}`}
                     checked={row.hasAntiTermiteTreatment}
@@ -2213,7 +2209,7 @@ export default function ConcreteCalculatorForm({
                 {renderSteppedFoundation(row)}
 
                 {/* Concrete Blinding Section */}
-                <div className="space-y-2 p-3 rounded-md">
+                <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id={`blinding-${row.id}`}
@@ -2282,8 +2278,8 @@ export default function ConcreteCalculatorForm({
                 {(result.dpcCost ||
                   result.polytheneCost ||
                   result.waterproofingCost) > 0 && (
-                  <div className="mt-2 p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
-                    <h4 className=" mb-2">Waterproofing Costs:</h4>
+                  <div className="mt-2">
+                    <h4 className="mb-2">Waterproofing Costs:</h4>
                     {result.dpcCost > 0 && (
                       <p>
                         <b>DPC:</b> {result.dpcArea?.toFixed(2)} m² — Ksh{" "}
@@ -2308,7 +2304,7 @@ export default function ConcreteCalculatorForm({
                 )}
 
                 {result.gravelVolume > 0 && (
-                  <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-900/20 rounded-md">
+                  <div className="mt-2">
                     <h4 className=" mb-2">Gravel Backfill:</h4>
                     <p>
                       <b>Gravel Volume:</b> {result.gravelVolume.toFixed(2)} m³
@@ -2385,7 +2381,7 @@ export default function ConcreteCalculatorForm({
                     </p>
                   )}
 
-                  <div className="ml-4 mt-1 p-2 bg-green-50 dark:bg-green-900/20 rounded-lg text-xs">
+                  <div className="ml-4 mt-1 text-xs">
                     <p>
                       <b>Cost Breakdown:</b>
                     </p>
@@ -2397,7 +2393,7 @@ export default function ConcreteCalculatorForm({
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         );
       })}
 
@@ -2405,8 +2401,11 @@ export default function ConcreteCalculatorForm({
         + Add Element
       </Button>
 
-      <Card className="p-4 border rounded-lg mt-4">
-        <h3 className="">Totals</h3>
+      <div className="mt-4">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Totals</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Summary of concrete volumes and material costs
+        </p>
         <p>
           <b>Total Concrete Volume:</b> {totals?.volume?.toFixed(2)} m³
         </p>
@@ -2517,7 +2516,7 @@ export default function ConcreteCalculatorForm({
           </p>
         )}
 
-        <div className="mt-2 p-2 bg-green-50 dark:bg-green-900/20 rounded text-sm">
+        <div className="mt-2 text-sm">
           <p>
             <b>Cost Breakdown:</b>
           </p>
@@ -2531,7 +2530,7 @@ export default function ConcreteCalculatorForm({
           Grand Total (All Materials): Ksh{" "}
           {Math.round(totals.totalCost || 0).toLocaleString()}
         </p>
-      </Card>
+      </div>
     </div>
   );
 }

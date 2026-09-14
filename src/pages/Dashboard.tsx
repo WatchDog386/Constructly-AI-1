@@ -240,7 +240,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="w-full min-h-screen bg-white dark:bg-[#08090b] text-gray-900 dark:text-white">
+    <div className="w-full min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-white">
       <AlertDialog
         open={showGuidePopup}
         onOpenChange={(open) => {
@@ -280,15 +280,12 @@ const Dashboard = () => {
         <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="bg-[#D85C2C] text-white text-[9px] font-bold px-2 py-0.5 uppercase tracking-widest rounded">
-                Dashboard
-              </span>
-              <span className="text-gray-400 dark:text-white/40 text-[10px] font-bold uppercase tracking-[2px]">
-                Overview
-              </span>
-            </div>
-            <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">
-              Welcome back, <span style={{ color: ORANGE }}>{profile?.name || "User"}</span>!
+                <span className="text-gray-400 dark:text-white/40 text-[10px] font-bold uppercase tracking-[2px]">
+                  Overview
+                </span>
+              </div>
+<h2 className="text-2xl tracking-tight text-gray-900 dark:text-white">
+              Welcome back <span className="text-[#D85C2C]">Abraham Ooro</span> <span className="inline-block animate-wave text-xl">👋</span>
             </h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-[#7f8a97]">
               Here's what's happening with your construction business today.
@@ -307,11 +304,11 @@ const Dashboard = () => {
         </div>
 
         {/* Top Stats Cards */}
-        <div className="hidden gap-4 md:grid md:grid-cols-2 xl:grid-cols-4">
+        <div className="hidden gap-[1cm] md:grid md:grid-cols-2 xl:grid-cols-4">
           {topCards.map((card) => {
             const Icon = card.icon;
             return (
-              <article key={card.label} className={`relative overflow-hidden rounded-xl shadow-sm transition-shadow hover:shadow-md ${card.cardTone} ${card.textTone}`}>
+              <article key={card.label} className={`relative overflow-hidden rounded-xl shadow-sm transition-shadow hover:shadow-md ${card.cardTone} ${card.textTone} scale-90`}>
                 <div className="p-5">
                   <p className="text-3xl font-bold leading-none tracking-tight">{card.value}</p>
                   <p className="mt-2 text-sm font-medium opacity-90">{card.label}</p>
@@ -431,6 +428,32 @@ const Dashboard = () => {
                     </div>
                   )}
                 </div>
+
+                {/* Upcoming Events - no card wrapper */}
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Upcoming Events</h3>
+                  <div className="space-y-3">
+                    {dashboardData.upcomingEvents.length > 0 ? (
+                      dashboardData.upcomingEvents.map((event: any) => (
+                        <div key={event.id} className="flex items-center justify-between rounded-xl bg-gray-50 dark:bg-[#10151c] px-4 py-3">
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-white">{event.title}</p>
+                            <p className="text-xs text-gray-500 dark:text-white/45 mt-0.5">
+                              {format(new Date(event.event_date), "MMM d, yyyy")}
+                              {event.event_time && ` at ${event.event_time}`}
+                            </p>
+                          </div>
+                          <Clock className="h-4 w-4 text-gray-400 dark:text-white/30" />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-4">
+                        <CalendarIcon className="h-8 w-8 text-gray-300 dark:text-white/20 mx-auto mb-2" />
+                        <p className="text-sm text-gray-500 dark:text-white/55">No upcoming events</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <aside className="space-y-6">
@@ -510,32 +533,6 @@ const Dashboard = () => {
                     </div>
                   </>
                 )}
-
-                {/* Upcoming Events - no card wrapper */}
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Upcoming Events</h3>
-                  <div className="space-y-3">
-                    {dashboardData.upcomingEvents.length > 0 ? (
-                      dashboardData.upcomingEvents.map((event: any) => (
-                        <div key={event.id} className="flex items-center justify-between rounded-xl bg-gray-50 dark:bg-[#10151c] px-4 py-3">
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900 dark:text-white">{event.title}</p>
-                            <p className="text-xs text-gray-500 dark:text-white/45 mt-0.5">
-                              {format(new Date(event.event_date), "MMM d, yyyy")}
-                              {event.event_time && ` at ${event.event_time}`}
-                            </p>
-                          </div>
-                          <Clock className="h-4 w-4 text-gray-400 dark:text-white/30" />
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-4">
-                        <CalendarIcon className="h-8 w-8 text-gray-300 dark:text-white/20 mx-auto mb-2" />
-                        <p className="text-sm text-gray-500 dark:text-white/55">No upcoming events</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
               </aside>
             </div>
           </TabsContent>

@@ -3,13 +3,6 @@
 
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -224,17 +217,17 @@ export default function RoofingCalculatorUI({
   return (
     <div className="space-y-6">
       {/* Input Section */}
-      <Card className="border-border">
-        <CardHeader className="border-b border-border bg-muted/30">
-          <CardTitle className="flex items-center gap-2 text-foreground">
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
             <Home className="h-5 w-5 text-primary" />
             Building Dimensions
-          </CardTitle>
-          <CardDescription>
+          </h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Enter building and roof parameters for material calculation
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-4 space-y-6">
+          </p>
+        
+        <div className="space-y-6">
           {/* Building Parameters */}
           <div className="space-y-3">
             <h4 className="text-sm font-medium text-foreground">
@@ -500,8 +493,8 @@ export default function RoofingCalculatorUI({
               Calculate Materials
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Results Section */}
       {breakdown && (
@@ -530,32 +523,32 @@ export default function RoofingCalculatorUI({
                 sub: `${(breakdown.geometry.pitchRadians * (180 / Math.PI)).toFixed(1)}° in radians`,
               },
             ].map((item, idx) => (
-              <Card key={idx} className="border-border">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
+              <div key={idx}>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     {item.label}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
+                  </h3>
+                
+                <div>
                   <div className="text-2xl font-bold text-foreground">
                     {item.value}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
                     {item.sub}
                   </p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
 
           {/* Defaults Used */}
-          <Card className="border-border">
-            <CardHeader className="border-b border-border bg-muted/30">
-              <CardTitle className="text-sm font-medium text-foreground">
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 Defaults Applied
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
+              </h3>
+            
+            <div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
                   <span className="font-medium">Roof Type:</span>
@@ -582,8 +575,8 @@ export default function RoofingCalculatorUI({
                   </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Tabbed Results */}
           <Tabs defaultValue="timbers" className="w-full">
@@ -595,15 +588,15 @@ export default function RoofingCalculatorUI({
 
             {/* Timbers Tab */}
             <TabsContent value="timbers">
-              <Card className="border-border">
-                <CardHeader>
-                  <CardTitle>Structural Timber Breakdown</CardTitle>
-                  <CardDescription>
+              <div>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Structural Timber Breakdown</h3>
+                  <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                     All timbers include{" "}
                     {breakdown.defaults.structuralTimberWastagePercent}% wastage
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+                  </p>
+                
+                <div className="space-y-4">
                   {/* Wall Plates */}
                   <TimberSection
                     title={breakdown.wallPlates.name}
@@ -857,21 +850,21 @@ export default function RoofingCalculatorUI({
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </TabsContent>
 
             {/* Roofing Tab */}
             <TabsContent value="roofing">
-              <Card className="border-border">
-                <CardHeader>
-                  <CardTitle>Roofing Sheets</CardTitle>
-                  <CardDescription>
+              <div>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Roofing Sheets</h3>
+                  <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                     Sheet quantities include{" "}
                     {breakdown.roofingSheets.wastageAllowancePercent}% wastage
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
+                  </p>
+                
+                <div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Specifications */}
                     <div className="p-4 bg-muted/30 rounded-lg border border-border">
@@ -1056,17 +1049,17 @@ export default function RoofingCalculatorUI({
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </TabsContent>
 
             {/* Summary Tab */}
             <TabsContent value="summary">
-              <Card className="border-border">
-                <CardHeader>
-                  <CardTitle>Complete Material Summary</CardTitle>
-                </CardHeader>
-                <CardContent>
+              <div>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Complete Material Summary</h3>
+                
+                <div>
                   <div className="space-y-6">
                     {/* Total Costs Summary */}
                     {breakdown.totalCost !== undefined && (
@@ -1301,8 +1294,8 @@ export default function RoofingCalculatorUI({
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
         </>

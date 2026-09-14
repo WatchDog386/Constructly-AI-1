@@ -9,13 +9,6 @@ import React, {
   useRef,
 } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -612,14 +605,14 @@ export default function CeilingCalculator({
   return (
     <div className="space-y-6">
       {/* Ceiling Type Selection */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Ceiling Type</CardTitle>
-          <CardDescription>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Ceiling Type</h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the type of ceiling configuration
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
+        
+        <div>
           <RadioGroup
             value={ceilingType}
             onValueChange={(value) =>
@@ -654,60 +647,60 @@ export default function CeilingCalculator({
               </span>
             </div>
           </RadioGroup>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Area</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
+          
+          <div>
             <div className="text-2xl">{totals.totalArea.toFixed(2)} m²</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Material Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </div>
+        </div>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Material Cost</h3>
+          
+          <div>
             <div className="text-2xl">
               {formatCurrency(totals.totalMaterialCostWithWastage)}
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </div>
+        </div>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl text-green-600">
               {formatCurrency(totals.totalCostWithWastage)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Main Table Card */}
-      <Card>
-        <CardHeader>
+      <div>
+        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
-              <CardTitle>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 {ceilingType === "gypsum" &&
                   "Gypsum Ceiling Materials & Components"}
                 {ceilingType === "painting" && "Painting Ceiling Configuration"}
                 {ceilingType === "other" && "Ceiling Types & Materials"}
-              </CardTitle>
-              <CardDescription>
+              </h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 {ceilingType === "gypsum" &&
                   "Configure gypsum ceiling with automatic support components (blundering, channels, studs, etc.)"}
                 {ceilingType === "painting" &&
                   "Configure ceiling with paint, light skimming, covermat, and optional cornice"}
                 {ceilingType === "other" &&
                   "Select from alternative ceiling types (PVC, Acoustic, Concrete, etc.)"}
-              </CardDescription>
+              </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2 items-center">
               {!readonly && (
@@ -722,8 +715,8 @@ export default function CeilingCalculator({
               </Button>
             </div>
           </div>
-        </CardHeader>
-        <CardContent>
+        
+        <div>
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="flex-1">
               <Label htmlFor="search" className="sr-only">
@@ -744,11 +737,11 @@ export default function CeilingCalculator({
 
           {/* Edit Form */}
           {editingId && editForm && (
-            <Card className="mb-6 border-l-4 border-l-blue-500">
-              <CardHeader>
-                <CardTitle className="text-lg">Edit Ceiling Item</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+            <div>
+              
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Ceiling Item</h3>
+              
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="edit-material">Material</Label>
@@ -872,8 +865,8 @@ export default function CeilingCalculator({
                   </Button>
                   <Button onClick={handleSaveEdit}>Save Changes</Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Table */}
@@ -987,21 +980,21 @@ export default function CeilingCalculator({
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Painting Layers */}
       {ceilingType === "painting" && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Ceiling Painting Specifications
-            </CardTitle>
-            <CardDescription className="text-slate-700 dark:text-slate-300">
+            </h3>
+            <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
               Simplified painting with skimming and emulsion paint (1 coat each)
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+            </p>
+          
+          <div>
             {paintingList.length > 0 &&
               paintingList.map((painting) => (
                 <PaintingLayerConfig
@@ -1067,8 +1060,8 @@ export default function CeilingCalculator({
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
     </div>
   );

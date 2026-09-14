@@ -9,13 +9,6 @@ import React, {
   useRef,
 } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -287,49 +280,49 @@ export default function OtherFinishesCalculator({
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Items</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
+          
+          <div>
             <div className="text-2xl font-bold">{totals.totalItems}</div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Total Quantity
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {totals?.totalQuantity?.toFixed(2)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(totals.totalCost)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Controls */}
-      <Card>
-        <CardHeader>
+      <div>
+        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
-              <CardTitle>Custom Finish Items</CardTitle>
-              <CardDescription>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Custom Finish Items</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Add custom finish items with manual pricing
-              </CardDescription>
+              </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 items-center">
@@ -348,9 +341,9 @@ export default function OtherFinishesCalculator({
               </Button>
             </div>
           </div>
-        </CardHeader>
+        
 
-        <CardContent>
+        <div>
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="flex-1">
               <Label htmlFor="search" className="sr-only">
@@ -371,14 +364,14 @@ export default function OtherFinishesCalculator({
 
           {/* Custom Manual Item Form */}
           {showCustomForm && !readonly && (
-            <Card className="mb-6 border-l-4 border-l-green-500 bg-green-50 dark:bg-green-950/20">
-              <CardHeader>
-                <CardTitle className="text-lg">Add Custom Item</CardTitle>
-                <CardDescription>
+            <div>
+              
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Add Custom Item</h3>
+                <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                   Manually input item details including custom pricing
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                </p>
+              
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="custom-name">Item Name *</Label>
@@ -484,17 +477,17 @@ export default function OtherFinishesCalculator({
                   </Button>
                   <Button onClick={handleAddCustomItem}>Add Custom Item</Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Edit Form */}
           {editingId && editForm && (
-            <Card className="mb-6 border-l-4 border-l-blue-500">
-              <CardHeader>
-                <CardTitle className="text-lg">Edit Custom Item</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+            <div>
+              
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Custom Item</h3>
+              
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <Label htmlFor="edit-name">Item Name</Label>
@@ -584,8 +577,8 @@ export default function OtherFinishesCalculator({
                   </Button>
                   <Button onClick={handleSaveEdit}>Save Changes</Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Calculations Table */}
@@ -677,8 +670,8 @@ export default function OtherFinishesCalculator({
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

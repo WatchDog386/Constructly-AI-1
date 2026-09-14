@@ -136,7 +136,7 @@ const Navbar = () => {
   return (
     <>
       <nav
-        className={`sticky ${isElectron ? "top-[40px]" : "top-0"} z-50 glass shadow-sm`}
+        className={`sticky ${isElectron ? "top-[40px]" : "top-0"} z-50 bg-[#1C2F4A] border-b border-white/10`}
       >
         <div className="max-w-10xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
@@ -165,7 +165,7 @@ const Navbar = () => {
                         className={`relative font-medium transition-colors duration-500 ${
                           isActive(item.path)
                             ? " text-white shadow-lg"
-                            : " dark:text-gray-300"
+                            : " text-white/80 hover:text-white"
                         } px-4`}
                       >
                         <Icon className="w-4 h-4" />
@@ -194,7 +194,7 @@ const Navbar = () => {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="md:hidden"
+                    className="md:hidden text-white/80 hover:text-white"
                     onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                   >
                     {isMobileMenuOpen ? (
@@ -216,10 +216,10 @@ const Navbar = () => {
                               <User className="w-4 h-4"></User>
                             </AvatarFallback>
                           </Avatar>
-                          <span className="hidden md:flex max-w-32 truncate">
+                          <span className="hidden md:flex max-w-32 truncate text-white/80">
                             {profile?.name || user.email}
                           </span>
-                          <ChevronDown className="w-3 h-3 ml-1 opacity-60" />
+                          <ChevronDown className="w-3 h-3 ml-1 opacity-60 text-white/80" />
                         </Button>
                       </motion.div>
                     </DropdownMenuTrigger>
@@ -342,7 +342,7 @@ const Navbar = () => {
           </div>
 
           {user && isMobileMenuOpen && (
-            <div className="md:hidden py-4 border-t border-border animate-slide-down">
+            <div className="md:hidden py-4 border-t border-white/20 animate-slide-down">
               <div className="flex flex-col space-y-2">
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -350,8 +350,8 @@ const Navbar = () => {
                     <Button
                       key={item.path}
                       variant={isActive(item.path) ? "default" : "ghost"}
-                      className={`justify-start ${
-                        isActive(item.path) ? "bg-primary text-white" : ""
+                      className={`justify-start text-white/80 hover:text-white ${
+                        isActive(item.path) ? "bg-white/10 text-white" : ""
                       }`}
                       onClick={() => {
                         setIsMobileMenuOpen(false);
@@ -369,7 +369,7 @@ const Navbar = () => {
                     navigate("/calculator");
                     setIsMobileMenuOpen(false);
                   }}
-                  className="justify-start"
+                  className="justify-start text-white/80 hover:text-white"
                 >
                   <CalculatorIcon className="w-4 h-4 mr-2" />
                   Calculator

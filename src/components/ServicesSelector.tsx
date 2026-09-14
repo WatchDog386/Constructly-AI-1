@@ -2,7 +2,6 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,7 +54,7 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-lg  mb-4 flex items-center gap-2 text-foreground">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white mb-4 flex items-center gap-2">
           <Plus className="w-5 h-5" />
           Additional Services
         </h3>
@@ -68,7 +67,7 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
               const selectedService = getService(service.id);
 
               return (
-                <Card key={service.id} className="p-4">
+                <div key={service.id}>
                   <div className="grid grid-cols-2">
                     <div className="flex items-center space-x-3">
                       <Checkbox
@@ -223,7 +222,7 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
                       )}
                     </div>
                   )}
-                </Card>
+                </div>
               );
             })}
 
@@ -231,7 +230,7 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
           {quoteData.services
             .filter((s: any) => !services.some((srv: any) => srv.id === s.id))
             .map((service: any) => (
-              <Card key={service.id} className="p-4">
+              <div key={service.id}>
                 <div className="grid grid-cols-1 gap-3">
                   <div className="space-y-2">
                     <Input
@@ -346,10 +345,10 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </div>
             ))}
 
-          <Card className="p-4 flex items-center justify-center">
+          <div className="flex items-center justify-center">
             <Button
               onClick={() => {
                 const customId = uuidv4();
@@ -378,7 +377,7 @@ export const ServicesSelector: React.FC<ServicesSelectorProps> = ({
             >
               + Add Custom Service
             </Button>
-          </Card>
+          </div>
         </div>
       </div>
     </motion.div>

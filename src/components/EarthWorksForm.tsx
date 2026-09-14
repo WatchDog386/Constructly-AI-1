@@ -3,7 +3,6 @@
 
 import React, { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -503,29 +502,31 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-2xl mt-4 mb-4 flex items-center gap-2 text-foreground">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
           Earthworks Calculation
         </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure excavation, backfilling and site preparation
+        </p>
 
         {/* Earthworks List */}
         <div className="space-y-4">
           {earthworks.map((earthwork, index) => (
-            <Card key={earthwork.id} className="p-6">
-              <CardContent className="p-0">
-                <div className="flex items-start justify-between mb-4">
-                  <h4 className="font-medium text-foreground">
-                    Earthwork Item #{index + 1}
-                  </h4>
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    onClick={() => removeEarthwork(earthwork.id)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
+            <div key={earthwork.id}>
+              <div className="flex items-start justify-between mb-4">
+                <h4 className="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
+                  Earthwork Item #{index + 1}
+                </h4>
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  onClick={() => removeEarthwork(earthwork.id)}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* Earthwork Type */}
                   <div className="space-y-2">
                     <Label htmlFor={`type-${earthwork.id}`}>
@@ -807,8 +808,8 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
                 </div>
 
                 {/* Calculation Breakdown */}
-                <div className="mt-4 p-3 bg-primary/10 dark:bg-primary/30 rounded-lg">
-                  <p className="text-sm text-primary dark:text-white">
+                <div className="mt-4">
+                  <p className="text-sm">
                     Calculation: {earthwork.volume}m³ × KES{" "}
                     {earthworkRate.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
@@ -820,50 +821,51 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
                       maximumFractionDigits: 2,
                     })}
                   </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+</div>
+              </div>
+            ))}
+          </div>
 
-        {/* Add New Earthwork Button */}
-        <Button onClick={addEarthwork} className="mt-4" variant="outline">
+          <Button onClick={addEarthwork} className="mt-4" variant="outline">
           <Plus className="w-4 h-4 mr-2" />
           Add Earthwork Item
         </Button>
 
         {/* Total Summary */}
         {earthworks.length > 0 && (
-          <Card className="mt-6 bg-gradient-to-r from-primary to-green-50 dark:from-primary/20 dark:to-green-900/20">
-            <CardContent className="p-4">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h4 className="text-foreground">Total Earthworks Cost</h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
-                    {earthworks.length} item(s) • Total Volume:{" "}
-                    {earthworks
-                      .reduce(
-                        (total, item) => total + parseFloat(item.volume),
-                        0,
-                      )
-                      .toFixed(3)}
-                    m³
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                    KES{" "}
-                    {earthworks
-                      .reduce((total, item) => total + (item.cost || 0), 0)
-                      .toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                  </p>
-                </div>
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+              Total Earthworks Cost
+            </h3>
+            <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+              Summary of excavation volumes and costs
+            </p>
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">
+                  {earthworks.length} item(s) • Total Volume:{" "}
+                  {earthworks
+                    .reduce(
+                      (total, item) => total + parseFloat(item.volume),
+                      0,
+                    )
+                    .toFixed(3)}
+                  m³
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <div className="text-right">
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                  KES{" "}
+                  {earthworks
+                    .reduce((total, item) => total + (item.cost || 0), 0)
+                    .toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                </p>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </motion.div>

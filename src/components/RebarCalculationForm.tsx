@@ -59,7 +59,6 @@ import {
   Cog,
   Grid3x3,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -956,14 +955,15 @@ export default function RebarCalculatorForm({
 
   return (
     <div className="space-y-6">
-      <Card className="bg-gradient-to-r from-primary to-indigo-50 dark:from-slate-900 border-primary/20">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-primary dark:text-primary">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
             <Calculator className="w-5 h-5" />
             Reinforcement Calculator Summary
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="sm:p-6 p-1">
+          </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Overview of reinforcement quantities and costs
+        </p>
+        <div>
           <div className="grid grid-cols-2 md:grid-cols-4 items-center justify-center text-center justify-center gap-4 text-sm">
             <div className="space-y-1">
               <div className="text-primary font-medium">Total Length</div>
@@ -992,7 +992,7 @@ export default function RebarCalculatorForm({
           </div>
 
           {totals.breakdown && totals.totalLengthM > 0 && (
-            <div className="mt-4 pt-4 border-t border-primary/20">
+            <div className="mt-4 pt-4 border-t border-border">
               <div className="text-sm text-primary dark:text-primary font-medium mb-2">
                 Bar Length Breakdown:
               </div>
@@ -1013,23 +1013,24 @@ export default function RebarCalculatorForm({
           )}
 
           {totals.meshArea > 0 && (
-            <div className="mt-4 pt-4 border-t border-indigo-200">
+            <div className="mt-4 pt-4 border-t border-border">
               <div className="text-sm text-indigo-700 dark:text-indigo-50 font-medium mb-2">
                 Mesh Area: {totals.meshArea?.toFixed(1)} m²
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card className="border-amber-200 bg-amber-50 dark:bg-amber-900/10">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-200 text-lg">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
             <Settings className="w-5 h-5" />
             Professional QS Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure lap lengths, wastage and rates
+        </p>
+        <div>
           <Tabs defaultValue="general" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="general">
@@ -1302,8 +1303,8 @@ export default function RebarCalculatorForm({
               </div>
             </TabsContent>
           </Tabs>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -1320,8 +1321,8 @@ export default function RebarCalculatorForm({
         </div>
 
         {rowsState.length === 0 && (
-          <Card className="border-dashed border-2 border-gray-300 bg-[#fcfdfd] dark:bg-[#08090b]">
-            <CardContent className="py-8 text-center">
+          <div>
+            <div>
               <Calculator className="w-12 h-12 mx-auto mb-4" />
               <h4 className="text-lg font-medium mb-2">
                 No reinforcement elements yet
@@ -1337,19 +1338,16 @@ export default function RebarCalculatorForm({
                 <Plus className="w-4 h-4 mr-1" />
                 Add First Element
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {rowsState.map((row, i) => {
           const result = results.find((r) => r.id === row.id);
           const errors = validateRow(row);
           return (
-            <Card
-              key={row.id}
-              className="border-l-4 border-l-blue-500 dark:border-l-blue-200 shadow-sm"
-            >
-              <CardContent className="sm:mt-0 mt-3 space-y-4">
+            <div key={row.id}>
+              <div>
                 <div className="sm:flex flex-1 space-y-3 items-start justify-between">
                   <div className="sm:flex space-y-3 items-center gap-3 flex-1">
                     <Input
@@ -1664,7 +1662,7 @@ export default function RebarCalculatorForm({
                 )}
 
                 {row.rebarCalculationMode === "NORMAL_REBAR_MODE" && (
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-amber-50 dark:bg-amber-900/30 rounded-lg border border-amber-200 dark:border-amber-700">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">
                         Concrete Volume (m³)
@@ -1739,7 +1737,7 @@ export default function RebarCalculatorForm({
                       <Label className="text-sm font-medium">
                         Estimated Steel (kg)
                       </Label>
-                      <div className="border rounded px-3 py-2 bg-white dark:bg-slate-950">
+                      <div className="text-sm">
                         <p className="text-sm ">
                           {row.estimatedSteelKg || "0.0"} kg
                         </p>
@@ -1752,7 +1750,7 @@ export default function RebarCalculatorForm({
                 {row.rebarCalculationMode === "NORMAL_REBAR_MODE" ? null : (
                   <>
                     {row.reinforcementType === "mesh" && (
-                      <div className="space-y-4 p-4 bg-indigo-50 dark:bg-indigo-900 rounded-lg">
+                      <div className="space-y-4">
                         {/* First Row: Mesh Grade and BRC Type */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
@@ -1899,7 +1897,7 @@ export default function RebarCalculatorForm({
 
                     {row.reinforcementType === "mesh" &&
                       row.areaSelectionMode !== "DIRECT_AREA" && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-indigo-50 dark:bg-indigo-900 rounded-lg">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label className="text-sm font-medium text-indigo-700 dark:text-indigo-50">
                               Length (m)
@@ -1938,7 +1936,7 @@ export default function RebarCalculatorForm({
 
                     {row.reinforcementType === "mesh" &&
                       row.areaSelectionMode === "DIRECT_AREA" && (
-                        <div className="grid grid-cols-1 gap-4 p-4 bg-indigo-50 dark:bg-indigo-900 rounded-lg">
+                        <div className="grid grid-cols-1 gap-4">
                           <div className="space-y-2">
                             <Label className="text-sm font-medium text-indigo-700 dark:text-indigo-50">
                               Area (m²)
@@ -2061,7 +2059,7 @@ export default function RebarCalculatorForm({
                         {row.element === "tank" && (
                           <div className="space-y-4">
                             {/* Tank Type and Shape */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-cyan-50 dark:bg-cyan-900/30 rounded-lg">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-2">
                                 <Label className="text-sm font-medium text-cyan-700 dark:text-cyan-50">
                                   Tank Type
@@ -2140,7 +2138,7 @@ export default function RebarCalculatorForm({
                             </div>
 
                             {/* Tank Thickness Settings */}
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-teal-50 dark:bg-teal-900 rounded-lg">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="space-y-2">
                                 <Label className="text-sm font-medium text-teal-700 dark:text-teal-50">
                                   Wall Thickness (m)
@@ -2208,7 +2206,7 @@ export default function RebarCalculatorForm({
                             </div>
 
                             {/* Wall Reinforcement */}
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-indigo-50 dark:bg-indigo-900 rounded-lg">
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                               <div className="space-y-2">
                                 <Label className="text-sm font-medium text-indigo-700 dark:text-indigo-50">
                                   Wall Vertical Bars
@@ -2917,14 +2915,8 @@ export default function RebarCalculatorForm({
                     )}
 
                     {result && (
-                      <Card
-                        className={
-                          result.reinforcementType === "mesh"
-                            ? "bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900 dark:to-purple-900 border-indigo-200"
-                            : "bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900 dark:to-emerald-900 border-green-200"
-                        }
-                      >
-                        <CardContent className="p-4 rounded-lg">
+                      <div>
+                        <div>
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                             {result.reinforcementType === "mesh" ? (
                               <>
@@ -3237,13 +3229,13 @@ export default function RebarCalculatorForm({
                               </div>
                             </div>
                           )}
-                        </CardContent>
-                      </Card>
+                        </div>
+                      </div>
                     )}
                   </>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           );
         })}
       </div>
@@ -3264,8 +3256,8 @@ export default function RebarCalculatorForm({
         </div>
 
         {bbsRowsState.length === 0 ? (
-          <Card className="border-dashed border-2 border-indigo-300 bg-indigo-50 dark:bg-indigo-900/20">
-            <CardContent className="py-8 text-center">
+          <div>
+            <div>
               <Calculator className="w-12 h-12 mx-auto mb-4 text-indigo-400" />
               <h4 className="text-lg font-medium mb-2 text-indigo-900 dark:text-indigo-100">
                 No BBS items yet
@@ -3280,27 +3272,25 @@ export default function RebarCalculatorForm({
                 <Plus className="w-4 h-4 mr-1" />
                 Add First BBS Item
               </Button>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : (
-          <Card className="border-indigo-200 bg-indigo-50 dark:bg-indigo-950/30">
-            <CardHeader className="bg-indigo-100 dark:bg-indigo-900/50">
-              <CardTitle className="text-indigo-900 dark:text-indigo-100">
+          <div>
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 Bar Bending Schedule Items
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
+              </h3>
+            <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+              Detailed bar cutting and bending schedule
+            </p>
+            <div>
               <div className="space-y-4">
                 {bbsRowsState.map((bbs) => {
                   const calculated = calculateBBSRowWeights(bbs);
                   const barProps = REBAR_PROPERTIES[bbs.bar_type as RebarSize];
 
                   return (
-                    <Card
-                      key={bbs.id}
-                      className="border-l-4 border-l-indigo-500 bg-white dark:bg-slate-900"
-                    >
-                      <CardContent className="p-4">
+                    <div key={bbs.id}>
+                      <div>
                         <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
                           <div className="space-y-2">
                             <Label className="text-sm font-medium">
@@ -3383,7 +3373,7 @@ export default function RebarCalculatorForm({
                             <Label className="text-sm font-medium">
                               Weight/m (kg)
                             </Label>
-                            <div className="border rounded px-3 py-2 bg-indigo-50 dark:bg-indigo-900/20 text-sm ">
+                            <div className="text-sm">
                               {calculated.weight_per_meter?.toFixed(3) || "—"}
                             </div>
                           </div>
@@ -3392,7 +3382,7 @@ export default function RebarCalculatorForm({
                             <Label className="text-sm font-medium">
                               Total Weight (kg)
                             </Label>
-                            <div className="border rounded px-3 py-2 bg-indigo-50 dark:bg-indigo-900/20 text-sm font-bold text-indigo-900 dark:text-indigo-100">
+                            <div className="text-sm font-bold">
                               {calculated.total_weight?.toFixed(1) || "0"}
                             </div>
                           </div>
@@ -3414,14 +3404,14 @@ export default function RebarCalculatorForm({
                             {bbs.description}
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   );
                 })}
 
                 {bbsRowsState.length > 0 && (
-                  <Card className="bg-indigo-100 dark:bg-indigo-900/30 border-indigo-300">
-                    <CardContent className="p-4">
+                  <div>
+                    <div>
                       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                         <div className="space-y-1">
                           <div className="text-sm text-indigo-700 dark:text-indigo-300 font-medium">
@@ -3487,12 +3477,12 @@ export default function RebarCalculatorForm({
                           </div>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
     </div>

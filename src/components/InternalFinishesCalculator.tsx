@@ -3,13 +3,6 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -594,14 +587,14 @@ export default function InternalFinishesCalculator({
   return (
     <div className="space-y-6">
       {/* Finish Type Selection - Radio Buttons */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Internal Finishes Type</CardTitle>
-          <CardDescription>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Internal Finishes Type</h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the type of finishing for internal walls
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
+        
+        <div>
           <RadioGroup
             value={finishType}
             onValueChange={(value) => {
@@ -629,65 +622,65 @@ export default function InternalFinishesCalculator({
               </Label>
             </div>
           </RadioGroup>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
       {/* Masonry Plaster Results */}
       {quote?.masonry_materials?.netPlaster > 0 && (
-        <Card className="border-primary/20 bg-primary/10 dark:bg-primary/20 dark:border-primary/30">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Plaster Finishes
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          
+          <div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Plaster Area */}
-              <Card className="">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium ">
+              <div>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     Plaster Area
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
+                  </h3>
+                
+                <div>
                   <div className="text-xl font-bold ">
                     {(quote.masonry_materials.grossPlaster || 0).toFixed(2)}
                   </div>
                   <p className="text-xs mt-1">m²</p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* Plaster Cost */}
-              <Card className="">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium ">
+              <div>
+                
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     Plaster Materials Cost
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
+                  </h3>
+                
+                <div>
                   <div className="text-xl font-bold text-green-600">
                     {formatCurrency(
                       quote.masonry_materials.grossPlasterCost || 0,
                     )}
                   </div>
                   <p className="text-xs mt-1">Gross Cost</p>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
       {/* Other Finishes Section - visible when otherFinishes is selected */}
       {finishType === "otherFinishes" && (
         <>
           {/* Controls */}
-          <Card>
-            <CardHeader>
+          <div>
+            
               <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
                 <div>
-                  <CardTitle>Internal Finishes Materials</CardTitle>
-                  <CardDescription>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Internal Finishes Materials</h3>
+                  <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                     Manage internal wall finishes
-                  </CardDescription>
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2 items-center">
@@ -705,9 +698,9 @@ export default function InternalFinishesCalculator({
                   )}
                 </div>
               </div>
-            </CardHeader>
+            
 
-            <CardContent>
+            <div>
               <div className="flex flex-col sm:flex-row gap-4 mb-6">
                 <div className="flex-1">
                   <Label htmlFor="search" className="sr-only">
@@ -728,11 +721,11 @@ export default function InternalFinishesCalculator({
 
               {/* Edit Form */}
               {editingId && editForm && (
-                <Card className="mb-6 border-l-4 border-l-blue-500">
-                  <CardHeader>
-                    <CardTitle className="text-lg">Edit Item</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
+                <div>
+                  
+                    <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
+                  
+                  <div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="edit-material">Material</Label>
@@ -817,8 +810,8 @@ export default function InternalFinishesCalculator({
                         Save Changes
                       </Button>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
 
               {/* Finishes Table */}
@@ -903,24 +896,24 @@ export default function InternalFinishesCalculator({
                   </TableBody>
                 </Table>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </>
       )}
       {/* Paint Finishes Section - visible when painting is selected */}
       {finishType === "painting" && (
         <>
           {/* Internal Painting Section */}
-          <Card>
-            <CardHeader className="border-b rounded-t-2xl">
-              <CardTitle className="text-lg flex items-center gap-2">
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 Internal Painting Specifications
-              </CardTitle>
-              <CardDescription className="text-slate-700 dark:text-slate-300">
+              </h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Multi-layer painting calculations with coverage-aware sizing
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+              </p>
+            
+            <div>
               {paintingList.length > 0 &&
                 paintingList.map((painting) => (
                   <PaintingLayerConfig
@@ -966,19 +959,19 @@ export default function InternalFinishesCalculator({
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </>
       )}{" "}
       {/* Wet Area Tiling Section */}
-      <Card>
-        <CardHeader className="bg-green-50 dark:bg-green-950/20">
-          <CardTitle>Wet Area Tiling</CardTitle>
-          <CardDescription>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Wet Area Tiling</h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Add tiling for kitchen and bathroom areas
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6">
+          </p>
+        
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Kitchen Toggle */}
             <div className="border rounded-lg p-3">
@@ -1235,40 +1228,40 @@ export default function InternalFinishesCalculator({
                 </div>
               )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Area</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {netInternalWallArea.toFixed(2)} m²
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Items</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
+          
+          <div>
             <div className="text-2xl font-bold">{internalFinishes.length}</div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(finishTotals.totalCost)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

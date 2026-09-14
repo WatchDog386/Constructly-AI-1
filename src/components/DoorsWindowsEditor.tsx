@@ -31,7 +31,6 @@ import {
   isGlassThicknessSufficient,
 } from "@/hooks/useMasonryCalculatorNew";
 import { Label } from "./ui/label";
-import { Card } from "./ui/card";
 
 // STEP 1: 5 Door specification types
 export const DOOR_TYPES = [
@@ -793,11 +792,10 @@ const DoorsWindowsEditor = ({
             .map((section, sectionIdx) => {
               const actualIdx = wallSections.indexOf(section);
               return (
-                <Card
+                <div
                   key={`external-${actualIdx}`}
-                  className={`p-4 rounded-3xl border`}
                 >
-                  <h5 className=" mb-3 capitalize flex items-center text-green-900 dark:text-green-100">
+                  <h5 className="mb-3 capitalize flex items-center text-green-900 dark:text-green-100 font-semibold tracking-tight text-lg">
                     <Building className="w-4 h-4 mr-2" />
                     External Wall Section
                   </h5>
@@ -895,7 +893,7 @@ const DoorsWindowsEditor = ({
                       </p>
                     )}
                   </div>
-                </Card>
+                </div>
               );
             })}
           {wallSections.filter((section) => section.type === "external")
@@ -913,11 +911,10 @@ const DoorsWindowsEditor = ({
             .map((section, sectionIdx) => {
               const actualIdx = wallSections.indexOf(section);
               return (
-                <Card
+                <div
                   key={`internal-${actualIdx}`}
-                  className={`p-4 rounded-3xl border`}
                 >
-                  <h5 className=" mb-3 capitalize flex items-center text-primary dark:text-primary">
+                  <h5 className="mb-3 capitalize flex items-center text-primary dark:text-primary font-semibold tracking-tight text-lg">
                     <Building className="w-4 h-4 mr-2" />
                     Internal Wall Section
                   </h5>
@@ -1015,7 +1012,7 @@ const DoorsWindowsEditor = ({
                       </p>
                     )}
                   </div>
-                </Card>
+                </div>
               );
             })}
           {wallSections.filter((section) => section.type === "internal")
@@ -2394,7 +2391,7 @@ const EditableDoorWindow = ({
   ]);
 
   return (
-    <div className="p-3 border rounded-3xl bg-white dark:bg-slate-800/50 space-y-3">
+    <div className="space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <Select
           value={item.sizeType}
@@ -2545,9 +2542,7 @@ const EditableDoorWindow = ({
         <div className="space-y-3 pt-2 border-t">
           <Accordion type="single" collapsible className="space-y-2">
             <AccordionItem
-              value="frame-spec"
-              className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-            >
+              value="frame-spec">
               <AccordionTrigger className="px-3 py-2 text-sm">
                 Frame Specification
               </AccordionTrigger>
@@ -2641,9 +2636,7 @@ const EditableDoorWindow = ({
           <Accordion type="single" collapsible className="space-y-2">
             {doorItem.type !== "Steel" && doorItem.type !== "Aluminium" && (
               <AccordionItem
-                value="architrave"
-                className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-              >
+                value="architrave">
                 <AccordionTrigger className="px-3 py-2 text-sm ">
                   Architrave
                 </AccordionTrigger>
@@ -2822,9 +2815,7 @@ const EditableDoorWindow = ({
 
             {doorItem.type !== "Steel" && doorItem.type !== "Aluminium" && (
               <AccordionItem
-                value="quarter-round"
-                className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-              >
+                value="quarter-round">
                 <AccordionTrigger className="px-3 py-2 text-sm ">
                   Quarter Round
                 </AccordionTrigger>
@@ -3005,9 +2996,7 @@ const EditableDoorWindow = ({
 
             {doorItem.type !== "Steel" && doorItem.type !== "Aluminium" && (
               <AccordionItem
-                value="ironmongery"
-                className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-              >
+                value="ironmongery">
                 <AccordionTrigger className="px-3 py-2 text-sm ">
                   Ironmongery
                 </AccordionTrigger>
@@ -3973,9 +3962,7 @@ const EditableDoorWindow = ({
 
             {doorItem.type !== "Steel" && doorItem.type !== "Aluminium" && (
               <AccordionItem
-                value="transom"
-                className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-              >
+                value="transom">
                 <AccordionTrigger className="px-3 py-2 text-sm ">
                   Transom/Fanlight
                 </AccordionTrigger>
@@ -4184,9 +4171,7 @@ const EditableDoorWindow = ({
         <div className="space-y-3 pt-2 border-t">
           <Accordion type="single" collapsible className="space-y-2">
             <AccordionItem
-              value="glass-spec"
-              className="border rounded-2xl bg-slate-50/60 dark:bg-slate-900/40"
-            >
+              value="glass-spec">
               <AccordionTrigger className="px-3 py-2 text-sm ">
                 Glass Specification
               </AccordionTrigger>

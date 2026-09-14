@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -12,9 +12,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useAuth } from "@/contexts/AuthContext";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   LayoutDashboard,
   Building2,
@@ -22,7 +19,8 @@ import {
   Settings,
   Calculator as CalculatorIcon,
   LogOut,
-  LogIn,
+  User,
+  HelpCircle,
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -42,44 +40,65 @@ const AppSidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toggleSidebar } = useSidebar();
-  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
-
   const currentRoute = location.pathname;
   const isActive = (path: string) => currentRoute === path;
-
-  const navItems = [
-    { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    ...(user
-      ? [
-          { path: "/quotes/new", label: "New Quote", icon: Building2 },
-          { path: "/quotes/all", label: "All Quotes", icon: Eye },
-          { path: "/variables", label: "Settings", icon: Settings },
-        ]
-      : []),
-  ];
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
   const handleSignOut = async () => {
     setShowSignOutConfirm(false);
     await signOut();
     toast({ title: "Signed out successfully" });
+    navigate("/");
   };
 
+  const navItems = [
+    { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/quotes/new", label: "New Quote", icon: Building2 },
+    { path: "/quotes/all", label: "All Quotes", icon: Eye },
+    { path: "/variables", label: "Settings", icon: Settings },
+  ];
+
+  const countryFlags: Record<string, string> = {
+    Kenya: "🇰🇪",
+    "United States": "🇺🇸",
+    "United Kingdom": "🇬🇧",
+    Canada: "🇨🇦",
+    Australia: "🇦🇺",
+    Germany: "🇩🇪",
+    France: "🇫🇷",
+    India: "🇮🇳",
+    Nigeria: "🇳🇬",
+    "South Africa": "🇿🇦",
+  };
+  const countryFlag = profile?.country
+    ? countryFlags[profile.country] || ""
+    : "";
+
   return (
-    <Sidebar collapsible="icon" variant="sidebar" className="bg-gray-50 dark:bg-[#0f141b] [&_[data-sidebar=sidebar]]:bg-transparent border-0"
+    <Sidebar collapsible="icon" variant="sidebar" className="border-0"
         style={{
-          "--sidebar-foreground": "white",
-          "--sidebar-accent": "rgba(255,255,255,0.15)",
-          "--sidebar-accent-foreground": "white",
+          "--sidebar-background": "217 46% 20%",
+          "--sidebar-foreground": "0 0% 98%",
+          "--sidebar-accent": "217 46% 25%",
+          "--sidebar-accent-foreground": "0 0% 98%",
           "--sidebar-border": "transparent",
+          "--sidebar-ring": "rgba(255,255,255,0.2)",
         } as React.CSSProperties}>
         <SidebarHeader className="p-4 pb-2 pt-8">
-        <Link to="/dashboard" className="flex items-center gap-2.5 group">
-          <img src="/logo.png" alt="JTech" className="h-10 w-auto" />
-            <span className="cpanel-logo text-[28px] group-data-[collapsible=icon]:hidden">
-              <span className="text-gray-900">jTech</span>
-            </span>
-        </Link>
-      </SidebarHeader>
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              {countryFlag && <span className="text-lg">{countryFlag}</span>}
+              {(profile?.company || profile?.name) && (
+                <span className="truncate text-base font-bold text-white">
+                  {profile?.company || profile?.name}
+                </span>
+              )}
+            </div>
+            {profile?.location && (
+              <span className="text-xs text-white/60">{profile.location}</span>
+            )}
+          </div>
+        </SidebarHeader>
 
       <SidebarContent className="pt-8">
         <SidebarGroup>
@@ -91,12 +110,14 @@ const AppSidebar = () => {
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
                       asChild
+                      size="lg"
                       isActive={isActive(item.path)}
                       tooltip={item.label}
+                      className="rounded-none"
                     >
-                      <Link to={item.path} onClick={() => {}}>
-                        <Icon />
-                        <span>{item.label}</span>
+                      <Link to={item.path} className="text-base font-medium text-white rounded-none">
+                        <Icon className="h-5 w-5 text-white" />
+                        <span className="text-base font-semibold text-white">{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -104,11 +125,13 @@ const AppSidebar = () => {
               })}
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  size="lg"
                   tooltip="Quick Calculator"
                   onClick={() => navigate("/calculator")}
+                  className="rounded-none"
                 >
-                  <CalculatorIcon />
-                  <span>Calculator</span>
+                  <CalculatorIcon className="h-5 w-5 text-white" />
+                  <span className="text-base font-semibold text-white">Calculator</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -120,77 +143,59 @@ const AppSidebar = () => {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton
-                  tooltip="Toggle theme"
-                  onClick={() => {}}
-                  className="group-data-[collapsible=icon]:!px-0"
+                  size="lg"
+                  tooltip="Profile"
+                  onClick={() => navigate("/profile")}
+                  className="rounded-none"
                 >
-                  <ThemeToggle />
-                  <span className="group-data-[collapsible=icon]:hidden text-white/80">Theme</span>
+                  <User className="h-5 w-5 text-white" />
+                  <span className="text-base font-semibold text-white">Profile</span>
                 </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  size="lg"
+                  tooltip="User Guide"
+                  onClick={() => navigate("/guide")}
+                  className="rounded-none"
+                >
+                  <HelpCircle className="h-5 w-5 text-white" />
+                  <span className="text-base font-semibold text-white">User Guide</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <AlertDialog open={showSignOutConfirm} onOpenChange={setShowSignOutConfirm}>
+                  <AlertDialogTrigger asChild>
+                    <SidebarMenuButton
+                      size="lg"
+                      tooltip="Sign Out"
+                      className="w-full text-red-300 hover:text-red-200 rounded-none"
+                    >
+                      <LogOut className="h-5 w-5 text-white" />
+                      <span className="text-base font-semibold text-white">Sign Out</span>
+                    </SidebarMenuButton>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="rounded-2xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Confirm Sign Out</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to sign out as{" "}
+                        <span className="font-medium">{profile?.name || user?.email || "User"}</span>?
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleSignOut} className="bg-red-600 hover:bg-red-700">
+                        Sign Out
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-
-      <SidebarFooter className="p-3">
-        {user ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="group-data-[collapsible=icon]:!p-2">
-                <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarFallback className="rounded-lg text-xs font-medium">
-                    {(profile?.name || user.email || "U")?.[0]?.toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-medium text-white">{profile?.name || "User"}</span>
-                  <span className="truncate text-xs text-white/60">{user.email}</span>
-                </div>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <AlertDialog open={showSignOutConfirm} onOpenChange={setShowSignOutConfirm}>
-                <AlertDialogTrigger asChild>
-                  <SidebarMenuButton
-                    size="sm"
-                    className="w-full text-red-300 hover:text-red-200 group-data-[collapsible=icon]:!justify-center"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span className="group-data-[collapsible=icon]:hidden">Sign out</span>
-                  </SidebarMenuButton>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="rounded-2xl">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Confirm Sign Out</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Are you sure you want to sign out as <span className="font-medium">{profile?.name || user.email}</span>?
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSignOut} className="bg-red-600 hover:bg-red-700">
-                      Sign Out
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={() => navigate("/dashboard")}
-                className="w-full text-[#b7ff4a] hover:text-[#c4ff67] group-data-[collapsible=icon]:!justify-center"
-              >
-                <LogIn className="h-4 w-4" />
-                <span className="group-data-[collapsible=icon]:hidden">Sign In</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        )}
-      </SidebarFooter>
 
     </Sidebar>
   );

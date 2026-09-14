@@ -2,7 +2,6 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,7 +53,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-lg  mb-4 flex items-center gap-2 text-foreground">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white mb-4 flex items-center gap-2">
           <Wrench className="w-5 h-5" />
           Select Required Equipment
         </h3>
@@ -67,7 +66,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
               const selectedEquipment = getEquipmentItem(equipmentItem.id);
 
               return (
-                <Card key={equipmentItem.id} className="p-6">
+                <div key={equipmentItem.id}>
                   <div className="items-center justify-between">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="flex items-center space-x-2">
@@ -225,7 +224,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
                       )}
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
 
@@ -237,10 +236,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
               const selectedEquipment = getEquipmentItem(customEq.id);
 
               return (
-                <Card
-                  key={customEq.id}
-                  className="p-6 border-l-4 border-l-blue-500"
-                >
+                <div key={customEq.id}>
                   <div className="items-center justify-between">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="flex items-center space-x-2">
@@ -401,7 +397,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
                       )}
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
 
@@ -422,10 +418,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
                 (eq.rate_per_unit || 0) *
                 (eq.equipment_quantity || 1);
               return (
-                <Card
-                  key={eq.equipment_type_id}
-                  className="p-4 border border-border bg-card"
-                >
+                <div key={eq.equipment_type_id}>
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="grid grid-cols-1 sm:grid-cols-2 items-center justify-center sm:space-x-2">
@@ -577,12 +570,12 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
                       </p>
                     </div>
                   </div>
-                </Card>
+                </div>
               );
             })}
 
           {/* Add Custom Equipment Button */}
-          <Card className="p-4 border border-border bg-card flex flex-col items-center justify-center">
+          <div className="flex flex-col items-center justify-center">
             <Button
               onClick={() => {
                 const customId = uuidv4();
@@ -609,7 +602,7 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
             >
               + Add Custom Equipment
             </Button>
-          </Card>
+          </div>
         </div>
       </div>
     </motion.div>

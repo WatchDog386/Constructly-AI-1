@@ -13,8 +13,10 @@ import { supabase } from "@/integrations/supabase/client";
 interface Profile {
   id: string;
   name: string;
+  username?: string | null;
   email: string;
-  company?: string;
+  company?: string | null;
+  country?: string | null;
   phone?: string;
   location?: string;
   total_projects: number;
@@ -27,6 +29,13 @@ interface Profile {
   avatar_url?: string;
 }
 
+interface SignUpDetails {
+  name?: string;
+  username?: string;
+  company?: string;
+  country?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
@@ -34,7 +43,7 @@ interface AuthContextType {
   authReady: boolean;
   refreshProfile: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string, name?: string) => Promise<{ error: any; session?: any }>;
+  signUp: (email: string, password: string, details?: string | SignUpDetails) => Promise<{ error: any; session?: any }>;
   signInWithGoogle: () => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -67,7 +76,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error("[Auth] Profile fetch error:", error);
         setProfile(null);
       } else if (data) {
-        setProfile(data);
+        // One-time repair for legacy accounts where register stored
+        // "name | company | country" in the single name column.
+        if (
+          typeof data.name === "string" &&
+          data.name.includes("|") &&
+          !data.username &&
+          !data.country
+        ) {
+          const parts = data.name.split("|").map((p) => p.trim());
+          const repaired = {
+            name: parts[0] || data.name,
+            company: data.company || parts[1] || null,
+            country: parts[2] || null,
+          };
+          supabase
+            .from("profiles")
+            .update(repaired)
+            .eq("id", userId)
+            .then(({ error: repairError }) => {
+              if (repairError) {
+                console.warn("[Auth] Legacy profile repair failed:", repairError);
+                setProfile(data);
+              } else {
+                setProfile({ ...data, ...repaired });
+              }
+            });
+        } else {
+          setProfile(data);
+        }
       } else {
         const { data: userData } = await supabase.auth.getUser();
         const email = userData?.user?.email || "";
@@ -185,14 +222,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error };
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, name?: string) => {
+  const signUp = useCallback(async (email: string, password: string, details?: string | SignUpDetails) => {
     console.log(`[Auth] signUp: ${email}`);
+    const fields: SignUpDetails =
+      typeof details === "string" ? { name: details } : details || {};
+    const displayName = fields.name || email.split("@")[0];
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name: name || email.split("@")[0] } },
+      options: {
+        data: {
+          name: displayName,
+          username: fields.username || "",
+          company: fields.company || "",
+          country: fields.country || "",
+        },
+      },
     });
     if (error) throw error;
+    if (data?.user && (fields.username || fields.company || fields.country)) {
+      // Store each field in its own column (columns added by migration).
+      // Best-effort only: RLS may block this before email confirmation,
+      // in which case the trigger/default insert still creates the profile.
+      try {
+        await supabase
+          .from("profiles")
+          .upsert(
+            {
+              id: data.user.id,
+              email,
+              name: displayName,
+              username: fields.username || null,
+              company: fields.company || null,
+              country: fields.country || null,
+            },
+            { onConflict: "id" },
+          );
+      } catch (e) {
+        console.warn("[Auth] Profile fields upsert skipped:", e);
+      }
+    }
     if (data?.session) {
       setUser(data.session.user);
       fetchProfile(data.session.user.id).catch((e) =>

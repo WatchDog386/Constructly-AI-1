@@ -16,7 +16,7 @@ const Hero = ({ scrollTo }: any) => {
     <section className="antialiased w-full relative font-display bg-white dark:bg-white overflow-hidden">
       <div className="absolute inset-y-0 left-0 w-1/2 z-0" style={{ background: "linear-gradient(to right, rgba(240,81,78,0.12), rgba(28,47,74,0.08), transparent)", filter: "blur(40px)" }} />
       <GlobalStyles />
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-24 pb-24 sm:pt-28 sm:pb-28">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-32 pb-32 sm:pt-40 sm:pb-40 min-h-[90vh] flex items-center">
         <div className="flex flex-col md:flex-row items-center gap-10">
 
           <div className="w-full md:w-1/2 flex flex-col items-center md:items-start text-center md:text-left pt-0 lg:pt-8 relative z-20">
@@ -93,7 +93,7 @@ const Hero = ({ scrollTo }: any) => {
             >
               <button
                 onClick={() => navigate('/auth?mode=signup')}
-                className="group relative px-6 sm:px-8 md:px-5 lg:px-8 py-3 sm:py-3 md:py-2.5 lg:py-3 bg-[#f0514e] text-white text-sm sm:text-base md:text-sm lg:text-base font-bold rounded-xl overflow-hidden transition-all duration-300 hover:brightness-110 active:scale-[0.98] w-full sm:w-auto z-10"
+                className="group relative px-6 sm:px-8 md:px-5 lg:px-8 py-3 sm:py-3 md:py-2.5 lg:py-3 bg-[#f0514e] text-white text-sm sm:text-base md:text-sm lg:text-base font-bold rounded-full overflow-hidden transition-all duration-300 hover:brightness-110 active:scale-[0.98] w-full sm:w-auto z-10"
               >
                 <div className="flex items-center justify-center gap-2">
                   <span>Get Started</span>
@@ -102,7 +102,7 @@ const Hero = ({ scrollTo }: any) => {
             </motion.div>
           </div>
 
-          <div className="hidden md:flex w-full md:w-1/2 relative h-[380px] sm:h-[480px] lg:h-[520px] items-center justify-center -mr-10">
+          <div className="hidden md:flex w-full md:w-1/2 relative h-[460px] sm:h-[560px] lg:h-[620px] items-center justify-center -mr-10">
             <div className="relative w-full h-full z-10 flex items-center justify-center">
               <img src="/hero2.png" alt="Hero" className="max-w-full max-h-full w-auto h-auto object-contain" />
             </div>

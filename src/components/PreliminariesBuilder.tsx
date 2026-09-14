@@ -2,7 +2,6 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -307,8 +306,8 @@ const PreliminariesBuilder = ({
       )}
 
       {sections.map((section, sectionIndex) => (
-        <Card key={sectionIndex} className="">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <div key={sectionIndex}>
+          <div className="flex flex-row items-center justify-between gap-2">
             <Input
               value={section.title}
               onChange={(e) => updateSectionTitle(sectionIndex, e.target.value)}
@@ -322,8 +321,8 @@ const PreliminariesBuilder = ({
             >
               <Trash2 className="w-4 h-4" />
             </Button>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <div className="mt-4">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -447,23 +446,24 @@ const PreliminariesBuilder = ({
                 <Type className="w-4 h-4 mr-2" /> Add Header/Note
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ))}
 
       {sections.length > 0 && sections.some((s) => s.items.length > 0) && (
-        <Card className="bg-primary/10 border-primary dark:border-primary/20">
-          <CardHeader>
-            <CardTitle className="text-primary dark:text-primary">
-              Grand Total
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary dark:text-primary">
+        <div>
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+            Grand Total
+          </h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+            Total preliminaries amount
+          </p>
+          <div>
+            <div className="text-2xl font-bold">
               KSh {calculateGrandTotal().toLocaleString()}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
     </div>
   );

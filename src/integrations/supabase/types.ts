@@ -224,6 +224,7 @@ export type Database = {
           avatar_url: string | null
           company: string | null
           completed_projects: number
+          country: string | null
           created_at: string
           email: string
           id: string
@@ -235,11 +236,13 @@ export type Database = {
           total_projects: number
           total_revenue: number
           updated_at: string
+          username: string | null
         }
         Insert: {
           avatar_url?: string | null
           company?: string | null
           completed_projects?: number
+          country?: string | null
           created_at?: string
           email: string
           id: string
@@ -251,11 +254,13 @@ export type Database = {
           total_projects?: number
           total_revenue?: number
           updated_at?: string
+          username?: string | null
         }
         Update: {
           avatar_url?: string | null
           company?: string | null
           completed_projects?: number
+          country?: string | null
           created_at?: string
           email?: string
           id?: string
@@ -267,6 +272,7 @@ export type Database = {
           total_projects?: number
           total_revenue?: number
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }

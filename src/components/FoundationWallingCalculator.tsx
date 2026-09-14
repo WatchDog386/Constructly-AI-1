@@ -7,13 +7,6 @@ import {
   FoundationWallingRow,
   calculateReturnFillQuantities,
 } from "@/hooks/useFoundationWallingCalculator";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Trash2, Plus } from "lucide-react";
 import { motion } from "framer-motion";
+import { getMaterialSubtypePrice } from "@/utils/materialSubtypes";
 
 // ----------------------------------------------------------------------
 // Constants & helper functions
@@ -94,10 +88,9 @@ export default function FoundationWallingCalculator({
       m.name?.toLowerCase().includes("block") ||
       m.name?.toLowerCase().includes("brick"),
   );
-  const standardNaturalBlockType = blockMaterial?.type?.find((t: any) =>
+  const blockPricePerFoot = getMaterialSubtypePrice(blockMaterial, (t: any) =>
     t.name?.toLowerCase().includes("standard natural block"),
   );
-  const blockPricePerFoot = standardNaturalBlockType?.price_kes || 0;
 
   const totals = getTotalQuantities(blockPricePerFoot);
 
@@ -293,8 +286,8 @@ export default function FoundationWallingCalculator({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-2xl text-foreground">Foundation Wall Calculator</h3>
-        <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Foundation Wall Calculator</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
           Configure external and internal foundation walls with different block
           thicknesses
         </p>
@@ -317,19 +310,16 @@ export default function FoundationWallingCalculator({
                     blockPricePerFoot,
                   );
                   return (
-                    <Card
-                      key={wall.id}
-                      className="border-primary/20 dark:border-primary/30"
-                    >
-                      <CardHeader className="pb-3">
+                    <div key={wall.id}>
+                      <div>
                         <div className="flex items-center justify-between">
                           <div>
-                            <CardTitle className="text-base">
+                            <h4 className="text-base font-semibold tracking-tight text-gray-900 dark:text-white">
                               {wallType === "external"
                                 ? "External"
                                 : "Internal"}{" "}
                               Wall {index + 1}
-                            </CardTitle>
+                            </h4>
                             <Badge variant="outline" className="mt-1">
                               {calculations.volume?.toFixed(2) || 0} m³
                             </Badge>
@@ -343,9 +333,9 @@ export default function FoundationWallingCalculator({
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
-                      </CardHeader>
+                      </div>
 
-                      <CardContent className="space-y-4">
+                      <div className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
                             <Label htmlFor={`${wall.id}-length`}>
@@ -625,8 +615,8 @@ export default function FoundationWallingCalculator({
                             </div>
                           )}
                         </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </div>
                   );
                 })}
             </div>
@@ -644,11 +634,12 @@ export default function FoundationWallingCalculator({
       </Tabs>
 
       {/* Total Summary */}
-      <Card className="bg-gradient-to-r from-primary to-indigo-50 dark:from-primary/20 dark:to-indigo-900/20 border-primary/20 dark:border-primary/30">
-        <CardHeader>
-          <CardTitle>Total Foundation Walling</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Foundation Walling</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Summary of foundation walling quantities and costs
+        </p>
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-300">
@@ -711,7 +702,7 @@ export default function FoundationWallingCalculator({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-primary/20 dark:border-primary/30">
+          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
             <div>
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 External Walls
@@ -764,27 +755,27 @@ export default function FoundationWallingCalculator({
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 mt-3">
-                <div className="bg-primary/10 dark:bg-primary/30 p-3 rounded border border-primary/20">
-                  <p className="text-xs text-primary dark:text-white">
+                <div>
+                  <p className="text-xs">
                     External Wall Return Fill
                   </p>
-                  <p className="text-lg font-bold text-primary dark:text-white">
+                  <p className="text-lg font-bold">
                     {returnFillCalculations.externalVolume.toFixed(2)} m³
                   </p>
                 </div>
-                <div className="bg-indigo-50 dark:bg-indigo-900/20 p-3 rounded border border-indigo-200 dark:border-indigo-700">
-                  <p className="text-xs text-indigo-900 dark:text-indigo-100">
+                <div>
+                  <p className="text-xs">
                     Internal Wall Return Fill
                   </p>
-                  <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
+                  <p className="text-lg font-bold">
                     {returnFillCalculations.internalVolume.toFixed(2)} m³
                   </p>
                 </div>
               </div>
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </motion.div>
   );
 }

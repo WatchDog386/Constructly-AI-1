@@ -3,13 +3,6 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -345,52 +338,52 @@ export default function PlumbingCalculator({
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <Zap className="h-4 w-4" />
               Total Pipe Length
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {formatLength(totals.totalPipeLength)}
             </div>
             <p className="text-xs text-muted-foreground">
               {totals.totalFixtures} fixtures
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <Gauge className="h-4 w-4" />
               Material Cost
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {formatCurrency(totals.totalMaterialCost)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(totals.totalCost)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Lumpsum Option for All Plumbing */}
-      <Card className="border-l-4 border-l-yellow-500">
-        <CardHeader>
+      <div>
+        
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Checkbox
@@ -415,9 +408,9 @@ export default function PlumbingCalculator({
               </Label>
             </div>
           </div>
-        </CardHeader>
+        
         {usePlumbingLumpsum && (
-          <CardContent>
+          <div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="plumbing-lumpsum-amount">
@@ -444,21 +437,21 @@ export default function PlumbingCalculator({
                 />
               </div>
             </div>
-          </CardContent>
+          </div>
         )}
-      </Card>
+      </div>
 
       {/* Only show systems if not in lumpsum mode */}
       {!usePlumbingLumpsum && (
         <>
-          <Card>
-            <CardHeader>
+          <div>
+            
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                  <CardTitle>Plumbing Systems Calculation</CardTitle>
-                  <CardDescription>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Plumbing Systems Calculation</h3>
+                  <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                     Professional quantity surveying for plumbing installations
-                  </CardDescription>
+                  </p>
                 </div>
 
                 <div className="flex-cols space-y-2 sm:space-y-0 sm:flex items-center gap-2">
@@ -492,9 +485,9 @@ export default function PlumbingCalculator({
                   </Button>
                 </div>
               </div>
-            </CardHeader>
+            
 
-            <CardContent>
+            <div>
               <div className="flex flex-col sm:flex-row gap-4 mb-6">
                 <div className="flex-1">
                   <Label htmlFor="search" className="sr-only">
@@ -540,13 +533,13 @@ export default function PlumbingCalculator({
 
               {/* Edit Form */}
               {editingId && editForm && (
-                <Card className="mb-6 border-l-4 border-l-blue-500">
-                  <CardHeader>
-                    <CardTitle className="text-lg">
+                <div>
+                  
+                    <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                       Edit Plumbing System
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
+                    </h3>
+                  
+                  <div className="space-y-6">
                     {/* Basic Information */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
@@ -823,8 +816,8 @@ export default function PlumbingCalculator({
                       </Button>
                       <Button onClick={handleSaveEdit}>Save Changes</Button>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
 
               {/* Calculations Table */}
@@ -954,8 +947,8 @@ export default function PlumbingCalculator({
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </>
       )}
     </div>

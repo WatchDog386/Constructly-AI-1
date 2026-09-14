@@ -3,13 +3,6 @@
 
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -624,14 +617,14 @@ export default function FlooringCalculator({
   return (
     <div className="space-y-6">
       {/* Screeding Base */}
-      <Card>
-        <CardHeader className="bg-primary/10 dark:bg-primary/20">
-          <CardTitle>Screeding Base</CardTitle>
-          <CardDescription>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Screeding Base</h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Set base layer thickness for tiled floors
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6">
+          </p>
+        
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="screed-area">Screeding Area (m²)</Label>
@@ -700,19 +693,19 @@ export default function FlooringCalculator({
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Floor Finishes */}
-      <Card>
-        <CardHeader>
+      <div>
+        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
-              <CardTitle>Floor Finishes</CardTitle>
-              <CardDescription>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Floor Finishes</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Ceramic Tiles, Granite, Hardwood, Niro finish, PVC vinyl, Epoxy,
                 Terrazzo, SPC
-              </CardDescription>
+              </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2 items-center">
               {!readonly && (
@@ -727,8 +720,8 @@ export default function FlooringCalculator({
               </Button>
             </div>
           </div>
-        </CardHeader>
-        <CardContent>
+        
+        <div>
           <div className="flex flex-col sm:flex-row gap-4 mb-6">
             <div className="flex-1">
               <Label htmlFor="search" className="sr-only">
@@ -749,11 +742,11 @@ export default function FlooringCalculator({
 
           {/* Edit Form */}
           {editingId && editForm && (
-            <Card className="mb-6 border-l-4 border-l-blue-500">
-              <CardHeader>
-                <CardTitle className="text-lg">Edit Flooring Item</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+            <div>
+              
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Flooring Item</h3>
+              
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <Label htmlFor="edit-material">Material</Label>
@@ -884,8 +877,8 @@ export default function FlooringCalculator({
                   </Button>
                   <Button onClick={handleSaveEdit}>Save Changes</Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Table */}
@@ -1061,20 +1054,20 @@ export default function FlooringCalculator({
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Skirting Calculation */}
-      <Card>
-        <CardHeader className="bg-orange-50 dark:bg-orange-950/20">
-          <CardTitle>Skirting Calculation</CardTitle>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Calculation</h3>
           {skirtingConfig && !skirtingConfig.enabled && (
             <Badge className="bg-amber-600 mt-2">
               ⚠ Skirting Disabled (Niro floors do not require skirting)
             </Badge>
           )}
-        </CardHeader>
-        <CardContent className="pt-6">
+        
+        <div>
           {skirtingConfig?.enabled === false ? (
             <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 rounded p-4">
               <p className="text-amber-900 dark:text-amber-100 text-sm">
@@ -1128,16 +1121,16 @@ export default function FlooringCalculator({
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Skirting Material */}
       {flooringFinishes.length > 0 &&
         isSkirtingRequired(firstFloorMaterial) && (
-          <Card>
-            <CardHeader className="bg-slate-50 dark:bg-slate-900/30">
-              <CardTitle>Skirting Material</CardTitle>
-              <CardDescription>
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Material</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 {(() => {
                   const type = getSkirtingTypeForFloor(firstFloorMaterial);
                   const desc: Record<string, string> = {
@@ -1152,9 +1145,9 @@ export default function FlooringCalculator({
                     "Configure skirting type, dimensions, and pricing"
                   );
                 })()}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-6">
+              </p>
+            
+            <div>
               <div className="mb-6 p-4 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300">
                 <div className="flex items-center gap-4">
                   <Label className="text-sm">Material Source:</Label>
@@ -1412,21 +1405,21 @@ export default function FlooringCalculator({
                   </>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
       {/* Skirting Accessories */}
       {flooringFinishes.length > 0 &&
         isSkirtingRequired(firstFloorMaterial) && (
-          <Card>
-            <CardHeader className="bg-slate-50 dark:bg-slate-900/30">
-              <CardTitle>Skirting Accessories</CardTitle>
-              <CardDescription>
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Accessories</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Corner strips and edge trims for finished floors
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-6">
+              </p>
+            
+            <div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="corner-strips">
@@ -1568,42 +1561,42 @@ export default function FlooringCalculator({
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Area</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {totals.totalArea.toFixed(2)} m²
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Material Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </div>
+        </div>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Material Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {formatCurrency(totals.totalMaterialCostWithWastage)}
             </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+          </div>
+        </div>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(totals.totalCostWithWastage)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

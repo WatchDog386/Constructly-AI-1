@@ -2,13 +2,6 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -327,15 +320,41 @@ export default function QSSettings({
           </Button>
         </div>
       </div>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          Project Configuration
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Select the house type - required before continuing to the next step
+        </p>
+        <div className="max-w-xs">
+          <Label htmlFor="house-type">House Type *</Label>
+          <Select
+            value={quoteData.house_type || ""}
+            onValueChange={(value) =>
+              setQuoteData((prev) => ({ ...prev, house_type: value }))
+            }
+          >
+            <SelectTrigger id="house-type">
+              <SelectValue placeholder="Select house type" />
+            </SelectTrigger>
+            <SelectContent>
+              {houseTypes.map((h) => (
+                <SelectItem key={h.value} value={h.value}>
+                  {h.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
       <div className="grid grid-cols-1">
-        <Card className="md:mr-2 mr-0 shadow-none border-0 bg-transparent">
-          <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <DollarSign className="w-5 h-5" />
-              Financial Settings
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <div>
+          <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+            <DollarSign className="w-5 h-5" />
+            Financial Settings
+          </h3>
+          <div className="mt-4 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               {renderInput("labour", "Labor")}
               {renderInput("overhead", "Overhead")}
@@ -344,19 +363,17 @@ export default function QSSettings({
               {renderInput("unknowns_contingency", "Unknown Unknowns Reserve")}
               {renderInput("permit_cost", "Permit Cost")}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Water Settings */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Water Settings</CardTitle>
-          <CardDescription>
-            Configure water calculations and ratios
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Water Settings</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure water calculations and ratios
+        </p>
+        <div>
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
               <Checkbox
@@ -502,18 +519,16 @@ export default function QSSettings({
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Wastage Settings */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Wastage Allowances</CardTitle>
-          <CardDescription>
-            Configure wastage percentages for different material categories
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Wastage Allowances</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure wastage percentages for different material categories
+        </p>
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Label htmlFor="wastage-concrete">Wastage Concrete (%)</Label>
@@ -702,18 +717,16 @@ export default function QSSettings({
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Professional QS Elements */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Professional QS Elements</CardTitle>
-          <CardDescription>
-            Toggle which professional elements to include in calculations
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Professional QS Elements</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Toggle which professional elements to include in calculations
+        </p>
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="flex items-center space-x-2">
               <Checkbox
@@ -762,18 +775,16 @@ export default function QSSettings({
               </Label>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Concrete & Reinforcement Settings */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Concrete & Reinforcement Settings</CardTitle>
-          <CardDescription>
-            Configure concrete mix and reinforcement details
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Concrete & Reinforcement Settings</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure concrete mix and reinforcement details
+        </p>
+        <div>
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -852,18 +863,16 @@ export default function QSSettings({
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Masonry Settings */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Masonry Settings</CardTitle>
-          <CardDescription>
-            Configure mortar ratios and masonry details
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Masonry Settings</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure mortar ratios and masonry details
+        </p>
+        <div>
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -924,18 +933,16 @@ export default function QSSettings({
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Dimensions & Spacing */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Dimensions & Spacing</CardTitle>
-          <CardDescription>
-            Configure structural dimensions and spacing
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Dimensions & Spacing</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure structural dimensions and spacing
+        </p>
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <Label htmlFor="reinforcement-spacing">
@@ -1000,18 +1007,16 @@ export default function QSSettings({
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Rates & Costs */}
-      <Card className="shadow-none border-0 bg-transparent">
-        <CardHeader>
-          <CardTitle>Rates & Costs</CardTitle>
-          <CardDescription>
-            Configure daily rates and removal costs
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Rates & Costs</h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Configure daily rates and removal costs
+        </p>
+        <div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="scaffolding-rate">
@@ -1044,8 +1049,8 @@ export default function QSSettings({
               />
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

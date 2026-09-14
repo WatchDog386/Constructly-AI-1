@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, ChevronDown } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, ChevronDown, ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -24,6 +24,7 @@ const AuthPage = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [country, setCountry] = useState("");
   const [formMessage, setFormMessage] = useState<string | null>(null);
@@ -66,6 +67,16 @@ const AuthPage = () => {
         setIsSubmitting(false);
         return;
       }
+      if (!name.trim()) {
+        setFormError("Your name is required");
+        setIsSubmitting(false);
+        return;
+      }
+      if (!username.trim()) {
+        setFormError("Username is required");
+        setIsSubmitting(false);
+        return;
+      }
       if (!companyName.trim()) {
         setFormError("Company name is required");
         setIsSubmitting(false);
@@ -81,8 +92,12 @@ const AuthPage = () => {
     try {
       let error;
       if (mode === "signup") {
-        const fullName = `${name.trim()} | ${companyName.trim()} | ${country}`;
-        const result = await signUp(email.trim(), password, fullName);
+        const result = await signUp(email.trim(), password, {
+          name: name.trim(),
+          username: username.trim(),
+          company: companyName.trim(),
+          country,
+        });
         error = result.error;
       } else {
         const result = await signIn(email.trim(), password);
@@ -105,12 +120,13 @@ const AuthPage = () => {
     setFormError(null);
     setFormMessage(null);
     setName("");
+    setUsername("");
     setCompanyName("");
     setCountry("");
     setConfirmPassword("");
   };
 
-  const inputStyle = "w-full h-12 rounded-2xl bg-white/40 backdrop-blur-xl border border-white/30 px-4 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#f0514e] focus:ring-2 focus:ring-[#f0514e]/30 focus:bg-white/60 transition-all";
+  const inputStyle = "w-full h-12 rounded-2xl bg-gray-50 border border-gray-200 px-4 text-sm text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#f0514e] focus:ring-2 focus:ring-[#f0514e]/30 focus:bg-white transition-all";
   const labelStyle = "block text-sm font-medium text-gray-700 mb-1.5";
   const fieldWrapperStyle = "space-y-1.5";
 
@@ -131,8 +147,8 @@ const AuthPage = () => {
       {/* Centered Form Card */}
       <div className="relative z-10 min-h-screen flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-2xl">
-          {/* Form Card - Glassmorphism */}
-          <div className="bg-white/20 backdrop-blur-3xl border border-white/30 rounded-[50px] p-8 md:p-10 shadow-2xl shadow-black/5">
+          {/* Form Card - solid white */}
+          <div className="bg-white border border-gray-200 rounded-[24px] p-8 md:p-10 shadow-2xl shadow-black/5">
             {/* Logo at Top Left */}
             <div className="mb-8">
               <Link to="/" className="inline-flex items-center gap-2">
@@ -161,7 +177,7 @@ const AuthPage = () => {
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={googleLoading || isSubmitting}
-                    className="w-full h-12 rounded-full border border-white/40 bg-white/50 backdrop-blur-xl px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-white/70 transition-all flex items-center justify-center gap-3 disabled:opacity-60 shadow-lg shadow-black/5"
+                    className="w-full h-12 rounded-full border border-gray-200 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all flex items-center justify-center gap-3 disabled:opacity-60 shadow-lg shadow-black/5"
                   >
                     {googleLoading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -180,7 +196,7 @@ const AuthPage = () => {
                 {/* Divider */}
                 <div className="relative mb-6">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-white/30" />
+                    <div className="w-full border-t border-gray-200" />
                   </div>
                   <div className="relative flex justify-center text-xs">
                     <span className="px-4 bg-white text-gray-500 font-medium">Or continue with email</span>
@@ -285,6 +301,14 @@ const AuthPage = () => {
                   </Link>
                   .
                 </p>
+
+                {/* Back Button */}
+                <div className="mt-8 text-center">
+                  <Link to="/" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back to Home</span>
+                  </Link>
+                </div>
               </>
             ) : (
               /* ===== SIGN UP FORM ===== */
@@ -301,7 +325,7 @@ const AuthPage = () => {
                     type="button"
                     onClick={handleGoogleSignIn}
                     disabled={googleLoading || isSubmitting}
-                    className="w-full h-12 rounded-full border border-white/40 bg-white/50 backdrop-blur-xl px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-white/70 transition-all flex items-center justify-center gap-3 disabled:opacity-60 shadow-lg shadow-black/5"
+                    className="w-full h-12 rounded-full border border-gray-200 bg-white px-6 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-all flex items-center justify-center gap-3 disabled:opacity-60 shadow-lg shadow-black/5"
                   >
                     {googleLoading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -320,10 +344,10 @@ const AuthPage = () => {
                 {/* Divider */}
                 <div className="relative mb-6">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-white/30" />
+                    <div className="w-full border-t border-gray-200" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="px-4 bg-white/50 backdrop-blur-sm text-gray-500 font-medium">Or continue with email</span>
+                    <span className="px-4 bg-white text-gray-500 font-medium">Or continue with email</span>
                   </div>
                 </div>
 
@@ -367,7 +391,7 @@ const AuthPage = () => {
                     </div>
                   </div>
 
-                  {/* Row 2: Your Name & Email */}
+                  {/* Row 2: Your Name & Username */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Your Name */}
                     <div className={fieldWrapperStyle}>
@@ -384,20 +408,35 @@ const AuthPage = () => {
                       />
                     </div>
 
-                    {/* Email */}
+                    {/* Username */}
                     <div className={fieldWrapperStyle}>
-                      <label htmlFor="email" className={labelStyle}>Email address</label>
+                      <label htmlFor="username" className={labelStyle}>Username</label>
                       <input
-                        id="email"
-                        type="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="you@company.com"
+                        id="username"
+                        type="text"
+                        value={username}
+                        onChange={(event) => setUsername(event.target.value)}
+                        placeholder="johndoe"
                         required
-                        autoComplete="email"
+                        autoComplete="username"
                         className={inputStyle}
                       />
                     </div>
+                  </div>
+
+                  {/* Row 3: Email */}
+                  <div className={fieldWrapperStyle}>
+                    <label htmlFor="email" className={labelStyle}>Email address</label>
+                    <input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@company.com"
+                      required
+                      autoComplete="email"
+                      className={inputStyle}
+                    />
                   </div>
 
                   {/* Row 3: Password & Confirm Password */}
@@ -495,6 +534,14 @@ const AuthPage = () => {
                   </Link>
                   .
                 </p>
+
+                {/* Back Button */}
+                <div className="mt-8 text-center">
+                  <Link to="/" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors">
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back to Home</span>
+                  </Link>
+                </div>
               </>
             )}
           </div>

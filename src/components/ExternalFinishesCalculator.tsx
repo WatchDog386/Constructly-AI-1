@@ -3,13 +3,6 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Table,
   TableBody,
   TableCell,
@@ -507,14 +500,14 @@ export default function ExternalFinishesCalculator({
   return (
     <div className="space-y-6">
       {/* External Finish Type Selection */}
-      <Card>
-        <CardHeader>
-          <CardTitle>External Finish Type</CardTitle>
-          <CardDescription>
+      <div>
+        
+          <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">External Finish Type</h3>
+          <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the primary external finish method for the walls
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
+        
+        <div>
           <RadioGroup
             value={externalFinishType}
             onValueChange={(value) => {
@@ -549,22 +542,22 @@ export default function ExternalFinishesCalculator({
               </span>
             </div>
           </RadioGroup>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Wall Pointing Section - Only in Keying Mode */}
       {externalFinishType === "keying" && (
-        <Card className="border-border">
-          <CardHeader className="border-b border-border bg-muted/30">
-            <CardTitle className="flex items-center gap-2 text-foreground">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <PaintRoller className="h-5 w-5 text-primary" />
               Wall Pointing / Keying
-            </CardTitle>
-            <CardDescription>
+            </h3>
+            <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
               Configure wall pointing requirements for external walls
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
+            </p>
+          
+          <div>
             {wallPointingCalculations ? (
               <>
                 {/* Calculations Table */}
@@ -659,24 +652,24 @@ export default function ExternalFinishesCalculator({
                 </div>
               )
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* External Plaster Section */}
       {externalFinishType === "plaster" && (
-        <Card className="border-border">
-          <CardHeader className="border-b border-border bg-muted/30">
-            <CardTitle className="flex items-center gap-2 text-foreground">
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <PaintRoller className="h-5 w-5 text-primary" />
               External Plaster
-            </CardTitle>
-            <CardDescription>
+            </h3>
+            <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
               Configure plaster thickness and view material requirements for
               external walls
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
+            </p>
+          
+          <div>
             {plasterFinish ? (
               <>
                 {/* Thickness Input */}
@@ -830,17 +823,17 @@ export default function ExternalFinishesCalculator({
                 </div>
               )
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* Controls */}
-      <Card>
-        <CardHeader>
+      <div>
+        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
-              <CardTitle>External Finishes Materials</CardTitle>
-              <CardDescription>Manage external wall finishes.</CardDescription>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">External Finishes Materials</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">Manage external wall finishes.</p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2 items-center">
@@ -858,9 +851,9 @@ export default function ExternalFinishesCalculator({
               )}
             </div>
           </div>
-        </CardHeader>
+        
 
-        <CardContent>
+        <div>
           {externalFinishType === "keying" && (
             <div className="p-4 mb-6 bg-primary/10 dark:bg-primary/30 border border-primary/20 dark:border-primary/30 rounded-lg">
               <p className="text-sm">
@@ -891,11 +884,11 @@ export default function ExternalFinishesCalculator({
 
           {/* Edit Form */}
           {editingId && editForm && (
-            <Card className="mb-6 border-l-4 border-l-blue-500">
-              <CardHeader>
-                <CardTitle className="text-lg">Edit Item</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+            <div>
+              
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
+              
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="edit-material">Material</Label>
@@ -976,8 +969,8 @@ export default function ExternalFinishesCalculator({
                     Save Changes
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* External Finishes Table */}
@@ -1105,8 +1098,8 @@ export default function ExternalFinishesCalculator({
               </p>
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* External Painting Section */}
       {externalFinishType === "plaster" &&
@@ -1114,16 +1107,16 @@ export default function ExternalFinishesCalculator({
         externalFinishes.some(
           (f) => f.material.toLowerCase() === "painting",
         ) && (
-          <Card>
-            <CardHeader className="border-b rounded-t-2xl">
-              <CardTitle className="text-lg flex items-center gap-2">
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 External Painting Specifications
-              </CardTitle>
-              <CardDescription className="text-slate-700 dark:text-slate-300">
+              </h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Multi-layer painting calculations with coverage-aware sizing
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+              </p>
+            
+            <div>
               {paintingList.length > 0 &&
                 paintingList.map((painting) => (
                   <PaintingLayerConfig
@@ -1169,27 +1162,27 @@ export default function ExternalFinishesCalculator({
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Area</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {netExternalWallArea.toFixed(2)} m²
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Items</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
+          
+          <div>
             <div className="text-2xl font-bold">
               {
                 externalFinishes.filter(
@@ -1197,19 +1190,19 @@ export default function ExternalFinishesCalculator({
                 ).length
               }
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div>
+          
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
+          
+          <div>
             <div className="text-2xl font-bold text-green-600">
               {formatCurrency(finishTotals.totalCost)}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

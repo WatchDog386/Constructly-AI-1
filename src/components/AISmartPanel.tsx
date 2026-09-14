@@ -249,7 +249,7 @@ Respond with a short paragraph of actionable advice for this step.`;
                     </p>
                   </div>
                   <p className="text-[10px] text-muted-foreground mt-0.5">
-                    Model: gemini-2.5-flash-pro
+                    Model: gemini-3.6-flash
                   </p>
                 </div>
               </div>

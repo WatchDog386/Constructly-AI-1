@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Menu,
   ChevronRight,
@@ -33,7 +33,7 @@ const NAV_GROUPS = {
 // --- THEME CONSTANTS ---
 // Updated to match the provided image
 const THEME = {
-  BG: "rgba(255, 255, 255, 0.72)", // Glassy version of the hero background
+  BG: "#1C2F4A",  // Dark blue to match footer
   PANEL: "#F8FAFC",  // Soft white mobile menu panel
   GREEN: "#29D65A",  // Bright green CTA
   TEXT: "#FFFFFF",
@@ -47,12 +47,24 @@ interface NavbarProps {
 
 const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navigateToSection = (item: string) => {
+    if (item === "How It Works") {
+      // Scroll to the section when already home, otherwise go home first
+      // and scroll once the home page has rendered.
+      if (location.pathname === "/") {
+        scrollTo("how-it-works");
+      } else {
+        navigate("/");
+        setTimeout(() => scrollTo("how-it-works"), 350);
+      }
+      setMenuOpen(false);
+      return;
+    }
     const routes: { [key: string]: string } = {
       Home: "/",
-      "How It Works": "/#how-it-works",
       FAQ: "/faq",
       Support: "/guide",
     };
@@ -100,7 +112,7 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                   <button
                     key={item}
                     onClick={() => navigateToSection(item)}
-                    className="relative uppercase tracking-wide h-full flex items-center text-[13px] font-bold text-[#0b3e74]/90 hover:text-[#0b3e74] transition-colors group"
+                    className="relative uppercase tracking-wide h-full flex items-center text-[13px] font-bold text-white/90 hover:text-white transition-colors group"
                   >
                     {item}
                   </button>
@@ -114,7 +126,7 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => navigate("/auth?mode=signin")}
-                  className="hidden lg:flex items-center justify-center text-white text-[13px] font-bold px-6 py-3 rounded-xl transition-all"
+                  className="hidden lg:flex items-center justify-center text-white text-[13px] font-bold px-6 py-3 rounded-full transition-all"
                   style={{ backgroundColor: THEME.GREEN }}
                 >
                   GO TO DASHBOARD
@@ -124,7 +136,7 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                 <div className="lg:hidden ml-4">
                   <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                     <SheetTrigger asChild>
-                      <button className="p-2 text-[#0b3e74] hover:bg-gray-100 rounded transition-colors">
+                      <button className="p-2 text-white hover:bg-white/10 rounded transition-colors">
                         <Menu className="h-6 w-6" />
                       </button>
                     </SheetTrigger>
@@ -132,12 +144,12 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                     <SheetContent
                       side="right"
                       className="w-[280px] sm:w-[300px] p-0 font-corporate border-l-0 shadow-2xl z-[1000]"
-                      style={{ backgroundColor: THEME.PANEL }}
+                      style={{ backgroundColor: "#1C2F4A" }}
                     >
                       {/* Mobile Header */}
                       <div className="h-full flex flex-col">
-                        <div className="p-6 sm:p-8 pb-3 sm:pb-4 border-b border-gray-200">
-                          <h2 className="text-[#0b3e74] text-xl sm:text-2xl font-bold tracking-tight">
+                        <div className="p-6 sm:p-8 pb-3 sm:pb-4 border-b border-white/20">
+                          <h2 className="text-white text-xl sm:text-2xl font-bold tracking-tight">
                             Menu
                           </h2>
                           <div className="w-8 sm:w-10 h-1 mt-2 rounded-full" style={{ backgroundColor: THEME.GREEN }}></div>
@@ -148,7 +160,7 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                             <button
                               key={item}
                               onClick={() => navigateToSection(item)}
-                              className="text-left font-bold text-[#0b3e74]/90 uppercase text-[14px] sm:text-[15px] py-4 px-4 hover:bg-gray-100 hover:text-[#0b3e74] rounded-lg transition-all flex justify-between items-center group"
+                              className="text-left font-bold text-white/90 uppercase text-[14px] sm:text-[15px] py-4 px-4 hover:bg-white/10 hover:text-white rounded-lg transition-all flex justify-between items-center group"
                             >
                               {item}
                               <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 opacity-50 group-hover:opacity-100 transition-opacity" />
@@ -157,13 +169,13 @@ const NavbarSection: React.FC<NavbarProps> = ({ scrollTo }) => {
                         </div>
 
                         {/* Mobile Footer Actions */}
-                        <div className="p-4 sm:p-6 pb-8 sm:pb-10 border-t border-gray-200 bg-gray-50">
+                        <div className="p-4 sm:p-6 pb-8 sm:pb-10 border-t border-white/20 bg-white/5">
                           <button
                             onClick={() => {
                               navigate("/auth?mode=signin");
                               setMenuOpen(false);
                             }}
-                            className="flex items-center justify-center gap-2 w-full py-4 rounded-md border-0 text-white text-[13px] font-bold uppercase tracking-widest transition-all shadow-md"
+                            className="flex items-center justify-center gap-2 w-full py-4 rounded-full border-0 text-white text-[13px] font-bold uppercase tracking-widest transition-all shadow-md"
                             style={{ backgroundColor: THEME.GREEN }}
                           >
                             Go to Dashboard

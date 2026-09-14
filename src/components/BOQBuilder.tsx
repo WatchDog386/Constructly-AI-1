@@ -3,7 +3,6 @@
 // BOQ Builder component - Shows existing BOQ or allows generation
 
 import React, { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -247,7 +246,7 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
   if (isGenerating) {
     return (
       <div className="flex flex-col justify-center items-center p-8 space-y-4">
-        <Loader className="w-8 h-8 animate-spin text-primary" />
+        <Loader className="w-8 h-8 animate-spin text-[hsl(217,46%,20%)] dark:text-white" />
         <div className="text-center">
           <div className="">Generating BOQ</div>
         </div>
@@ -267,7 +266,7 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
               : "Create a new BOQ or generate from project data"}
           </div>
           <div className="flex gap-2 justify-center">
-            <Button onClick={addCustomSection}>
+            <Button onClick={addCustomSection} className="bg-[hsl(217,46%,20%)] hover:bg-[hsl(217,46%,25%)] text-white">
               <FolderPlus className="w-4 h-4 mr-2" />
               Create Manually
             </Button>
@@ -285,7 +284,7 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
     <div className="space-y-6">
       <div className="sm:flex flex-1 sm:space-y-0 space-y-1 justify-between items-center">
         <div className="flex space-x-2">
-          <Button className="text-white" onClick={addCustomSection}>
+          <Button className="bg-[hsl(217,46%,20%)] hover:bg-[hsl(217,46%,25%)] text-white" onClick={addCustomSection}>
             <FolderPlus className="w-4 h-4 mr-2" /> Add Section
           </Button>
           <Button
@@ -315,7 +314,7 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
                 : generationMethod === "jtech"
                   ? "bg-green-100 text-green-800"
                   : generationMethod === "local"
-                    ? "bg-primary/10 text-primary"
+                    ? "bg-[hsl(217,46%,20%)]/10 text-[hsl(217,46%,20%)] dark:text-white"
                     : generationMethod === "mock"
                       ? "bg-amber-100 text-amber-800"
                       : "bg-gray-100 text-gray-800"
@@ -331,8 +330,8 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
 
       {/* BOQ Sections Rendering - Using safeSections */}
       {safeSections.map((section, sectionIndex) => (
-        <Card key={sectionIndex}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <div key={sectionIndex}>
+          <div className="flex flex-row items-center justify-between gap-2">
             <Input
               value={section.title}
               onChange={(e) => updateSectionTitle(sectionIndex, e.target.value)}
@@ -346,8 +345,8 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
             >
               <Trash2 className="w-4 h-4" />
             </Button>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <div className="mt-4">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -540,20 +539,23 @@ const BOQBuilder = ({ quoteData, onBOQUpdate }: BOQBuilderProps) => {
                 <Type className="w-4 h-4 mr-2" /> Add Header
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ))}
 
-      <Card className="bg-primary/10 border-primary">
-        <CardHeader>
-          <CardTitle className="text-primary">Grand Total</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-primary">
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          Grand Total
+        </h3>
+        <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+          Total bill of quantities amount
+        </p>
+        <div>
+          <div className="text-2xl font-bold text-[hsl(217,46%,20%)] dark:text-white">
             KSh {calculateGrandTotal().toLocaleString()}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };

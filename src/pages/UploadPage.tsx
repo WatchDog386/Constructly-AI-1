@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   UploadCloud,
   FileText,
+  Check,
   CheckCircle,
   CheckCircle2,
   Trash2,
@@ -55,6 +56,19 @@ const windowGlassTypes = ["Clear", "Tinted", "Frosted"];
 const frameTypes = ["Wood", "Steel", "Aluminum"];
 const standardDoorSizes = ["0.9 × 2.1 m", "1.0 × 2.1 m", "1.2 × 2.4 m"];
 const standardWindowSizes = ["1.2 × 1.2 m", "1.5 × 1.2 m", "2.0 × 1.5 m"];
+
+// Stages shown while the AI analyzes a plan (progress is simulated -
+// the API streams no progress events, so this eases toward 95% and
+// completes when analysis finishes).
+const ANALYSIS_STAGES = [
+  "Uploading files",
+  "Reading plan pages",
+  "Detecting rooms & spaces",
+  "Measuring walls & areas",
+  "Finding doors & windows",
+  "Checking bar schedule",
+  "Finalizing results",
+];
 
 // Helper functions (unchanged)
 const getBlockTypeFromThickness = (thickness?: number): string => {
@@ -137,7 +151,7 @@ function EditableDoorWindow({
   frameTypes,
 }: EditableDoorWindowProps) {
   return (
-    <div className="p-3 border rounded-3xl bg-white dark:bg-slate-800/50 space-y-3">
+    <div className="p-3 border rounded-none bg-white dark:bg-slate-800/50 space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <Select
           value={item.sizeType}
@@ -249,6 +263,8 @@ interface FileUploadZoneProps {
   acceptedFormats: string;
   icon: React.ReactNode;
   onFileSelect: (file: File) => void;
+  onFilesSelect?: (files: File[]) => void;
+  multiple?: boolean;
   dragActive: boolean;
   setDragActive: (active: boolean) => void;
   dropZoneRef: React.RefObject<HTMLDivElement>;
@@ -262,6 +278,8 @@ const FileUploadZone: React.FC<FileUploadZoneProps> = ({
   acceptedFormats,
   icon,
   onFileSelect,
+  onFilesSelect,
+  multiple = false,
   dragActive,
   setDragActive,
   dropZoneRef,
@@ -285,7 +303,11 @@ const FileUploadZone: React.FC<FileUploadZoneProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files?.length) onFileSelect(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files?.length) {
+      const files = Array.from(e.dataTransfer.files);
+      if (multiple && onFilesSelect) onFilesSelect(files);
+      else onFileSelect(files[0]);
+    }
   };
 
   return (
@@ -295,12 +317,22 @@ const FileUploadZone: React.FC<FileUploadZoneProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={`border-2 border-dashed rounded-xl p-12 text-center transition-all bg-gray-50/50 dark:bg-[#0f141b]/50 ${dragActive ? "border-[#D85C2C] bg-[#D85C2C]/5" : "border-gray-200 dark:border-white/10 hover:border-[#D85C2C]/50"} ${className}`}
+      className={`rounded-xl border bg-gray-50/50 dark:bg-[#0f141b]/50 p-6 md:p-8 text-center transition-all shadow-sm ${dragActive ? "border-[#D85C2C] ring-2 ring-[#D85C2C]/25 bg-[#D85C2C]/5 shadow-md" : "border-gray-200 dark:border-white/10 hover:border-[#D85C2C]/60 hover:shadow-md"} ${className}`}
     >
-      <Input
+      <input
         type="file"
         accept={acceptedFormats}
-        onChange={(e) => e.target.files?.[0] && onFileSelect(e.target.files[0])}
+        multiple={multiple}
+        onChange={(e) => {
+          const files = e.target.files ? Array.from(e.target.files) : [];
+          if (!files.length) return;
+          if (multiple && onFilesSelect) onFilesSelect(files);
+          else e.target.files?.[0] && onFileSelect(e.target.files[0]);
+          // Reset so the same file(s) can be picked again. This must stay a
+          // native uncontrolled input: the shared controlled Input restores
+          // its display value and crashes file inputs.
+          e.target.value = "";
+        }}
         className="hidden"
         id={id}
       />
@@ -316,62 +348,9 @@ const FileUploadZone: React.FC<FileUploadZoneProps> = ({
         </p>
         <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D85C2C] text-white text-sm font-medium hover:bg-[#e3733a] transition-colors">
           <UploadCloud className="w-4 h-4" />
-          Select {title} File
+          Select {title} File{multiple ? "s" : ""}
         </span>
       </Label>
-    </div>
-  );
-};
-
-// ========== Progress Steps Component ==========
-const AnalysisProgress = ({ currentStep }: { currentStep: string }) => {
-  const steps = [
-    { label: "Uploading", icon: UploadCloud },
-    { label: "Analyzing", icon: BarChart3 },
-    { label: "Complete", icon: CheckCircle },
-  ];
-  const stepIndex = currentStep === "uploading" ? 0 : currentStep === "analyzing" ? 1 : 2;
-  return (
-    <div className="mb-8 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5">
-      <div className="flex items-center gap-3 mb-4">
-        {steps.map((step, idx) => {
-          const isDone = idx < stepIndex;
-          const isActive = idx === stepIndex;
-          const IconComponent = step.icon;
-          return (
-            <div key={idx} className="flex items-center gap-3 flex-1 last:flex-none">
-              <div className={`flex items-center gap-2 ${idx > 0 ? "" : ""}`}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                  isDone ? "bg-green-500 text-white" :
-                  isActive ? "bg-[#D85C2C] text-white" :
-                  "bg-gray-100 dark:bg-[#1a2028] text-gray-400 dark:text-[#6b7a8a]"
-                }`}>
-                  {isDone ? (
-                    <CheckCircle className="w-4 h-4" />
-                  ) : (
-                    <IconComponent className="w-4 h-4" />
-                  )}
-                </div>
-                <span className={`text-xs font-medium ${
-                  isDone ? "text-green-500" :
-                  isActive ? "text-[#D85C2C]" :
-                  "text-gray-400 dark:text-[#6b7a8a]"
-                }`}>
-                  {step.label}
-                </span>
-              </div>
-              {idx < steps.length - 1 && (
-                <div className={`flex-1 h-px ${idx < stepIndex ? "bg-green-500" : "bg-gray-200 dark:bg-[#2a303a]"}`} />
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-sm text-gray-500 dark:text-[#7f8a97] text-center">
-        {currentStep === "uploading" && "Uploading your construction plan..."}
-        {currentStep === "analyzing" && "Analyzing dimensions and structural details..."}
-        {currentStep === "complete" && "Analysis complete"}
-      </p>
     </div>
   );
 };
@@ -489,7 +468,7 @@ const WallDimensionsEditor = ({
 }) => {
   if (!plan.wallDimensions) return null;
   return (
-    <div className="mb-8 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5">
+    <div className="mb-8">
       <div className="flex items-center gap-2 mb-4">
         <BarChart3 className="w-5 h-5 text-[#D85C2C]" />
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Wall Structure</h3>
@@ -520,7 +499,6 @@ const WallDimensionsEditor = ({
             ].map((item) => (
               <div
                 key={item.field}
-                className="p-4 bg-card rounded-3xl border border-border"
               >
                 <Label className="text-sm text-muted-foreground block mb-2">
                   {item.label}
@@ -559,7 +537,7 @@ const ConfirmationFields = ({
   onUpdate: (updates: any) => void;
 }) => {
   return (
-    <div className="mb-8 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5">
+    <div className="mb-8">
       <div className="flex items-center gap-2 mb-5">
         <CheckCircle className="w-5 h-5 text-[#D85C2C]" />
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Confirm Extracted Project Details</h3>
@@ -694,13 +672,11 @@ const ConfirmationFields = ({
             />
           </div>
         </div>
-        <div className="p-4 bg-muted/30 rounded-lg">
-          <p className="text-sm text-gray-500 dark:text-[#7f8a97]">
-            <span className="font-medium">Note:</span> These values have been
-            extracted from your plan. Please verify and correct them if needed
-            before proceeding.
-          </p>
-        </div>
+        <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
+          <span className="font-medium">Note:</span> These values have been
+          extracted from your plan. Please verify and correct them if needed
+          before proceeding.
+        </p>
       </div>
     </div>
   );
@@ -715,7 +691,7 @@ const DoorWindowSection = ({
 }) => {
   if (!plan.wallSections) return null;
   return (
-    <div className="mb-6 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5">
+    <div className="mb-6">
       <div className="flex items-center gap-2 mb-4">
         <DoorOpen className="w-5 h-5 text-[#D85C2C]" />
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Doors & Windows by Wall Type</h3>
@@ -724,7 +700,6 @@ const DoorWindowSection = ({
         {plan.wallSections.map((section, sectionIdx) => (
           <div
             key={sectionIdx}
-            className="p-4 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1a2028]/50"
           >
             <h5 className="mb-3 capitalize flex items-center text-sm font-medium text-gray-900 dark:text-white">
               <DoorOpen className="w-4 h-4 mr-2 text-[#D85C2C]" />{" "}
@@ -825,7 +800,7 @@ const DoorWindowSection = ({
 const BBSTable = ({ plan }: { plan: ExtractedPlan }) => {
   if (!plan.bar_schedule || plan.bar_schedule.length === 0) return null;
   return (
-    <div className="mb-8 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5">
+    <div className="mb-8">
       <div className="flex items-center gap-2 mb-1">
         <BarChart3 className="w-5 h-5 text-[#D85C2C]" />
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Bar Bending Schedule (BBS)</h3>
@@ -869,16 +844,33 @@ const BBSTable = ({ plan }: { plan: ExtractedPlan }) => {
 
 // ========== Main UploadPlan Component ==========
 const UploadPlan = () => {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [bbsFile, setBbsFile] = useState<File | null>(null);
   const [bbsFileUrl, setBBSFileUrl] = useState<string | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const successShownFor = useRef<string | null>(null);
   const [currentStep, setCurrentStep] = useState<
     "idle" | "uploading" | "analyzing" | "complete" | "error"
   >("idle");
   const [editablePlan, setEditablePlan] = useState<ExtractedPlan | null>(null);
+
+  // Celebrate each fresh extraction once with a quick success tick,
+  // then it fades away to reveal the extracted details below.
+  useEffect(() => {
+    if (currentStep === "complete" && editablePlan) {
+      const key = `${editablePlan.file_name}-${editablePlan.uploaded_at}`;
+      if (successShownFor.current !== key) {
+        successShownFor.current = key;
+        setShowSuccessModal(true);
+        const t = setTimeout(() => setShowSuccessModal(false), 2200);
+        return () => clearTimeout(t);
+      }
+    }
+    return undefined;
+  }, [currentStep, editablePlan]);
   const [error, setError] = useState<{
     message: string;
     type: "upload" | "analysis" | "save" | "network";
@@ -887,6 +879,21 @@ const UploadPlan = () => {
   const [retryCount, setRetryCount] = useState(0);
   const [planDragActive, setPlanDragActive] = useState(false);
   const [bbsDragActive, setBBSDragActive] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+
+  useEffect(() => {
+    if (currentStep !== "analyzing" && currentStep !== "uploading") return;
+    setAnalysisProgress(0);
+    const started = Date.now();
+    const id = setInterval(() => {
+      const elapsed = (Date.now() - started) / 1000;
+      const target = 95 * (1 - Math.exp(-elapsed / 25));
+      setAnalysisProgress((prev) =>
+        Math.min(95, Math.max(prev, Math.floor(target))),
+      );
+    }, 500);
+    return () => clearInterval(id);
+  }, [currentStep]);
   const planDropZoneRef = useRef<HTMLDivElement>(null);
   const bbsDropZoneRef = useRef<HTMLDivElement>(null);
 
@@ -960,7 +967,7 @@ const UploadPlan = () => {
         description: "The plan has been deleted from storage.",
       });
     }
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setCurrentStep("idle");
     setEditablePlan(null);
     setError(null);
@@ -1005,10 +1012,10 @@ const UploadPlan = () => {
   };
 
   const handleRetry = async () => {
-    if (selectedFile) {
+    if (selectedFiles.length > 0) {
       setError(null);
       setRetryCount((prev) => prev + 1);
-      startAnalysis(selectedFile);
+      startAnalysis(selectedFiles);
     } else if (fileUrl) {
       setError(null);
       setRetryCount((prev) => prev + 1);
@@ -1020,10 +1027,10 @@ const UploadPlan = () => {
         const fileName = fileUrl.split("/").pop() || "existing-plan";
         const file = new File([blob], fileName, { type: blob.type });
         setPreviewUrl(URL.createObjectURL(file));
-        setSelectedFile(file);
+        setSelectedFiles([file]);
         const bbsFileToUse =
           bbsFile || (bbsFileUrl ? await getBBSFileFromUrl() : undefined);
-        const data = await analyzePlan(file, bbsFileToUse);
+        const data = await analyzePlan([file], bbsFileToUse);
         setEditablePlan({
           ...data,
           file_url: fileUrl,
@@ -1045,10 +1052,10 @@ const UploadPlan = () => {
   };
 
   const analyzePlan = async (
-    file: File,
+    files: File[],
     bbs?: File,
   ): Promise<ExtractedPlan> => {
-    const parsedData = await planParserService.parsePlanFile(file, bbs);
+    const parsedData = await planParserService.parsePlanFile(files, bbs);
     let calculatedBuildArea = parsedData.projectInfo?.totalArea || 0;
     if (parsedData.wallDimensions?.length && parsedData.wallDimensions?.width) {
       calculatedBuildArea =
@@ -1056,7 +1063,7 @@ const UploadPlan = () => {
     }
     return {
       ...parsedData,
-      file_name: file.name,
+      file_name: files[0]?.name || "plan",
       uploaded_at: new Date().toISOString(),
       projectInfo: {
         ...parsedData.projectInfo,
@@ -1101,13 +1108,13 @@ const UploadPlan = () => {
       const file = new File([blob], filename, {
         type: blob.type || "application/octet-stream",
       });
-      setSelectedFile(file);
+      setSelectedFiles([file]);
       setPreviewUrl(fileUrl);
       setError(null);
       setCurrentStep("analyzing");
       const bbsFileToUse =
         bbsFile || (bbsFileUrl ? await getBBSFileFromUrl() : undefined);
-      const data = await analyzePlan(file, bbsFileToUse);
+      const data = await analyzePlan([file], bbsFileToUse);
       setEditablePlan({
         ...data,
         file_url: fileUrl,
@@ -1131,39 +1138,64 @@ const UploadPlan = () => {
     }
   };
 
-  const handleFileChange = (file: File) => {
-    const fileExt = file.name.split(".").pop()?.toLowerCase();
-    const validExtensions = ["jpg", "jpeg", "png", "pdf", "webp"];
+  const handlePlanFilesSelect = (files: File[]) => {
     const validTypes = [
       "image/jpeg",
       "image/png",
       "application/pdf",
       "image/webp",
     ];
-    if (
-      !validTypes.includes(file.type) &&
-      !validExtensions.includes(fileExt || "")
-    ) {
+    const validExtensions = ["jpg", "jpeg", "png", "pdf", "webp"];
+    const accepted = files.filter(
+      (f) =>
+        validTypes.includes(f.type) ||
+        validExtensions.includes(
+          f.name.split(".").pop()?.toLowerCase() || "",
+        ),
+    );
+    const sized = accepted.filter((f) => f.size <= 20 * 1024 * 1024);
+    if (!sized.length) {
       setError({
-        message: "Please upload a supported file format (JPEG, PNG, PDF, WEBP)",
+        message:
+          "Please upload supported formats (JPEG, PNG, PDF, WEBP, max 20MB each)",
         type: "upload",
         retryable: true,
       });
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      setError({
-        message: "File size must be less than 20MB",
-        type: "upload",
-        retryable: true,
+    if (sized.length < files.length) {
+      toast({
+        title: "Some files skipped",
+        description: "Only JPEG, PNG, PDF, WEBP under 20MB are accepted",
       });
-      return;
     }
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    const updated = [...selectedFiles, ...sized];
+    setSelectedFiles(updated);
+    if (!previewUrl) setPreviewUrl(URL.createObjectURL(updated[0]));
     setError(null);
     setCurrentStep("idle");
-    toast({ title: "Plan File Selected", description: file.name });
+    toast({
+      title: "Plan Files Selected",
+      description:
+        updated.length > 1
+          ? `${updated.length} plan images ready for analysis`
+          : sized[0].name,
+    });
+  };
+
+  const handleRemoveSelectedFile = (index: number) => {
+    const updated = selectedFiles.filter((_, i) => i !== index);
+    setSelectedFiles(updated);
+    if (index === 0) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(updated.length ? URL.createObjectURL(updated[0]) : null);
+    }
+    if (!updated.length) {
+      setCurrentStep("idle");
+      setEditablePlan(null);
+      setError(null);
+      setRetryCount(0);
+    }
   };
 
   const handleBBSFileChange = (file: File) => {
@@ -1223,16 +1255,16 @@ const UploadPlan = () => {
     }
   };
 
-  const startAnalysis = async (file: File) => {
+  const startAnalysis = async (files: File[]) => {
     setCurrentStep("analyzing");
     try {
       const bbsFileToUse =
         bbsFile || (bbsFileUrl ? await getBBSFileFromUrl() : undefined);
-      const data = await analyzePlan(file, bbsFileToUse);
+      const data = await analyzePlan(files, bbsFileToUse);
       setEditablePlan({
         ...data,
         file_url: fileUrl,
-        file_name: file.name,
+        file_name: files[0]?.name || "plan",
         uploaded_at: new Date().toISOString(),
       });
       setCurrentStep("complete");
@@ -1304,11 +1336,11 @@ const UploadPlan = () => {
   };
 
   const handleDone = async () => {
-    if (!selectedFile || !quoteData?.id || !editablePlan) return;
+    if (!selectedFiles.length || !quoteData?.id || !editablePlan) return;
     try {
       setCurrentStep("uploading");
       toast({ title: "Uploading plan and BBS", description: "Please wait" });
-      const fileUrl = await uploadAndSave(selectedFile);
+      const fileUrl = await uploadAndSave(selectedFiles[0]);
       setFileUrl(fileUrl);
       let uploadedBBSUrl = bbsFileUrl;
       if (bbsFile) {
@@ -1320,7 +1352,10 @@ const UploadPlan = () => {
         file_url: fileUrl,
         bbs_file_url: uploadedBBSUrl || undefined,
         uploaded_at: new Date().toISOString(),
-        file_name: selectedFile.name,
+        file_name:
+          selectedFiles.length > 1
+            ? `${selectedFiles[0].name} (+${selectedFiles.length - 1} more)`
+            : selectedFiles[0].name,
       };
       setExtractedPlan(finalPlan);
       setCurrentStep("complete");
@@ -1354,23 +1389,22 @@ const UploadPlan = () => {
           transition={{ duration: 0.5 }}
           className="mb-10"
         >
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-9 h-9 rounded-lg bg-[#D85C2C]/10 flex items-center justify-center">
-              <UploadCloud className="w-5 h-5 text-[#D85C2C]" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Upload & Analyze Plan</h1>
-              <p className="text-sm text-gray-500 dark:text-[#7f8a97]">
-                AI-powered extraction of rooms, dimensions, doors, and windows
-              </p>
-            </div>
+          <div>
+            <span className="text-gray-400 dark:text-white/40 text-[10px] font-bold uppercase tracking-[2px]">
+              Document Upload
+            </span>
+            <h2 className="mt-1 flex items-center gap-3 text-2xl tracking-tight text-gray-900 dark:text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D85C2C]/10 dark:bg-[#D85C2C]/15">
+                <UploadCloud className="h-4 w-4 text-[#D85C2C]" />
+              </span>
+              Upload & <span className="text-[#D85C2C]">Analyze</span> Plan
+            </h2>
+            <p className="mt-1 text-xs text-gray-500 dark:text-[#7f8a97]">
+              AI-powered extraction of rooms, dimensions, doors, and windows
+            </p>
           </div>
         </motion.div>
 
-        {/* Progress or Error */}
-        {currentStep !== "idle" && currentStep !== "error" && (
-          <AnalysisProgress currentStep={currentStep} />
-        )}
         {currentStep === "error" && error && (
           <ErrorDisplay
             error={error}
@@ -1391,105 +1425,147 @@ const UploadPlan = () => {
             <div className="space-y-8 p-8">
               {/* When analysis complete, show results and editing UI */}
               {(editablePlan && currentStep === "complete") ||
-              ((fileUrl || selectedFile) &&
+              ((fileUrl || selectedFiles.length > 0) &&
                 (currentStep === "analyzing" ||
                   currentStep === "uploading")) ? (
                 <div className="space-y-6 scrollbar-hide">
-                  {/* Analyzing/Uploading state */}
+                  {/* Analyzing/Uploading state - plan as background with scan + progress */}
                   {(currentStep === "analyzing" ||
                     currentStep === "uploading") && (
-                    <div className="text-center py-16">
-                      {currentStep === "uploading" ? (
-                        <div>
-                          <Loader className="w-8 h-8 mx-auto animate-spin text-green-500 mb-4" />
-                          <p className="text-gray-500 dark:text-[#7f8a97]">Uploading...</p>
-                        </div>
+                    <>
+                    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+                    <div className="relative w-full overflow-hidden rounded-none border-2 border-gray-300 dark:border-white/15 bg-gray-100 dark:bg-[#10151c] shadow-[0_24px_60px_rgba(0,0,0,0.15)] order-1 lg:order-2">
+                      {previewUrl ? (
+                        <img
+                          src={previewUrl}
+                          alt="Plan under analysis"
+                          className="h-[560px] w-full object-contain opacity-30 dark:opacity-25"
+                        />
                       ) : (
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: 0.5 }}
-                          className="space-y-6"
-                        >
-                          <motion.div
-                            animate={{ y: [0, 30, 0], rotate: [0, 5, -5, 0] }}
-                            transition={{ duration: 6, repeat: Infinity }}
-                            className="flex justify-center"
-                          >
-                            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-[#D85C2C] to-orange-400 flex items-center justify-center shadow-lg">
-                              <BarChart3 className="w-10 h-10 text-white animate-pulse" />
-                              <motion.div
-                                className="absolute inset-0 rounded-full border-2 border-[#D85C2C]"
-                                animate={{ scale: [1, 1.2, 1] }}
-                                transition={{ duration: 2, repeat: Infinity }}
-                                style={{ opacity: 0.5 }}
-                              />
-                              <motion.div
-                                className="absolute inset-0 rounded-full border-2 border-orange-400"
-                                animate={{ scale: [1.2, 1, 1.2] }}
-                                transition={{
-                                  duration: 2,
-                                  repeat: Infinity,
-                                  delay: 0.5,
-                                }}
-                                style={{ opacity: 0.3 }}
-                              />
-                            </div>
-                          </motion.div>
-                          <div className="space-y-3">
-                            <p className="text-lg text-gray-900 dark:text-white">
-                              Analyzing your plan...
-                            </p>
-                            <p className="text-sm text-gray-500 dark:text-[#7f8a97]">
-                              AI is analyzing dimensions and structural details
-                            </p>
-                          </div>
-                          <div className="flex justify-center gap-2 pt-2">
-                            {[0, 1, 2].map((i) => (
-                              <motion.div
-                                key={i}
-                                className="w-2.5 h-2.5 bg-[#D85C2C] rounded-full"
-                                animate={{ scale: [1, 1.2, 1] }}
-                                transition={{
-                                  duration: 1,
-                                  repeat: Infinity,
-                                  delay: i * 0.2,
-                                }}
-                              />
-                            ))}
-                          </div>
-                        </motion.div>
+                        <div className="h-[560px]" />
                       )}
+                      {/* Sweeping scan beam - bright line with glow and trailing light */}
+                      <motion.div
+                        className="pointer-events-none absolute left-0 right-0 top-0"
+                        animate={{ top: ["-8%", "102%"] }}
+                        transition={{
+                          duration: 3.2,
+                          repeat: Infinity,
+                          ease: "linear",
+                        }}
+                      >
+                        <div className="h-14 bg-gradient-to-b from-transparent via-green-500/15 to-transparent" />
+                        <div className="h-0.5 bg-green-400 shadow-[0_0_16px_4px_rgba(34,197,94,0.55)]" />
+                        <div className="h-8 bg-gradient-to-b from-green-500/10 to-transparent" />
+                      </motion.div>
                     </div>
-                  )}
-
-                  {/* Preview thumbnail */}
-                  {previewUrl && (
-                    <div
-                      onClick={() => setShowPreviewModal(true)}
-                      className="cursor-pointer bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl p-5 mb-8"
-                    >
-                      <div className="flex items-center gap-2 mb-3">
-                        <Eye className="w-5 h-5 text-[#D85C2C]" />
-                        <h3 className="text-base font-semibold text-gray-900 dark:text-white">Plan Preview</h3>
-                      </div>
-                      <div className="w-full h-[700px] rounded-lg overflow-hidden cursor-pointer hover:shadow-lg transition-shadow">
-                        <div className="h-full flex flex-col items-center justify-center">
-                          <PreviewModal
-                            fileUrl={previewUrl}
-                            fileType={selectedFile?.type || "image/jpeg"}
-                          />
+                    {/* Progress sidebar - plain steps list, like the quote builder steps sidebar */}
+                    <div className="w-full order-2 lg:order-1 lg:sticky lg:top-4">
+                      <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+                        Analysis Progress
+                      </h3>
+                      <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+                        Live stages as your plan is scanned
+                      </p>
+                      <div className="space-y-4">
+                          {currentStep === "uploading" ? (
+                            <>
+                              <div className="flex items-center gap-3">
+                                <Loader className="h-5 w-5 animate-spin text-green-600" />
+                                <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                  Uploading your files...
+                                </p>
+                              </div>
+                              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
+                                <motion.div
+                                  className="h-full w-1/3 rounded-full bg-green-500"
+                                  animate={{ x: ["-100%", "300%"] }}
+                                  transition={{
+                                    duration: 1.4,
+                                    repeat: Infinity,
+                                    ease: "linear",
+                                  }}
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-[10px] font-bold uppercase tracking-[2px] text-gray-400 dark:text-white/40">
+                                Analyzing plan
+                              </p>
+                              <p className="mt-1 text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                                {analysisProgress}%
+                              </p>
+                              <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
+                                <div
+                                  className="h-full rounded-full bg-green-500 transition-all duration-500"
+                                  style={{ width: `${analysisProgress}%` }}
+                                />
+                              </div>
+                              <ul className="mt-5 space-y-1 text-left">
+                                {ANALYSIS_STAGES.map((stage, idx) => {
+                                  const activeStage = Math.min(
+                                    ANALYSIS_STAGES.length - 1,
+                                    Math.floor(
+                                      (analysisProgress / 100) *
+                                        ANALYSIS_STAGES.length,
+                                    ),
+                                  );
+                                  const done = idx < activeStage;
+                                  const active = idx === activeStage;
+                                  return (
+                                    <li
+                                      key={stage}
+                                      className={`flex w-full items-center gap-3 rounded-none px-3 py-2 text-left text-xs ${
+                                        done
+                                          ? "font-semibold text-green-700 dark:text-green-400"
+                                          : active
+                                          ? "font-bold text-gray-900 dark:text-white"
+                                          : "font-medium text-gray-400 dark:text-white/35"
+                                      }`}
+                                    >
+                                      <span
+                                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
+                                          done
+                                            ? "border-green-600 bg-green-600"
+                                            : active
+                                            ? "border-green-600"
+                                            : "border-gray-300 dark:border-white/20"
+                                        }`}
+                                      >
+                                        {done && (
+                                          <Check className="h-3 w-3 text-white" strokeWidth={4} />
+                                        )}
+                                      </span>
+                                      <span className="min-w-0 flex-1">
+                                        {stage}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
+                    </>
                   )}
-
-                  {/* Results editing */}
                   {currentStep === "complete" && editablePlan && (
-                    <div className="scrollbar-hide">
+                    <div className="bg-gray-100 dark:bg-[#10151c] border-2 border-gray-300 dark:border-white/15 rounded-none shadow-[0_24px_60px_rgba(0,0,0,0.15)] p-6 md:p-8">
                       <div className="flex items-center gap-2 mb-6">
                         <FileText className="w-5 h-5 text-[#D85C2C]" />
                         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Edit Extracted Plan</h3>
+                        {previewUrl && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowPreviewModal(true)}
+                            className="ml-auto rounded-full"
+                          >
+                            <Eye className="w-4 h-4 mr-2" /> Preview Plan
+                          </Button>
+                        )}
                       </div>
 
                       <WallDimensionsEditor
@@ -1579,12 +1655,12 @@ const UploadPlan = () => {
                           </div>
                         ) : null}
 
-                        <div className="pt-6 border-t border-gray-200 dark:border-white/10">
+                        <div className="pt-6 border-t border-gray-200 dark:border-white/10 flex justify-center">
                           <Button
                             onClick={handleDone}
-                            className="w-full font-bold py-4 h-auto text-lg bg-[#D85C2C] hover:bg-[#e3733a] text-white shadow-[0_10px_24px_rgba(216,92,44,0.28)] rounded-xl"
+                            className="rounded-full bg-[hsl(217,46%,20%)] hover:bg-[hsl(217,46%,30%)] text-white text-sm font-bold px-8 py-2.5 shadow-[0_8px_20px_rgba(28,46,74,0.35)] dark:border dark:border-white/20 transition-all"
                           >
-                            <CheckCircle className="w-6 h-6 mr-3" />
+                            <CheckCircle className="w-4 h-4 mr-2" />
                             Done — Continue to QS Settings
                           </Button>
                         </div>
@@ -1595,6 +1671,8 @@ const UploadPlan = () => {
               ) : (
                 /* Initial upload UI (no file or not analyzed) */
                 <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                    <div className="space-y-4">
                   {/* Plan upload zone */}
                   <FileUploadZone
                     id="planUpload"
@@ -1602,7 +1680,9 @@ const UploadPlan = () => {
                     description="Supported formats: JPEG, PNG, PDF, WEBP (Max 20MB)"
                     acceptedFormats=".jpg,.jpeg,.png,.pdf,.webp"
                     icon={<UploadCloud className="w-16 h-16" />}
-                    onFileSelect={handleFileChange}
+                    onFileSelect={(f) => handlePlanFilesSelect([f])}
+                    onFilesSelect={handlePlanFilesSelect}
+                    multiple
                     dragActive={planDragActive}
                     className={
                       fileUrl
@@ -1612,33 +1692,39 @@ const UploadPlan = () => {
                     setDragActive={setPlanDragActive}
                     dropZoneRef={planDropZoneRef}
                   />
-                  {selectedFile && (
-                    <div className="p-4 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl border border-green-200 dark:border-green-900/30 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <CheckCircle2 className="w-6 h-6 text-green-500" />
-                        <div>
-                          <p className="text-sm font-medium text-gray-900 dark:text-white">
-                            {selectedFile.name}
+                  {selectedFiles.length > 0 && (
+                    <div className="p-4 bg-green-50 dark:bg-green-950/30 rounded-xl border border-green-300 dark:border-green-700 flex items-center justify-between">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-600">
+                          <Check className="h-4 w-4 text-white" strokeWidth={3} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-green-800 dark:text-green-300">
+                            {selectedFiles.length} plan image
+                            {selectedFiles.length > 1 ? "s" : ""} uploaded
                           </p>
-                          <p className="text-xs text-gray-500 dark:text-[#7f8a97]">
-                            Plan file ready for analysis
+                          <p className="text-xs text-gray-500 dark:text-[#7f8a97] truncate">
+                            {selectedFiles[0].name}
+                            {selectedFiles.length > 1 &&
+                              ` (+${selectedFiles.length - 1} more)`}
                           </p>
                         </div>
                       </div>
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => setSelectedFile(null)}
-                        className="text-gray-400 hover:text-red-500"
+                        onClick={() => setSelectedFiles([])}
+                        className="text-gray-400 hover:text-red-500 shrink-0"
                       >
                         <X className="w-5 h-5" />
                       </Button>
                     </div>
                   )}
 
-                  {/* BBS upload zone */}
-                  <div>
-                    {bbsFileUrl && (
+                    </div>
+                    {/* BBS upload zone */}
+                    <div className="space-y-4">
+                      {bbsFileUrl && (
                       <div className="mb-6 p-4 bg-gray-50/50 dark:bg-[#0f141b]/50 rounded-xl border border-amber-200 dark:border-amber-900/30 flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <CheckCircle2 className="w-6 h-6 text-amber-500" />
@@ -1715,15 +1801,17 @@ const UploadPlan = () => {
                         </Button>
                       </div>
                     )}
+                    </div>
                   </div>
 
                   {/* Start Analysis Button */}
-                  {selectedFile && (
-                    <Button
-                      onClick={() => startAnalysis(selectedFile)}
-                      disabled={currentStep === "analyzing"}
-                      className="w-full font-bold py-5 h-auto bg-[#D85C2C] hover:bg-[#e3733a] text-white text-base shadow-[0_8px_20px_rgba(216,92,44,0.25)] rounded-xl transition-all"
-                    >
+                  {selectedFiles.length > 0 && (
+                    <div className="flex justify-center">
+                      <Button
+                        onClick={() => startAnalysis(selectedFiles)}
+                        disabled={currentStep === "analyzing"}
+                        className="rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-bold px-8 py-2.5 shadow-[0_8px_20px_rgba(22,163,74,0.28)] transition-all"
+                      >
                       {currentStep === "analyzing" ? (
                         <>
                           <Loader className="w-5 h-5 mr-2 animate-spin" /> Analyzing Plan...
@@ -1731,20 +1819,6 @@ const UploadPlan = () => {
                       ) : (
                         "Start Analysis"
                       )}
-                    </Button>
-                  )}
-
-                  {/* Use existing file button */}
-                  {fileUrl && previewUrl && (
-                    <div className="mt-6 pt-6 border-t border-gray-200 dark:border-white/10">
-                      <p className="text-sm text-gray-500 dark:text-[#7f8a97] mb-4">
-                        Or use your existing plan file
-                      </p>
-                      <Button
-                        onClick={handleUseExistingFile}
-                        className="w-full bg-green-600 hover:bg-green-700 text-white font-medium h-12 rounded-xl"
-                      >
-                        <Eye className="w-5 h-5 mr-2" /> Use Existing Plan File
                       </Button>
                     </div>
                   )}
@@ -1754,6 +1828,47 @@ const UploadPlan = () => {
           </motion.div>
         </div>
       </div>
+
+      {/* Success Modal */}
+      <AnimatePresence>
+        {showSuccessModal && editablePlan && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowSuccessModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="bg-white dark:bg-[#10151c] border-2 border-gray-300 dark:border-white/15 rounded-2xl px-10 py-8 text-center shadow-[0_24px_60px_rgba(0,0,0,0.35)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{
+                  delay: 0.1,
+                  type: "spring",
+                  stiffness: 260,
+                  damping: 16,
+                }}
+                className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-500"
+              >
+                <Check className="h-8 w-8 text-white" strokeWidth={3} />
+              </motion.div>
+              <h3 className="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                Extraction Complete
+              </h3>
+              <p className="mt-1 text-sm text-gray-500 dark:text-[#7f8a97]">
+                Your plan details are ready below.
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Preview Modal */}
       <AnimatePresence>
@@ -1784,7 +1899,7 @@ const UploadPlan = () => {
               </div>
               <PreviewModal
                 fileUrl={previewUrl}
-                fileType={selectedFile?.type || "image/jpeg"}
+                fileType={selectedFiles[0]?.type || "image/jpeg"}
               />
             </motion.div>
           </motion.div>

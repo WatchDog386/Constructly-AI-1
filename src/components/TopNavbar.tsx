@@ -27,20 +27,13 @@ const TopNavbar = () => {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <motion.div whileTap={{ scale: 0.97 }}>
-              <Button
-                variant="ghost"
-                className="rounded-xl flex items-center gap-2"
-              >
+              <Button variant="ghost" size="icon" className="rounded-lg">
                 <Avatar className="w-7 h-7">
                   <AvatarImage src={profile?.avatar_url || undefined} />
                   <AvatarFallback className="text-sm">
                     <User className="w-4 h-4" />
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden md:flex max-w-28 truncate text-sm">
-                  {profile?.name || user.email}
-                </span>
-                <ChevronDown className="w-3 h-3 opacity-60" />
               </Button>
             </motion.div>
           </DropdownMenuTrigger>
@@ -125,10 +118,7 @@ const TopNavbar = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleSignOut}
-                    className="bg-red-600 hover:bg-red-700"
-                  >
+                  <AlertDialogAction onClick={handleSignOut} className="bg-red-600 hover:bg-red-700">
                     Sign Out
                   </AlertDialogAction>
                 </AlertDialogFooter>

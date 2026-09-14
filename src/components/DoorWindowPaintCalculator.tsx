@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -221,10 +220,10 @@ export default function DoorWindowPaintCalculator({
       transition={{ duration: 0.5 }}
       className="space-y-4"
     >
-      <Card>
-        <CardHeader className="border-b">
+      <div>
+        
           <div className="flex items-center justify-between">
-            <CardTitle>Paint Finishes</CardTitle>
+            <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Paint Finishes</h3>
             {!readonly && (
               <Button onClick={addPaint} size="sm" variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
@@ -232,9 +231,9 @@ export default function DoorWindowPaintCalculator({
               </Button>
             )}
           </div>
-        </CardHeader>
+        
 
-        <CardContent className="pt-6 space-y-4">
+        <div>
           {paintItems.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               {readonly
@@ -244,11 +243,8 @@ export default function DoorWindowPaintCalculator({
           ) : (
             <div className="space-y-4">
               {paintItems.map((paint, index) => (
-                <Card
-                  key={paint.id}
-                  className="bg-slate-50 dark:bg-slate-900/30"
-                >
-                  <CardContent className="pt-6 space-y-4">
+                <div>
+                  <div>
                     <div className="flex items-start justify-between mb-4">
                       <h4 className="font-medium text-foreground">
                         Item #{index + 1}:{" "}
@@ -399,15 +395,15 @@ export default function DoorWindowPaintCalculator({
                         </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               ))}
             </div>
           )}
 
           {paintItems.length > 0 && (
-            <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 border-2 border-purple-200 dark:border-purple-800">
-              <CardContent className="pt-6">
+            <div>
+              <div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -438,11 +434,11 @@ export default function DoorWindowPaintCalculator({
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </motion.div>
   );
 }

@@ -26,7 +26,6 @@ import useMasonryCalculatorNew, {
 } from "@/hooks/useMasonryCalculatorNew";
 import { Label } from "./ui/label";
 import { Checkbox } from "./ui/checkbox";
-import { Card } from "./ui/card";
 import { RebarSize } from "@/hooks/useRebarCalculator";
 
 const blockTypes = [
@@ -146,55 +145,50 @@ export default function MasonryCalculatorForm({
   return (
     <div className="space-y-6">
       {/* ========== TOTAL COST SUMMARY ========== */}
-      <Card className="border bg-gradient-to-br from-primary/5 to-transparent">
-        <div className="p-4">
-          <h3 className="text-xl font-semibold text-primary flex items-center gap-2">
-            <Calculator className="w-5 h-5" />
-            Masonry Cost Summary
-          </h3>
-          <div className="mt-2 text-3xl font-bold text-primary">
-            Ksh {results.grossTotalCost?.toLocaleString() || 0}
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Calculator className="w-5 h-5" />
+          Masonry Cost Summary
+        </h3>
+        <div className="mt-2 text-3xl font-bold text-primary">
+          Ksh {results.grossTotalCost?.toLocaleString() || 0}
+        </div>
+        <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+          <div>
+            <span className="text-muted-foreground">Blocks:</span>{" "}
+            <span className="font-medium">
+              {results.grossBlocks?.toFixed(0) || 0} pcs
+            </span>
           </div>
-          <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-            <div>
-              <span className="text-muted-foreground">Blocks:</span>{" "}
-              <span className="font-medium">
-                {results.grossBlocks?.toFixed(0) || 0} pcs
-              </span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Mortar:</span>{" "}
-              <span className="font-medium">
-                {results.grossMortar?.toFixed(3) || 0} m³
-              </span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Water:</span>{" "}
-              <span className="font-medium">
-                {results.grossWater?.toFixed(0) || 0} L
-              </span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Lintels:</span>{" "}
-              <span className="font-medium">
-                {results.grossLintelsCost
-                  ? `Ksh ${results.grossLintelsCost.toLocaleString()}`
-                  : "-"}
-              </span>
-            </div>
+          <div>
+            <span className="text-muted-foreground">Mortar:</span>{" "}
+            <span className="font-medium">
+              {results.grossMortar?.toFixed(3) || 0} m³
+            </span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Water:</span>{" "}
+            <span className="font-medium">
+              {results.grossWater?.toFixed(0) || 0} L
+            </span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Lintels:</span>{" "}
+            <span className="font-medium">
+              {results.grossLintelsCost
+                ? `Ksh ${results.grossLintelsCost.toLocaleString()}`
+                : "-"}
+            </span>
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* ========== WALL DIMENSIONS ========== */}
-      <Card className="border">
-        <div className="p-4 border-b bg-muted/20">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Layers className="w-5 h-5" />
-            Wall Dimensions
-          </h3>
-        </div>
-        <div className="p-4">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Layers className="w-5 h-5" />
+          Wall Dimensions
+        </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="ext-perimeter">
@@ -278,17 +272,14 @@ export default function MasonryCalculatorForm({
             </div>
           </div>
         </div>
-      </Card>
 
       {/* ========== LINTELS & RING BEAMS SETTINGS ========== */}
-      <Card className="border">
-        <div className="p-4 border-b bg-muted/20">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Wrench className="w-5 h-5" />
-            Lintels & Ring Beams
-          </h3>
-        </div>
-        <div className="p-4 space-y-6">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Wrench className="w-5 h-5" />
+          Lintels & Ring Beams
+        </h3>
+        <div className="space-y-6">
           {/* Lintels Section */}
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
@@ -704,44 +695,38 @@ export default function MasonryCalculatorForm({
               </div>
             )}
         </div>
-      </Card>
+      </div>
 
       {/* ========== WASTE & MISCELLANEOUS ========== */}
-      <Card className="border">
-        <div className="p-4 border-b bg-muted/20">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Package className="w-5 h-5" />
-            Waste & Miscellaneous
-          </h3>
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Package className="w-5 h-5" />
+          Waste & Miscellaneous
+        </h3>
+        <div className="max-w-xs">
+          <Label htmlFor="wastage">Wastage (%)</Label>
+          <Input
+            id="wastage"
+            type="number"
+            value={qsSettings.wastageMasonry || 5}
+            onChange={(e) =>
+              onSettingsChange({
+                ...qsSettings,
+                wastageMasonry: parseFloat(e.target.value),
+              })
+            }
+            placeholder="e.g., 5"
+          />
         </div>
-        <div className="p-4">
-          <div className="max-w-xs">
-            <Label htmlFor="wastage">Wastage (%)</Label>
-            <Input
-              id="wastage"
-              type="number"
-              value={qsSettings.wastageMasonry || 5}
-              onChange={(e) =>
-                onSettingsChange({
-                  ...qsSettings,
-                  wastageMasonry: parseFloat(e.target.value),
-                })
-              }
-              placeholder="e.g., 5"
-            />
-          </div>
-        </div>
-      </Card>
+      </div>
 
       {/* ========== HOOP IRON ========== */}
-      <Card className="border">
-        <div className="p-4 border-b bg-gradient-to-r rounded-t-3xl from-red-50 to-orange-50 dark:from-red-900/30 dark:to-orange-900/30">
-          <h3 className="text-lg font-semibold flex items-center gap-2 text-red-800 dark:text-red-100">
-            <Wrench className="w-5 h-5" />
-            Hoop Iron
-          </h3>
-        </div>
-        <div className="p-4 space-y-4">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Wrench className="w-5 h-5" />
+          Hoop Iron
+        </h3>
+        <div className="space-y-4">
           {/* Roll weight selector */}
           <div className="max-w-xs">
             <Label htmlFor="hoop-iron-roll">Roll Weight</Label>
@@ -799,17 +784,15 @@ export default function MasonryCalculatorForm({
             </div>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* ========== DAMP PROOF COURSE (DPC) ========== */}
-      <Card className="border">
-        <div className="p-4 border-b bg-muted/20">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <Shield className="w-5 h-5" />
-            Damp Proof Course (DPC)
-          </h3>
-        </div>
-        <div className="p-4 space-y-4">
+      <div>
+        <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+          <Shield className="w-5 h-5" />
+          Damp Proof Course (DPC)
+        </h3>
+        <div className="space-y-4">
           <div className="flex items-center gap-2">
             <Checkbox
               id="include-dpc"
@@ -852,7 +835,7 @@ export default function MasonryCalculatorForm({
             </div>
           )}
         </div>
-      </Card>
+      </div>
 
       {/* ========== WATER REQUIREMENT ========== */}
       {qsSettings.clientProvidesWater ? (
@@ -868,14 +851,12 @@ export default function MasonryCalculatorForm({
           </div>
         </div>
       ) : results.grossWaterCost > 0 ? (
-        <Card className="border">
-          <div className="p-4 border-b bg-muted/20">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Droplet className="w-5 h-5" />
-              Water Cost Breakdown
-            </h3>
-          </div>
-          <div className="p-4 text-sm space-y-1">
+        <div>
+          <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+            <Droplet className="w-5 h-5" />
+            Water Cost Breakdown
+          </h3>
+          <div className="text-sm space-y-1">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Required Water:</span>
               <span className="font-medium">
@@ -901,22 +882,20 @@ export default function MasonryCalculatorForm({
               </span>
             </div>
           </div>
-        </Card>
+        </div>
       ) : null}
 
       {/* ========== COMPONENT BREAKDOWNS ========== */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold px-1">Detailed Breakdowns</h3>
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Detailed Breakdowns</h3>
 
         {/* Doors & Windows */}
         {(results.netDoorsCost > 0 || results.netWindowsCost > 0) && (
-          <Card className="border">
-            <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 border-b rounded-t-lg">
-              <h4 className="text-green-900 dark:text-green-100 font-semibold">
-                Doors & Windows
-              </h4>
-            </div>
-            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <h4 className="font-semibold text-gray-900 dark:text-white mb-4">
+              Doors & Windows
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div className="space-y-2">
                 {results.netDoorsCost > 0 && (
                   <>
@@ -1055,7 +1034,7 @@ export default function MasonryCalculatorForm({
                 )}
               </div>
             </div>
-          </Card>
+          </div>
         )}
       </div>
     </div>

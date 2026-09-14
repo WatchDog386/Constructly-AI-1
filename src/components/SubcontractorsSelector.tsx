@@ -2,7 +2,6 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,7 +50,7 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
       className="space-y-6"
     >
       <div>
-        <h3 className="text-lg  mb-4 flex items-center gap-2 text-foreground">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white mb-4 flex items-center gap-2">
           <Zap className="w-5 h-5" />
           Subcontractor Charges
         </h3>
@@ -63,10 +62,7 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
               const selectedSubcontractor = getSubcontractor(service.id);
 
               return (
-                <Card
-                  key={service.id}
-                  className="p-4 border border-border bg-card"
-                >
+                <div key={service.id}>
                   <div className="grid grid-cols-2">
                     <div className="flex items-center space-x-3">
                       <Checkbox
@@ -184,7 +180,7 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
                       )}
                     </div>
                   )}
-                </Card>
+                </div>
               );
             })}
 
@@ -194,10 +190,7 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
               (s: any) => !subContractors.some((srv: any) => srv.id === s.id),
             )
             .map((sub: any) => (
-              <Card
-                key={sub.id}
-                className="p-4 border border-border bg-card"
-              >
+              <div key={sub.id}>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Input
@@ -264,10 +257,10 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
                     </Button>
                   </div>
                 </div>
-              </Card>
+              </div>
             ))}
 
-          <Card className="p-4 border border-border bg-card flex items-center justify-center">
+          <div className="flex items-center justify-center">
             <Button
               onClick={() => {
                 const newId = `custom-${Date.now()}`;
@@ -294,7 +287,7 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
             >
               + Add Custom Subcontractor
             </Button>
-          </Card>
+          </div>
         </div>
       </div>
     </motion.div>

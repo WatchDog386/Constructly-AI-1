@@ -3,13 +3,6 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -424,12 +417,12 @@ export const KitchenAndWardrobesCalculator: React.FC<
 
         <div className="space-y-4">
           {wardrobes.map((wardrobe, index) => (
-            <Card key={wardrobe.id} className="overflow-hidden">
-              <CardHeader className="bg-muted/20 py-3">
+            <div>
+              
                 <div className="flex items-start justify-between">
-                  <CardTitle className="text-base">
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     #{index + 1}: {wardrobe.name}
-                  </CardTitle>
+                  </h3>
                   {!readonly && (
                     <Button
                       variant="ghost"
@@ -441,8 +434,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </Button>
                   )}
                 </div>
-              </CardHeader>
-              <CardContent className="p-4 space-y-4">
+              
+              <div>
                 {/* Input grid (unchanged content) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="space-y-2">
@@ -709,14 +702,14 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
 
         {wardrobes.length > 0 && (
-          <Card className="bg-gradient-to-r from-primary/10 to-green-50 dark:from-primary/20 dark:to-green-900/20">
-            <CardContent className="p-4">
+          <div>
+            <div>
               <div className="flex justify-between items-center">
                 <div>
                   <h4 className="text-foreground font-medium">
@@ -736,8 +729,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                   </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </section>
 
@@ -758,12 +751,12 @@ export const KitchenAndWardrobesCalculator: React.FC<
 
         <div className="space-y-4">
           {kitchenCabinets.map((cabinet, index) => (
-            <Card key={cabinet.id} className="overflow-hidden">
-              <CardHeader className="bg-muted/20 py-3">
+            <div>
+              
                 <div className="flex items-start justify-between">
-                  <CardTitle className="text-base">
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     #{index + 1}: {cabinet.name}
-                  </CardTitle>
+                  </h3>
                   {!readonly && (
                     <Button
                       variant="ghost"
@@ -775,8 +768,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </Button>
                   )}
                 </div>
-              </CardHeader>
-              <CardContent className="p-4 space-y-4">
+              
+              <div>
                 {/* Input grid (unchanged) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="space-y-2">
@@ -981,14 +974,14 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
 
         {kitchenCabinets.length > 0 && (
-          <Card className="bg-gradient-to-r from-primary/10 to-green-50 dark:from-primary/20 dark:to-green-900/20">
-            <CardContent className="p-4">
+          <div>
+            <div>
               <div className="flex justify-between items-center">
                 <div>
                   <h4 className="text-foreground font-medium">
@@ -1011,8 +1004,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                   </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </section>
 
@@ -1033,15 +1026,15 @@ export const KitchenAndWardrobesCalculator: React.FC<
 
         {/* Inline edit form */}
         {editingCountertopId && editCountertopForm && (
-          <Card className="border-l-4 border-l-amber-500">
-            <CardHeader>
-              <CardTitle className="text-lg">
+          <div>
+            
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 {countertops.some((c) => c.id === editingCountertopId)
                   ? "Edit Countertop"
                   : "New Countertop"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+              </h3>
+            
+            <div>
               <div>
                 <Label className="mb-3 block">Material Type</Label>
                 <RadioGroup
@@ -1267,8 +1260,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                   <Button onClick={handleSaveEdit}>Save Countertop</Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {/* Countertops table */}
@@ -1381,8 +1374,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
       {(wardrobes.length > 0 ||
         kitchenCabinets.length > 0 ||
         countertops.length > 0) && (
-        <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 border-2 border-purple-200 dark:border-purple-800">
-          <CardContent className="p-4">
+        <div>
+          <div>
             <div className="flex justify-between items-center">
               <div>
                 <h4 className="text-foreground font-semibold">
@@ -1409,8 +1402,8 @@ export const KitchenAndWardrobesCalculator: React.FC<
                 </p>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
       {countertops.length > 0 && (
         <div className="grid grid-cols-3 gap-4 p-4 rounded-lg bg-muted">

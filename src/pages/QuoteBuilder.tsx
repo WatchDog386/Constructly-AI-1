@@ -6,13 +6,6 @@ import useQuoteGuidance from "@/hooks/useQuoteGuidance";
 import QuoteGuidanceSidebar from "@/components/QuoteGuidanceSidebar";
 import { SavedQuoteDialog } from "@/components/SavedQuoteDialog";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -42,6 +35,7 @@ import {
   FileText,
   Wrench,
   Calculator,
+  Check,
   Building,
   Shell,
   Crown,
@@ -105,6 +99,8 @@ export function Stepper({
   setCurrentStep,
   setDirection,
   handleCalculate,
+  goToStep,
+  isStepUnlocked,
 }) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -185,19 +181,18 @@ export function Stepper({
       >
         {steps.map((step) => {
           const newStep = step.id;
-          const isActive = currentStep >= step.id;
+          const stepLocked = isStepUnlocked ? !isStepUnlocked(step.id) : false;
+          const isActive = !stepLocked && currentStep >= step.id;
           const progressColor = getProgressColor(step.id);
 
           return (
             <div
               key={step.id}
               id={`step-${step.id}`}
-              onClick={() => {
-                setDirection(currentStep < newStep ? "right" : "left");
-                setCurrentStep(newStep);
-                if (newStep === 13) handleCalculate();
-              }}
-              className={`flex items-center cursor-pointer flex-shrink-0 transition-all duration-500 ${
+              onClick={() => goToStep(newStep)}
+              className={`flex items-center flex-shrink-0 transition-all duration-500 ${
+                stepLocked ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+              } ${
                 step.id < steps.length ? "flex-1" : ""
               }`}
             >
@@ -244,6 +239,130 @@ export function Stepper({
       >
         <ChevronRight className="w-5 h-5 text-gray-700 dark:text-gray-200" />
       </button>
+    </div>
+  );
+}
+
+export function VerticalStepper({
+  steps,
+  currentStep,
+  setCurrentStep,
+  setDirection,
+  handleCalculate,
+  goToStep,
+  isStepUnlocked,
+}) {
+  // Step-specific colors
+  const stepConfigs: Record<number, { color: string; icon: React.ReactNode }> = {
+    1: { color: "#f0514e", icon: <FileText className="w-5 h-5" /> },
+    2: { color: "#ea580c", icon: <HardHat className="w-5 h-5" /> },
+    3: { color: "#ca8a04", icon: <Newspaper className="w-5 h-5" /> },
+    4: { color: "#65a30d", icon: <Earth className="w-5 h-5" /> },
+    5: { color: "#16a34a", icon: <Building className="w-5 h-5" /> },
+    6: { color: "#0891b2", icon: <Paintbrush className="w-5 h-5" /> },
+    7: { color: "#d97706", icon: <Zap className="w-5 h-5" /> },
+    8: { color: "#7c3aed", icon: <FileSpreadsheet className="w-5 h-5" /> },
+    9: { color: "#2563eb", icon: <ListStartIcon className="w-5 h-5" /> },
+    10: { color: "#0d9488", icon: <Calculator className="w-5 h-5" /> },
+  };
+
+  return (
+    <div className="flex flex-col h-full py-2 space-y-4">
+      {/* Header */}
+      <div className="flex items-center gap-3 px-1">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0514e]">
+          <FileText className="h-5 w-5 text-white" />
+        </div>
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-bold tracking-tight text-gray-900 dark:text-white">Quote Builder</h3>
+          <p className="text-xs font-medium text-gray-500 dark:text-[#7f8a97]">{steps.length} steps</p>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="mx-1 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
+        <div
+          className="h-full rounded-full bg-[hsl(217,46%,20%)] transition-all duration-500 ease-out"
+          style={{
+            width: `${((currentStep - 1) / (steps.length - 1)) * 100}%`,
+          }}
+        />
+      </div>
+
+      {/* Steps List */}
+      <div className="flex-1 space-y-1 overflow-y-auto pr-1">
+        {steps.map((step) => {
+          const newStep = step.id;
+          const isCurrent = currentStep === step.id;
+          const isCompleted = step.id < currentStep;
+          const stepLocked = isStepUnlocked ? !isStepUnlocked(step.id) : false;
+          const config = stepConfigs[step.id] || { color: "#9ca3af", icon: step.icon };
+
+          return (
+            <button
+              key={step.id}
+              id={`step-${step.id}`}
+              onClick={() => goToStep(newStep)}
+              className={`flex w-full items-center gap-3 rounded-none px-3 py-2.5 text-left transition-colors ${
+                stepLocked
+                  ? "cursor-not-allowed opacity-40"
+                  : isCurrent
+                  ? "bg-[hsl(217,46%,92%)] dark:bg-[hsl(217,46%,20%)]"
+                  : "hover:bg-gray-100 dark:hover:bg-white/5"
+              }`}
+            >
+              {/* Step icon - always the step icon in real colors */}
+              {isCurrent ? (
+                <span className="shrink-0 text-[hsl(217,46%,20%)] dark:text-white [&>svg]:h-5 [&>svg]:w-5">
+                  {config.icon}
+                </span>
+              ) : (
+                <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5" style={{ color: config.color }}>
+                  {config.icon}
+                </span>
+              )}
+
+              {/* Step info */}
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block truncate text-sm leading-tight ${
+                    isCurrent
+                      ? "font-bold text-[hsl(217,46%,20%)] dark:text-white"
+                      : isCompleted
+                      ? "font-semibold text-green-700 dark:text-green-400"
+                      : "font-medium text-gray-500 dark:text-[#98a3b0]"
+                  }`}
+                >
+                  {step.name}
+                </span>
+                <span className="mt-0.5 block text-[11px] font-medium text-gray-400 dark:text-white/40">
+                  {isCompleted
+                    ? "Completed"
+                    : isCurrent
+                    ? "Current"
+                    : "Upcoming"}
+                </span>
+              </span>
+
+              {/* Status checkbox - ticked once the step is complete */}
+              <span
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
+                  isCompleted
+                    ? "border-[hsl(217,46%,20%)] bg-[hsl(217,46%,20%)] dark:border-white dark:bg-white"
+                    : isCurrent
+                    ? "border-[hsl(217,46%,20%)] dark:border-white"
+                    : "border-gray-300 dark:border-white/20"
+                }`}
+              >
+                {isCompleted && (
+                  <Check className="h-3 w-3 text-white dark:text-[hsl(217,46%,20%)]" strokeWidth={4} />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
     </div>
   );
 }
@@ -383,6 +502,9 @@ export default function QuoteBuilderPage() {
     prevStep,
     handleCalculate,
     handleSaveQuote,
+    validateStep,
+    isStepUnlocked,
+    goToStep,
   } = useQuoteBuilder();
 
   const navigate = useNavigate();
@@ -481,8 +603,8 @@ export default function QuoteBuilderPage() {
                     htmlFor="projectName"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <Pickaxe className="w-4 h-4" />
-                    Project Name *
+                    <Pickaxe className="w-4 h-4 text-amber-600" />
+                    Project Name
                   </Label>
                   <Input
                     id="projectName"
@@ -503,8 +625,8 @@ export default function QuoteBuilderPage() {
                       htmlFor="clientName"
                       className="flex items-center gap-2 mb-2"
                     >
-                      <Users className="w-4 h-4" />
-                      Client Name *
+                      <Users className="w-4 h-4 text-blue-600" />
+                      Client Name
                     </Label>
                     <Input
                       id="clientName"
@@ -524,8 +646,8 @@ export default function QuoteBuilderPage() {
                       htmlFor="clientEmail"
                       className="flex items-center gap-2 mb-2"
                     >
-                      <Mailbox className="w-4 h-4" />
-                      Client Email *
+                      <Mailbox className="w-4 h-4 text-rose-500" />
+                      Client Email
                     </Label>
                     <Input
                       id="clientEmail"
@@ -544,8 +666,8 @@ export default function QuoteBuilderPage() {
                 </div>
                 <div>
                   <Label className="flex items-center gap-2 mb-2">
-                    <ClipboardList className="w-4 h-4" />
-                    Contract Type *
+                    <ClipboardList className="w-4 h-4 text-purple-600" />
+                    Contract Type
                   </Label>
                   <Select
                     value={quoteData.contract_type}
@@ -576,8 +698,8 @@ export default function QuoteBuilderPage() {
                     htmlFor="projectType"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <Building className="w-4 h-4" />
-                    Project Type *
+                    <Building className="w-4 h-4 text-emerald-600" />
+                    Project Type
                   </Label>
                   <Select
                     value={quoteData.project_type}
@@ -602,8 +724,8 @@ export default function QuoteBuilderPage() {
                     htmlFor="location"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <MapPin className="w-4 h-4" />
-                    Project Location *
+                    <MapPin className="w-4 h-4 text-red-500" />
+                    Project Location
                   </Label>
                   <Input
                     id="location"
@@ -623,8 +745,8 @@ export default function QuoteBuilderPage() {
                     htmlFor="region"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <MapPin className="w-4 h-4" />
-                    Region *
+                    <MapPin className="w-4 h-4 text-red-500" />
+                    Region
                   </Label>
                   <Select
                     value={quoteData.region}
@@ -649,7 +771,7 @@ export default function QuoteBuilderPage() {
                     htmlFor="distanceKm"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <Truck className="w-4 h-4" />
+                    <Truck className="w-4 h-4 text-orange-500" />
                     Distance from site (KM)
                   </Label>
                   <Input
@@ -676,27 +798,36 @@ export default function QuoteBuilderPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-8"
+              className="mt-8 text-center"
             >
-              <Card className="border border-border bg-[#fcfdfd] dark:bg-[#111418]">
-                <CardContent className="p-6 text-center">
-                  <UploadCloud className="w-12 h-12 mx-auto mb-4" />
-                  <h3 className="text-lg mb-2">Upload Construction Plans</h3>
-                  <p className="text-gray-600 dark:text-gray-300 mb-4">
-                    Upload your construction plans for automatic room detection
-                    and measurements
-                  </p>
-                  <Button
-                    onClick={() =>
-                      navigate("/upload/plan", { state: { quoteData } })
-                    }
-                    className="rounded-full shadow-md hover:shadow-lg"
-                  >
-                    <UploadCloud className="w-4 h-4 mr-2" />
-                    Upload Plan
-                  </Button>
-                </CardContent>
-              </Card>
+              <UploadCloud className="w-12 h-12 mx-auto mb-4 text-[hsl(217,46%,20%)] dark:text-white" />
+              <h3 className="text-lg mb-2">Upload Construction Plans</h3>
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                Upload your construction plans for automatic room detection
+                and measurements
+              </p>
+              <Button
+                onClick={() =>
+                  validateStep(1) &&
+                  navigate("/upload/plan", { state: { quoteData } })
+                }
+                disabled={!validateStep(1)}
+                className="rounded-full shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <UploadCloud className="w-4 h-4 mr-2" />
+                Upload Plan
+              </Button>
+              {!validateStep(1) ? (
+                <p className="mt-3 text-xs text-gray-500 dark:text-[#7f8a97]">
+                  Fill in all project details above to unlock plan upload and
+                  the next step.
+                </p>
+              ) : (
+                <p className="mt-3 text-xs font-medium text-green-700 dark:text-green-400">
+                  Project details complete - continue from the QS Settings step
+                  in the steps panel.
+                </p>
+              )}
             </motion.div>
           </QuoteGuidanceSidebar>
         );
@@ -1118,13 +1249,14 @@ export default function QuoteBuilderPage() {
                 <>
                   {boqData.length > 0 && (
                     <div>
-                      <h3 className="text-lg mb-4">Bill of Quantities</h3>
+                      <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Bill of Quantities</h3>
+                      <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+                        Itemised breakdown by section
+                      </p>
                       {boqData.map((section, idx) => (
-                        <Card key={idx} className="mb-4">
-                          <CardHeader>
-                            <CardTitle>{section.title}</CardTitle>
-                          </CardHeader>
-                          <CardContent>
+                        <div key={idx} className="mb-4">
+                          <h4 className="text-base font-semibold tracking-tight text-gray-900 dark:text-white mb-2">{section.title}</h4>
+                          <div>
                             <Table>
                               <TableHeader>
                                 <TableRow>
@@ -1189,16 +1321,17 @@ export default function QuoteBuilderPage() {
                                 .reduce((sum, i) => sum + (i.amount || 0), 0)
                                 .toLocaleString()}
                             </div>
-                          </CardContent>
-                        </Card>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Labour and Total</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
+                  <div>
+                    <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Labour and Total</h3>
+                    <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+                      Labour, margins and cost summary
+                    </p>
+                    <div className="space-y-2">
                       <div className="flex justify-between">
                         <span>Labour</span>
                         <span>
@@ -1242,19 +1375,11 @@ export default function QuoteBuilderPage() {
                           KSh {calculation.preliminariesCost?.toLocaleString()}
                         </span>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total:</span>
                     <span>KSh {calculation.total_amount.toLocaleString()}</span>
-                  </div>
-                  <div className="flex space-x-4">
-                    <Button
-                      onClick={handleSaveQuote}
-                      className="flex-1 rounded-full"
-                    >
-                      Save Quote
-                    </Button>
                   </div>
                 </>
               ) : (
@@ -1262,11 +1387,21 @@ export default function QuoteBuilderPage() {
                   No calculation done. Click on calculate to generate quotation.
                 </div>
               )}
-              <div className="flex space-x-4">
+              <div className="flex items-center gap-3">
+                {calculation && (
+                  <Button
+                    onClick={handleSaveQuote}
+                    size="sm"
+                    className="rounded-full px-6 bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Save Quote
+                  </Button>
+                )}
                 <Button
                   onClick={handleCalculate}
                   disabled={calculationLoading}
-                  className="flex-1 rounded-full"
+                  size="sm"
+                  className="rounded-full px-6 bg-green-600 hover:bg-green-700 text-white"
                 >
                   {calculationLoading ? "Calculating..." : "Recalculate"}
                 </Button>
@@ -1280,61 +1415,89 @@ export default function QuoteBuilderPage() {
   };
 
   return (
-    <div className="min-h-screen animate-fade-in transition-colors duration-500">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <div className="flex sm:text-2xl text-xl font-bold text-foreground tracking-tight">
-            <BuildingIcon className="sm:w-7 sm:h-7 sm:mt-0 mt-1 mr-2 text-primary dark:text-white" />
-            <h2>Quote Builder</h2>
-          </div>
-          <p className="text-foreground tracking-tight mt-2">
-            Create accurate construction quotes with advanced calculations
-          </p>
-          <Stepper
+    <div className="min-h-screen animate-fade-in transition-colors duration-500 bg-white dark:bg-[#08090b]">
+      <div className="flex h-screen overflow-hidden">
+        {/* Right Sidebar - Steps Navigation */}
+        <aside className="w-80 flex-shrink-0 hidden lg:block h-screen sticky top-0 overflow-y-auto mr-2 p-4">
+          <VerticalStepper
             steps={steps}
             currentStep={currentStep}
             setCurrentStep={setCurrentStep}
             setDirection={setDirection}
             handleCalculate={handleCalculate}
+            goToStep={goToStep}
+            isStepUnlocked={isStepUnlocked}
           />
+        </aside>
+
+        {/* Mobile stepper - visible only on small screens */}
+        <div className="lg:hidden border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-[#08090b]">
+          <div className="p-4">
+            <div className="flex items-center gap-3 mb-4">
+              <BuildingIcon className="w-7 h-7 text-primary dark:text-white" />
+              <h2 className="text-xl font-bold text-foreground tracking-tight">Quote Builder</h2>
+            </div>
+            <Stepper
+              steps={steps}
+              currentStep={currentStep}
+              setCurrentStep={setCurrentStep}
+              setDirection={setDirection}
+              handleCalculate={handleCalculate}
+              goToStep={goToStep}
+              isStepUnlocked={isStepUnlocked}
+            />
+          </div>
         </div>
 
-        <div key={`step-${currentStep}`} className="mb-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 rounded-full bg-primary/20 dark:bg-primary text-primary-foreground">
-              {steps[currentStep - 1]?.icon}
-            </div>
-            <div>
-              <div className="text-lg font-semibold text-foreground">
-                {steps[currentStep - 1]?.name}
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8 lg:pr-20">
+          <div key={`step-${currentStep}`} className="max-w-4xl mx-auto">
+            {/* Form Card Wrapper - Glassmorphism like Auth page */}
+            <div className="bg-gray-100 dark:bg-[#10151c] border-2 border-gray-300 dark:border-white/15 rounded-none shadow-[0_24px_60px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.55)] p-6 md:p-8">
+              {/* Step Header - Top Left */}
+              <div className="mb-8">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#f0514e] to-[#d84315] flex items-center justify-center shadow-[0_4px_16px_rgba(240,81,78,0.35)]">
+                    {React.cloneElement(steps[currentStep - 1]?.icon, { className: "w-6 h-6 text-white" })}
+                  </div>
+                  <div>
+                    <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+                      {steps[currentStep - 1]?.name}
+                    </h1>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      Step {currentStep} of {steps.length}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                Step {currentStep} of {steps.length}
-              </div>
+
+              {renderStepContent()}
             </div>
           </div>
-          {renderStepContent()}
-        </div>
 
-        <div className="flex justify-between items-center mb-8">
-          <Button
-            onClick={prevStep}
-            variant="outline"
-            className="rounded-full px-6 bg-background shadow-md hover:shadow-lg"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Previous
-          </Button>
-          {currentStep < 10 && (
+          {/* Navigation Buttons (hidden on Project Details - use Upload + sidebar steps) */}
+          {currentStep !== 1 && (
+          <div className="fixed bottom-0 left-0 right-0 lg:relative lg:static flex justify-between items-center mb-8 p-4 lg:p-0 border-t border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-[#0f141b]/80 lg:bg-transparent lg:border-0 lg:backdrop-blur-sm z-50 max-w-7xl mx-auto">
             <Button
-              onClick={nextStep}
-              className="rounded-full px-6 shadow-md hover:shadow-lg"
+              onClick={prevStep}
+              variant="outline"
+              className="rounded-full px-6 bg-background shadow-md hover:shadow-lg"
             >
-              Next
-              <ArrowRight className="w-4 h-4 ml-2" />
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Previous
             </Button>
+            {currentStep < steps.length && (
+              <Button
+                onClick={nextStep}
+                className="rounded-full px-6 shadow-md hover:shadow-lg"
+              >
+                Next
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            )}
+          </div>
           )}
-        </div>
+        </main>
       </div>
 
       {/* Saved Quote Dialog */}
