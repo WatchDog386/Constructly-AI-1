@@ -48,6 +48,7 @@ export interface PrelimItem {
   description: string;
   amount: number;
   isHeader?: boolean;
+  source?: string;
 }
 export interface PrelimSection {
   title: string;

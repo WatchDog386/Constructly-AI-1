@@ -107,10 +107,39 @@ export function QuoteGuidanceSidebar({
             </DialogDescription>
           </DialogHeader>
 
+          {/* QS method & standards */}
+          {guidanceData?.method && (
+            <div className="mb-4 rounded-2xl border border-emerald-500/40 bg-emerald-600/10 p-4 space-y-3">
+              <h3 className="text-sm font-semibold text-white">
+                QS Method & Standards
+              </h3>
+              {(
+                [
+                  ["How it is measured", guidanceData.method.basis],
+                  ["Standard figures applied", guidanceData.method.standards],
+                  ["Prefilled for you", guidanceData.method.autoFill],
+                ] as const
+              ).map(([label, points]) =>
+                points.length > 0 ? (
+                  <div key={label}>
+                    <p className="text-xs font-medium text-emerald-200">
+                      {label}
+                    </p>
+                    <ul className="list-disc list-inside text-xs text-white space-y-0.5 mt-1">
+                      {points.map((p, i) => (
+                        <li key={i}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null,
+              )}
+            </div>
+          )}
+
           {/* Guidance items */}
-          {guidanceData && Object.keys(guidanceData).length > 0 ? (
+          {guidanceData && Object.keys(guidanceData.terms).length > 0 ? (
             <div className="space-y-4">
-              {Object.entries(guidanceData).map(([key, description]) => (
+              {Object.entries(guidanceData.terms).map(([key, description]) => (
                 <div
                   key={key}
                   className="space-y-1.5 pb-3 border-b text-white border-border/50 last:border-b-0"

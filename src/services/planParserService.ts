@@ -19,7 +19,7 @@ class PlanParserService {
     }
     this.genAI = new GoogleGenerativeAI(apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: "gemini-3.6-flash",
+      model: "gemini-2.5-flash",
       generationConfig: { responseMimeType: "application/json" },
     });
   }
@@ -356,6 +356,117 @@ bar_schedule array must be empty [] when using NORMAL_REBAR_MODE method.`
 - This indicates that rebar calculations will be based on reinforcement intensity formulas
 - bar_schedule array should be empty [] when using NORMAL_REBAR_MODE method`
 }
+════════════════════════════════════
+MEASUREMENT & NAMING PROTOCOL (APPLIES TO EVERYTHING BELOW)
+════════════════════════════════════
+ROOM NAMES ARE VERBATIM: copy each room/space label EXACTLY as written on
+the plan ("Bedroom 1", "Master Ensuite", "Kitchen", "DSQ"...). NEVER rename,
+translate, merge or paraphrase labels. Unlabelled spaces become
+"Unnamed Space 1", "Unnamed Space 2", ... with a location note.
+MEASURE TWICE, REPORT ONCE:
+- Read figured dimensions FIRST (dimension strings win over scaling).
+- Scale from the plan ONLY where no figured dimension exists, using the
+  stated scale; report values only, never the method.
+- All lengths in meters to 2 decimals; areas in m² to 2 decimals.
+- Room area MUST equal lengthM × widthM (reconcile before returning).
+- Cross-check: sum of room areas + wall footprints ≈ footprint area.
+  If the gap exceeds 10%, re-measure — do not paper over it.
+WINDOWS & DOORS: report a schedule — each DISTINCT size with count AND the
+rooms/walls it occurs in. Sizes must match plan labels; map to the closest
+allowed size only when the plan size is unlisted (see OPENINGS).
+EXTERNAL WALLS: measure per elevation (Front/Rear/Left/Right): length and
+height each, openings deducted per elevation, then totals. Totals must equal
+the sum of segments.
+BOQ COMPLETENESS CHECKLIST — a standard bill of quantities prices ALL of
+these. Extract every one present; return [] ONLY for a truly absent group
+(never omit a key):
+substructure: site clearance area, oversite excavation, foundation trenches
+(L×W×D each), disposal/cart-away, backfill/return-fill, hardcore, blinding,
+strip footing/pad/raft concrete (L×W×H each), ground slab (L×W×thickness),
+foundation walling (length×height×thickness), DPC/DPM;
+superstructure: columns, beams, ring beams, stairs, walling per wall type
+(net area after openings), lintels;
+roof: footprint, pitch, covering material + area, timber members, fascia,
+gutters/downpipes;
+openings: doors schedule (size×count×location×frame), windows schedule
+(size×count×location×frame×glazing), ironmongery where scheduled;
+finishes: floor per room (material+m²), internal walls (tiling m² wet areas;
+paint is auto-measured, do NOT emit paint items), external walls (cladding
+m²; plaster/paint auto-measured), ceiling per room (m²), joinery/wardrobes
+ONLY if drawn or scheduled;
+services: sanitary fixtures (type×count×location), soil/waste/rainwater runs,
+water storage; sockets, switches, lights (type×count×location), distribution
+boards, cable runs;
+preliminaries inputs: site area, floors, building footprint, storeys.
+════════════════════════════════════
+ROOMS SCHEDULE (REQUIRED FOR BOQ FINISHES)
+════════════════════════════════════
+Extract EVERY room/space shown on the floor plan(s), including wet areas,
+kitchens, stores, corridors, lobbies, verandahs, balconies, garages,
+staircases and circulation. One entry per space.
+For each room return: name, lengthM, widthM (internal clear dimensions in
+meters, from dimension lines or scaled from the plan), floor level, and —
+where a finishes schedule/legend exists — the specified floor, wall and
+ceiling finishes. Room areas must be consistent: lengthM × widthM.
+"rooms": [
+  {
+    "name": "Master Bedroom",
+    "lengthM": 4.2,
+    "widthM": 3.6,
+    "floor": "ground",
+    "floorFinish": "Ceramic Tiles",
+    "wallFinish": "Emulsion Paint",
+    "ceilingFinish": "Gypsum Board"
+  }
+]
+════════════════════════════════════
+FINISHES SCHEDULE (REQUIRED FOR STANDARD BOQ)
+════════════════════════════════════
+Return finishes under "finishes_calculations" using EXACTLY these five
+category keys: "flooring", "ceiling", "wall-finishes", "joinery", "external".
+Each item: { id, category, material, area (m² number), quantity (number),
+unit ("m²" | "m" | "pcs" | "kg" | "bag"), location }.
+COVERAGE RULES (inferable quantities — measure, do not guess blindly):
+- Flooring: one item per room from the rooms schedule (area = room area).
+  Wet areas (kitchen, bathrooms, toilets) → "Ceramic Tiles" unless the
+  schedule labels otherwise. Dry areas → labelled finish, else "Ceramic Tiles".
+- Ceiling: one item per room (area = room area). Material = labelled ceiling,
+  else "Gypsum Board 1.2x2.4m".
+- Wall-finishes: ONLY non-paint finishes actually seen or scheduled —
+  tiling ("Tile Cladding"), stone ("Stone Cladding"/"Cladding"), timber
+  ("Wood Paneling"), stucco ("Smooth Stucco"). NEVER emit paint items:
+  internal/external painting is measured automatically from net wall areas.
+  location MUST name the room or elevation, e.g. "Kitchen Walls",
+  "Front Elevation".
+- Joinery: wardrobes, cabinets, cupboards ONLY if drawn or scheduled —
+  never invent them. location names the room. NEVER emit door-paint items:
+  door painting is measured automatically from door openings.
+- External: apron/paving/verge areas ONLY if dimensioned on the plan.
+MATERIAL NAMES MUST MATCH EXACTLY (these are the app price-book names —
+any other spelling prices at zero):
+Flooring: ["Ceramic Tiles","Granite Tiles","Granite","Hardwood Wooden Panels","Cement paste (Niro finish)","PVC vinyl flooring","Epoxy flooring","Terrazzo","SPC flooring"]
+Ceiling: ["Gypsum Board 1.2x2.4m","PVC","Acoustic Tiles","Wood Panels","Exposed Concrete"]
+Wall: ["Tile Cladding","Stone Cladding","Cladding","Marble","Limestone","Marzella","Wall Master","Wood Paneling","Smooth Stucco","Gypsum Board","Fluted panels"]
+════════════════════════════════════
+EARTHWORKS (REQUIRED FOR STANDARD BOQ)
+════════════════════════════════════
+Return "earthworks": one item per activity below (omit only the activity
+with truly zero quantity). Each item: { id, type, lengthM, widthM, depthM,
+areaM2, volumeM3, material }.
+ACTIVITIES & TYPE ENUMS (type must match exactly):
+- "topsoil-removal": area = building footprint + 1.5 m working margin all
+  round, depth 0.15 m.
+- "oversite-excavation": footprint area, depth 0.2 m.
+- "foundation-excavation": trench length = foundation perimeter(s), width =
+  footing width + 0.3 m working space, depth = excavation depth (default
+  0.65 m for bungalows if not stated).
+- "disposal": volume = total excavation − backfill, cart-away.
+- "backfill": volume = excavation − (footing + foundation wall + slab
+  volumes), compacted in layers.
+- "hardcore": 0.3 m thick hand-packed hardcore under slab, area = slab area.
+- "blinding": 0.05 m (1:4:8) blinding under strip footing, area = footing area.
+Derive lengths/widths/depths from foundation details, wall dimensions and
+the rules above. Volumes: volumeM3 = lengthM × widthM × depthM.
 ════════════════════════════════════
 FINAL INSTRUCTION
 ════════════════════════════════════

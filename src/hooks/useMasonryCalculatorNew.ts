@@ -7,6 +7,10 @@ import { useMaterialPrices } from "./useMaterialPrices";
 import { RebarSize, REBAR_PROPERTIES } from "./useRebarCalculator";
 import { Material } from "./useQuoteCalculations";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  standardMasonryRate,
+  standardDPCRate,
+} from "@/utils/materialCatalog";
 
 type PriceMap = Record<RebarSize, number>;
 
@@ -1028,15 +1032,23 @@ export default function useMasonryCalculatorNew({
         regionalMultipliers,
       );
       if (!effectiveMaterial) return 0;
-      if (effectiveMaterial.type && effectiveMaterial.type.length > 0) {
+      if (
+        Array.isArray(effectiveMaterial.type) &&
+        effectiveMaterial.type.length > 0
+      ) {
         const type = specificType
           ? effectiveMaterial.type.find(
               (t: any) => t.name === specificType || t.type === specificType,
             )
           : effectiveMaterial.type[0];
-        return type?.price_kes || 0;
+        return (
+          type?.price_kes || standardMasonryRate(materialName, specificType)
+        );
       }
-      return effectiveMaterial.price_kes || 0;
+      return (
+        effectiveMaterial.price_kes ||
+        standardMasonryRate(materialName, specificType)
+      );
     },
     [
       materialBasePrices,
@@ -1053,8 +1065,8 @@ export default function useMasonryCalculatorNew({
       const dpcMaterial = materials.find((m) =>
         m.name?.toLowerCase().includes("dpc"),
       )?.type;
-      if (!dpcMaterial) return 0;
-      return dpcArea * (dpcMaterial[dpcType] || 0);
+      if (!dpcMaterial) return standardDPCRate(dpcType);
+      return dpcArea * (dpcMaterial[dpcType] || standardDPCRate(dpcType));
     },
     [materialBasePrices, materials],
   );

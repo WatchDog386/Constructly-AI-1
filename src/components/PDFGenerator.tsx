@@ -13,6 +13,7 @@ import {
   Link,
 } from "@react-pdf/renderer";
 import { BOQSection, BOQItem, MaterialBreakdown } from "@/types/boq";
+import type { BOQCustomization } from "@/types/boqCustomization";
 import {
   AdvancedMaterialExtractor,
   CategorizedMaterial,
@@ -587,6 +588,7 @@ interface PDFGeneratorProps {
   labour: number;
   permits: number;
   isClientExport?: boolean;
+  customization?: BOQCustomization;
 }
 interface EquipmentItem {
   name: string;
@@ -654,7 +656,41 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
   labour = 0,
   permits = 0,
   isClientExport = false,
+  customization,
 }) => {
+  // ---- BOQ Studio theming (optional; fully backward compatible) ----
+  const themePrimary = customization?.primary || "#3B82F6";
+  const themeSecondary = customization?.secondary || "#1E40AF";
+  const effectiveClientExport = customization?.isClientExport ?? isClientExport;
+  const fontBase =
+    customization?.fontSize === "small"
+      ? 9
+      : customization?.fontSize === "large"
+        ? 11
+        : 10;
+  const titleSize =
+    customization?.fontSize === "small"
+      ? 16
+      : customization?.fontSize === "large"
+        ? 20
+        : 18;
+  const show = (key: keyof NonNullable<BOQCustomization["sections"]>) =>
+    customization ? customization.sections[key] : true;
+  const brand = customization?.branding;
+  const logoUrl = brand?.logoUrl || projectInfo.logoUrl || "";
+  const companyName = brand?.companyName || projectInfo.companyName || "";
+  const companyTagline =
+    brand?.companyTagline || projectInfo.companyTagline || "";
+  const consultant = brand?.consultant || projectInfo.consultant || "";
+  const contractor = brand?.contractor || projectInfo.contractor || "";
+  const showLogo = brand ? brand.showLogo : true;
+  const showFooter = brand ? brand.showFooter : true;
+  const showPageNumbers = brand ? brand.showPageNumbers : true;
+  const footerText = brand?.footerText || "";
+  const headerStyle = customization?.headerStyle || "classic";
+  const tableStyle = customization?.tableStyle || "bordered";
+  const rowPad = tableStyle === "compact" ? 3 : 5;
+  const customPages = customization?.customPages || [];
   const nonEmptySections = useMemo(() => {
     return boqData?.filter((section) => {
       const hasNonHeaderItems = section.items.some((item) => !item.isHeader);
@@ -717,7 +753,9 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
   const renderAdditionalCostDetails = () => {
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ADDITIONAL COST DETAILS</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>
+          ADDITIONAL COST DETAILS
+        </Text>
 
         <View style={styles.table}>
           <View style={styles.tableRow}>
@@ -766,7 +804,7 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
             </Text>
           </View>
 
-          {!isClientExport && (
+          {!effectiveClientExport && (
             <View style={styles.tableRow}>
               <Text style={[styles.tableColDescription, { width: "70%" }]}>
                 Profit:
@@ -777,7 +815,7 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
             </View>
           )}
 
-          {!isClientExport && (
+          {!effectiveClientExport && (
             <View style={styles.tableRow}>
               <Text style={[styles.tableColDescription, { width: "70%" }]}>
                 Transport Cost:
@@ -793,59 +831,46 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
   };
   const renderEquipmentPage = (equipment: EquipmentItem[]) => {
     if (!equipment || equipment.length === 0) return null;
-    if (isClientExport) return null;
+    if (effectiveClientExport) return null;
     return (
-      <Page key="equipment-page" style={styles.page}>
+      <Page key="equipment-page" style={[styles.page, { fontSize: fontBase }]}>
         <CompanyHeader />
         {renderEquipmentSummary(equipment)}
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
     );
   };
   const renderSubcontractorsPage = (subcontractors: Subcontractor[]) => {
     if (!subcontractors || subcontractors.length === 0) return null;
-    if (isClientExport) return null;
+    if (effectiveClientExport) return null;
     return (
-      <Page key="subcontractors-page" style={styles.page}>
+      <Page
+        key="subcontractors-page"
+        style={[styles.page, { fontSize: fontBase }]}
+      >
         <CompanyHeader />
         {renderSubcontractorsSummary(subcontractors)}
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
     );
   };
   const renderAddonsPage = (addons: Addon[]) => {
     if (!addons || addons.length === 0) return null;
     return (
-      <Page key="addons-page" style={styles.page}>
+      <Page key="addons-page" style={[styles.page, { fontSize: fontBase }]}>
         <CompanyHeader />
         {renderAddonsSummary(addons)}
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
     );
   };
   const renderServicesPage = (services: AdditionalService[]) => {
     if (!services || services.length === 0) return null;
     return (
-      <Page key="services-page" style={styles.page}>
+      <Page key="services-page" style={[styles.page, { fontSize: fontBase }]}>
         <CompanyHeader />
         {renderServicesSummary(services)}
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
     );
   };
@@ -889,13 +914,25 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
 
     // Render all materials in a single page with one consolidated table
     return (
-      <Page size="A4" style={styles.page}>
+      <Page size="A4" style={[styles.page, { fontSize: fontBase }]}>
         <CompanyHeader />
-        <Text style={styles.materialScheduleTitle}>MATERIAL SCHEDULE</Text>
+        <Text
+          style={[
+            styles.materialScheduleTitle,
+            { backgroundColor: themePrimary },
+          ]}
+        >
+          MATERIAL SCHEDULE
+        </Text>
 
         <View style={styles.materialScheduleTable}>
           {/* Master header for all items */}
-          <View style={styles.materialScheduleHeaderRow}>
+          <View
+            style={[
+              styles.materialScheduleHeaderRow,
+              { backgroundColor: themeSecondary },
+            ]}
+          >
             <Text style={styles.materialScheduleColHeaderItem}>Item</Text>
             <Text style={styles.materialScheduleColHeaderDescription}>
               Description
@@ -912,7 +949,10 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
               // Category header
               <View
                 key={`category-header-${category}`}
-                style={styles.materialCategoryHeaderRow}
+                style={[
+                  styles.materialCategoryHeaderRow,
+                  { backgroundColor: themePrimary },
+                ]}
               >
                 <Text style={styles.materialCategoryHeaderText}>
                   {category.toUpperCase()}
@@ -944,18 +984,21 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
         </View>
 
         {/* Grand total */}
-        <View style={styles.grandTotalRow}>
-          <Text style={styles.grandTotalLabel}>TOTAL MATERIALS COST:</Text>
-          <Text style={styles.grandTotalValue}>
+        <View
+          style={[
+            styles.grandTotalRow,
+            { borderTopColor: themePrimary, borderTopWidth: 2 },
+          ]}
+        >
+          <Text style={[styles.grandTotalLabel, { color: themeSecondary }]}>
+            TOTAL MATERIALS COST:
+          </Text>
+          <Text style={[styles.grandTotalValue, { color: themeSecondary }]}>
             {formatCurrency(materialsTotal)}
           </Text>
         </View>
 
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
     );
   };
@@ -1010,42 +1053,155 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
     return chunks;
   };
   const CompanyHeader = () => (
-    <View style={styles.companyHeader}>
-      {projectInfo.logoUrl ? (
-        <Image style={styles.logoContainer} source={projectInfo.logoUrl} />
-      ) : projectInfo.companyName ? (
-        <View style={styles.logoContainer}>
-          <Text style={styles.logoText}>
-            {projectInfo.companyName
-              .split(" ")
-              .map((word) => word[0])
-              .join("")
-              .toUpperCase()}
-          </Text>
-        </View>
+    <View
+      style={[
+        styles.companyHeader,
+        headerStyle === "modern"
+          ? {
+              backgroundColor: themePrimary,
+              marginLeft: -15,
+              marginRight: -15,
+              marginTop: -15,
+              paddingLeft: 15,
+              paddingRight: 15,
+              paddingTop: 12,
+              paddingBottom: 12,
+              borderBottomWidth: 0,
+            }
+          : headerStyle === "minimal"
+            ? { borderBottomWidth: 0, marginBottom: 8, paddingBottom: 4 }
+            : undefined,
+      ]}
+    >
+      {showLogo ? (
+        logoUrl ? (
+          <Image style={styles.logoContainer} source={logoUrl} />
+        ) : companyName ? (
+          <View
+            style={[styles.logoContainer, { backgroundColor: themePrimary }]}
+          >
+            <Text style={styles.logoText}>
+              {companyName
+                .split(" ")
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase()}
+            </Text>
+          </View>
+        ) : null
       ) : null}
 
-      {(projectInfo.companyName || projectInfo.companyTagline) && (
+      {(companyName || companyTagline) && (
         <View style={styles.companyInfo}>
-          {projectInfo.companyName && (
-            <Text style={styles.companyName}>{projectInfo.companyName}</Text>
+          {companyName && (
+            <Text
+              style={[
+                styles.companyName,
+                headerStyle === "modern" ? { color: "#FFFFFF" } : undefined,
+              ]}
+            >
+              {companyName}
+            </Text>
           )}
-          {projectInfo.companyTagline && (
-            <Text style={styles.companyTagline}>
-              {projectInfo.companyTagline}
+          {companyTagline && (
+            <Text
+              style={[
+                styles.companyTagline,
+                headerStyle === "modern" ? { color: "#FFFFFF" } : undefined,
+              ]}
+            >
+              {companyTagline}
             </Text>
           )}
         </View>
       )}
     </View>
   );
+  const DocFooter = () => {
+    if (!showFooter) return null;
+    return (
+      <View style={styles.boqFooter} fixed>
+        {showPageNumbers ? (
+          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
+        ) : (
+          <Text>{footerText || projectInfo.title}</Text>
+        )}
+        <Text>{footerText || projectInfo.title}</Text>
+        <Text>{projectInfo.clientName}</Text>
+      </View>
+    );
+  };
+  const CoverHeader = () => {
+    if (headerStyle === "modern") {
+      return (
+        <View
+          style={{
+            backgroundColor: themePrimary,
+            marginLeft: -25,
+            marginRight: -25,
+            marginTop: -25,
+            paddingTop: 28,
+            paddingBottom: 22,
+            paddingLeft: 25,
+            paddingRight: 25,
+            marginBottom: 15,
+          }}
+        >
+          <Text
+            style={{ fontSize: titleSize, fontWeight: "bold", color: "#FFFFFF", textAlign: "center", marginBottom: 4 }}
+          >
+            BILL OF QUANTITIES
+          </Text>
+          <Text style={{ fontSize: 12, color: "#FFFFFF", textAlign: "center", marginBottom: 6 }}>
+            FOR
+          </Text>
+          <Text style={{ fontSize: titleSize, fontWeight: "bold", color: "#FFFFFF", textAlign: "center" }}>
+            {(projectInfo.title || "PROJECT").toUpperCase()}
+          </Text>
+          <Text style={{ fontSize: 12, color: "#FFFFFF", textAlign: "center", marginTop: 6 }}>
+            {projectInfo.clientName || "CLIENT"} · {projectInfo.location || ""}
+          </Text>
+        </View>
+      );
+    }
+    if (headerStyle === "minimal") {
+      return (
+        <View style={{ marginBottom: 15 }}>
+          <Text style={{ fontSize: titleSize, fontWeight: "bold", color: "#111827" }}>
+            Bill of Quantities
+          </Text>
+          <Text style={{ fontSize: 12, color: "#4B5563", marginTop: 4 }}>
+            {projectInfo.title || "PROJECT"} — {projectInfo.clientName || "CLIENT"}
+          </Text>
+          <Text style={{ fontSize: 10, color: "#6B7280", marginTop: 2 }}>
+            {projectInfo.location || ""}
+            {projectInfo.boqReference ? ` · ${projectInfo.boqReference}` : ""}
+          </Text>
+        </View>
+      );
+    }
+    return (
+      <View style={styles.header}>
+        <Text style={[styles.title, { fontSize: titleSize }]}>
+          BILL OF QUANTITIES
+        </Text>
+        <Text style={styles.subtitle}>FOR</Text>
+        <Text style={[styles.title, { fontSize: titleSize }]}>
+          {projectInfo.title || "PROJECT"}
+        </Text>
+        <Text style={styles.subtitle}>FOR</Text>
+        <Text style={styles.subtitle}>{projectInfo.clientName || "CLIENT"}</Text>
+        <Text style={styles.subtitle}>({projectInfo.location || "LOCATION"})</Text>
+      </View>
+    );
+  };
   const renderEquipmentSummary = (equipment: EquipmentItem[]) => {
     if (!equipment || equipment.length === 0) return null;
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>EQUIPMENT SUMMARY</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>EQUIPMENT SUMMARY</Text>
         <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
+          <View style={[styles.tableHeaderRow, { backgroundColor: themeSecondary }]}>
             <Text style={[styles.tableColHeader, { width: "70%" }]}>
               EQUIPMENT
             </Text>
@@ -1081,9 +1237,9 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
     if (!services || services.length === 0) return null;
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ADDITIONAL SERVICES</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>ADDITIONAL SERVICES</Text>
         <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
+          <View style={[styles.tableHeaderRow, { backgroundColor: themeSecondary }]}>
             <Text style={[styles.tableColHeader, { width: "70%" }]}>
               SERVICE
             </Text>
@@ -1119,9 +1275,9 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
     if (!subcontractors || subcontractors.length === 0) return null;
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>SUBCONTRACTORS</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>SUBCONTRACTORS</Text>
         <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
+          <View style={[styles.tableHeaderRow, { backgroundColor: themeSecondary }]}>
             <Text style={[styles.tableColHeader, { width: "40%" }]}>
               SUBCONTRACTOR
             </Text>
@@ -1171,9 +1327,9 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
     if (!addons || addons.length === 0) return null;
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>ADDITIONAL ITEMS</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>ADDITIONAL ITEMS</Text>
         <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
+          <View style={[styles.tableHeaderRow, { backgroundColor: themeSecondary }]}>
             <Text style={[styles.tableColHeader, { width: "70%" }]}>ITEM</Text>
             <Text style={[styles.tableColHeader, { width: "30%" }]}>
               COST (KSh)
@@ -1207,7 +1363,7 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
     if (!summary) return null;
     return (
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>COST BREAKDOWN SUMMARY</Text>
+        <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>COST BREAKDOWN SUMMARY</Text>
 
         <View style={styles.table}>
           <View style={[styles.tableRow, styles.headerRow]}>
@@ -1349,7 +1505,7 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
             style={[
               styles.tableRow,
               styles.headerRow,
-              { backgroundColor: "#3B82F6" },
+              { backgroundColor: themePrimary },
             ]}
           >
             <Text
@@ -1375,86 +1531,108 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
   };
   return (
     <Document>
-      <Page size="A4" style={styles.prelimPage}>
-        <CompanyHeader />
-
-        <View style={styles.header}>
-          <Text style={styles.title}>BILL OF QUANTITIES</Text>
-          <Text style={styles.subtitle}>FOR</Text>
-          <Text style={styles.title}>{projectInfo.title || "PROJECT"}</Text>
-          <Text style={styles.subtitle}>FOR</Text>
-          <Text style={styles.subtitle}>
-            {projectInfo.clientName || "CLIENT"}
-          </Text>
-          <Text style={styles.subtitle}>
-            ({projectInfo.location || "LOCATION"})
-          </Text>
-        </View>
-
-        <View style={styles.projectInfoContainer}>
-          <Text style={styles.prelimSubtitle}>PROJECT INFORMATION:</Text>
-          <View style={styles.projectInfoRow}>
-            <Text style={styles.projectInfoLabel}>Client:</Text>
-            <Text style={styles.projectInfoValue}>
-              {projectInfo.clientName || "Not provided"}
-            </Text>
-          </View>
-          <View style={styles.projectInfoRow}>
-            <Text style={styles.projectInfoLabel}>Location:</Text>
-            <Text style={styles.projectInfoValue}>
-              {projectInfo.location || "Not provided"}
-            </Text>
-          </View>
-          <View style={styles.projectInfoRow}>
-            <Text style={styles.projectInfoLabel}>Project Type:</Text>
-            <Text style={styles.projectInfoValue}>
-              {projectInfo.projectType || "Not provided"}
-            </Text>
-          </View>
-          {projectInfo.consultant && (
-            <View style={styles.projectInfoRow}>
-              <Text style={styles.projectInfoLabel}>Consultant:</Text>
-              <Text style={styles.projectInfoValue}>
-                {projectInfo.consultant}
-              </Text>
-            </View>
-          )}
-          {projectInfo.contractor && (
-            <View style={styles.projectInfoRow}>
-              <Text style={styles.projectInfoLabel}>Contractor:</Text>
-              <Text style={styles.projectInfoValue}>
-                {projectInfo.contractor}
-              </Text>
-            </View>
-          )}
-          <View style={styles.projectInfoRow}>
-            <Text style={styles.projectInfoLabel}>Date:</Text>
-            <Text style={styles.projectInfoValue}>
-              {projectInfo.date || "Not provided"}
-            </Text>
-          </View>
-        </View>
-
-        <Text
-          style={styles.pageNumber}
-          render={({ pageNumber, totalPages }) =>
-            `Page ${pageNumber} of ${totalPages}`
-          }
-          fixed
-        />
-      </Page>
-
-      {preliminariesData.length > 0 && (
-        <Page size="A4" style={styles.prelimPage}>
+      {show("coverPage") && (
+        <Page size="A4" style={[styles.prelimPage, { fontSize: fontBase }]}>
           <CompanyHeader />
 
-          {/* Remove this duplicate title mapping - it shows all titles at once */}
-          {/* {preliminariesData.map((items, index) => (
-      <Text style={styles.prelimTitle}>{items.title}</Text>
-    ))} */}
+          <CoverHeader />
+
+          <View style={styles.projectInfoContainer}>
+            <Text
+              style={[
+                styles.prelimSubtitle,
+                { borderLeftColor: themePrimary },
+              ]}
+            >
+              PROJECT INFORMATION:
+            </Text>
+            <View style={styles.projectInfoRow}>
+              <Text style={styles.projectInfoLabel}>Client:</Text>
+              <Text style={styles.projectInfoValue}>
+                {projectInfo.clientName || "Not provided"}
+              </Text>
+            </View>
+            <View style={styles.projectInfoRow}>
+              <Text style={styles.projectInfoLabel}>Location:</Text>
+              <Text style={styles.projectInfoValue}>
+                {projectInfo.location || "Not provided"}
+              </Text>
+            </View>
+            <View style={styles.projectInfoRow}>
+              <Text style={styles.projectInfoLabel}>Project Type:</Text>
+              <Text style={styles.projectInfoValue}>
+                {projectInfo.projectType || "Not provided"}
+              </Text>
+            </View>
+            {consultant && (
+              <View style={styles.projectInfoRow}>
+                <Text style={styles.projectInfoLabel}>Consultant:</Text>
+                <Text style={styles.projectInfoValue}>{consultant}</Text>
+              </View>
+            )}
+            {contractor && (
+              <View style={styles.projectInfoRow}>
+                <Text style={styles.projectInfoLabel}>Contractor:</Text>
+                <Text style={styles.projectInfoValue}>{contractor}</Text>
+              </View>
+            )}
+            <View style={styles.projectInfoRow}>
+              <Text style={styles.projectInfoLabel}>Date:</Text>
+              <Text style={styles.projectInfoValue}>
+                {projectInfo.date || "Not provided"}
+              </Text>
+            </View>
+            {projectInfo.boqReference && (
+              <View style={styles.projectInfoRow}>
+                <Text style={styles.projectInfoLabel}>BOQ Ref:</Text>
+                <Text style={styles.projectInfoValue}>
+                  {projectInfo.boqReference}
+                </Text>
+              </View>
+            )}
+            {projectInfo.drawingReference && (
+              <View style={styles.projectInfoRow}>
+                <Text style={styles.projectInfoLabel}>Drawing Ref:</Text>
+                <Text style={styles.projectInfoValue}>
+                  {projectInfo.drawingReference}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {showPageNumbers && (
+            <Text
+              style={styles.pageNumber}
+              render={({ pageNumber, totalPages }) =>
+                `Page ${pageNumber} of ${totalPages}`
+              }
+              fixed
+            />
+          )}
+          <DocFooter />
+        </Page>
+      )}
+
+      {show("preliminaries") && preliminariesData.length > 0 && (
+        <Page size="A4" style={[styles.prelimPage, { fontSize: fontBase }]}>
+          <CompanyHeader />
+
+          <Text
+            style={[
+              styles.prelimTitle,
+              { borderBottomColor: themePrimary },
+            ]}
+          >
+            PRELIMINARIES
+          </Text>
 
           <View style={styles.table}>
-            <View style={[styles.tableRow, styles.tableHeaderRow]}>
+            <View
+              style={[
+                styles.tableRow,
+                { backgroundColor: themeSecondary },
+              ]}
+            >
               <Text style={[styles.tableColHeader, { width: "10%" }]}>
                 ITEM
               </Text>
@@ -1556,37 +1734,41 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
             </View>
           </View>
 
-          <Text
-            style={styles.pageNumber}
-            render={({ pageNumber, totalPages }) =>
-              `Page ${pageNumber} of ${totalPages}`
-            }
-            fixed
-          />
+          <DocFooter />
+          {showPageNumbers && (
+            <Text
+              style={styles.pageNumber}
+              render={({ pageNumber, totalPages }) =>
+                `Page ${pageNumber} of ${totalPages}`
+              }
+              fixed
+            />
+          )}
         </Page>
       )}
 
-      {nonEmptySections.map((section, sectionIndex) => {
+      {show("boqTables") &&
+        nonEmptySections.map((section, sectionIndex) => {
         const displayItems = section.items;
         const sectionTotal = calculateSectionTotal(section.items);
         const itemChunks = chunkArray(displayItems, 20);
         return itemChunks.map((chunk, chunkIndex) => (
           <Page
             size="A4"
-            style={styles.page}
+            style={[styles.page, { fontSize: fontBase }]}
             key={`section-${sectionIndex}-chunk-${chunkIndex}`}
           >
             <CompanyHeader />
 
             {chunkIndex === 0 && (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>{section.title}</Text>
+                <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>{section.title}</Text>
               </View>
             )}
 
             <View style={styles.table}>
               {chunkIndex === 0 && (
-                <View style={styles.tableHeaderRow}>
+                <View style={[styles.tableHeaderRow, { backgroundColor: themeSecondary }]}>
                   <Text style={[styles.tableColHeader, { width: "12%" }]}>
                     ITEM
                   </Text>
@@ -1611,6 +1793,10 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
               )}
 
               {chunk.map((item, itemIndex) => {
+                const striped =
+                  tableStyle === "striped" &&
+                  !item.isHeader &&
+                  itemIndex % 2 === 1;
                 if (item.isHeader) {
                   return (
                     <View
@@ -1637,7 +1823,11 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
                 }
                 return (
                   <View
-                    style={styles.tableRow}
+                    style={[
+                      styles.tableRow,
+                      striped ? { backgroundColor: "#F8FAFC" } : undefined,
+                      tableStyle === "compact" ? { minHeight: 14 } : undefined,
+                    ]}
                     key={`item-${sectionIndex}-${chunkIndex}-${itemIndex}`}
                   >
                     <Text style={[styles.tableCol, { width: "12%" }]}>
@@ -1677,28 +1867,29 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
               </View>
             )}
 
-            <View style={styles.boqFooter} fixed>
-              <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-              <Text>{projectInfo.title}</Text>
-              <Text>{projectInfo.clientName}</Text>
-            </View>
+            <DocFooter />
           </Page>
         ));
       })}
 
-      {consolidatedMaterials.length > 0 &&
+      {show("materialSchedule") &&
+        consolidatedMaterials.length > 0 &&
         renderConsolidatedMaterials(consolidatedMaterials)}
 
-      {renderSubcontractorsPage(subcontractors)}
+      {show("equipment") && renderEquipmentPage(equipmentItems)}
+      {show("services") && renderServicesPage(additionalServices)}
+      {show("subcontractors") && renderSubcontractorsPage(subcontractors)}
+      {show("addons") && renderAddonsPage(addons)}
 
-      <Page size="A4" style={styles.page}>
+      {show("costSummary") && (
+        <Page size="A4" style={[styles.page, { fontSize: fontBase }]}>
         <CompanyHeader />
         <View style={styles.header}>
           <Text style={styles.title}>COMPREHENSIVE COST SUMMARY</Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>COST BREAKDOWN</Text>
+          <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>COST BREAKDOWN</Text>
 
           <View style={styles.table}>
             {preliminariesData.length > 0 && (
@@ -1758,7 +1949,7 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
 
         {calculationSummary && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>ADDITIONAL COSTS & MARGINS</Text>
+            <Text style={[styles.sectionTitle, { backgroundColor: themePrimary }]}>ADDITIONAL COSTS & MARGINS</Text>
 
             <View style={styles.table}>
               {calculationSummary.overhead_amount > 0 && (
@@ -1841,8 +2032,10 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
         )}
 
         <View style={[styles.section, { marginTop: 10 }]}>
-          <View style={[styles.table, { border: "2pt solid #3B82F6" }]}>
-            <View style={[styles.tableRow, { backgroundColor: "#3B82F6" }]}>
+          <View
+            style={[styles.table, { border: `2pt solid ${themePrimary}` }]}
+          >
+            <View style={[styles.tableRow, { backgroundColor: themePrimary }]}>
               <Text
                 style={[
                   styles.tableColDescription,
@@ -1875,13 +2068,21 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
           </View>
         </View>
 
+        {show("additionalCostDetails") && renderAdditionalCostDetails()}
+
         <View style={[styles.section, { marginTop: 15 }]}>
-          <Text style={[styles.prelimSubtitle, { marginBottom: 5 }]}>
+          <Text
+            style={[
+              styles.prelimSubtitle,
+              { marginBottom: 5, borderLeftColor: themePrimary },
+            ]}
+          >
             SUMMARY NOTES:
           </Text>
           <Text style={[styles.prelimContent, { fontSize: 9 }]}>
             • All amounts are in Kenyan Shillings (KES)
             {calculationSummary &&
+              !effectiveClientExport &&
               ` • Includes ${
                 calculationSummary.percentages?.[0]?.profit || 0
               }% profit margin`}
@@ -1889,24 +2090,39 @@ const PDFGenerator: React.FC<PDFGeneratorProps> = ({
               calculationSummary.percentages?.[0]?.contingency > 0 &&
               ` • Includes ${calculationSummary.percentages?.[0]?.contingency}% contingency`}
             • Valid for 30 days from {projectInfo.date || "date of issue"}
+            {footerText ? ` • ${footerText}` : ""}
           </Text>
           <Text style={[styles.boldText, { marginBottom: 5 }]}>
             Made using{" "}
             <Link
               src="https://jtechai.vercel.app"
-              style={{ color: "#3b82f6", textDecoration: "none" }} // your "text-primary"
+              style={{ color: themePrimary, textDecoration: "none" }}
             >
               JTech AI
             </Link>
           </Text>
         </View>
 
-        <View style={styles.boqFooter} fixed>
-          <Text render={({ pageNumber }) => `Page ${pageNumber}`} />
-          <Text>{projectInfo.title}</Text>
-          <Text>{projectInfo.clientName}</Text>
-        </View>
+        <DocFooter />
       </Page>
+      )}
+
+      {customPages.map((p) => (
+        <Page
+          key={p.id}
+          size="A4"
+          style={[styles.prelimPage, { fontSize: fontBase }]}
+        >
+          <CompanyHeader />
+          <Text
+            style={[styles.prelimTitle, { borderBottomColor: themePrimary }]}
+          >
+            {p.title.toUpperCase()}
+          </Text>
+          <Text style={styles.prelimContent}>{p.content}</Text>
+          <DocFooter />
+        </Page>
+      ))}
     </Document>
   );
 };

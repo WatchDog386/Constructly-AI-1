@@ -25,6 +25,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Search, Download, Plus, Trash2, Edit } from "lucide-react";
 import useFlooringCalculator from "@/hooks/useFlooringCalculator";
 import type { FinishElement } from "@/hooks/useUniversalFinishesCalculator";
+import {
+  standardFloorRate,
+  standardSkirtingRate,
+} from "@/utils/materialCatalog";
 
 // ----------------------------------------------------------------------
 // Constants and helper functions (memoized inside component)
@@ -618,87 +622,82 @@ export default function FlooringCalculator({
     <div className="space-y-6">
       {/* Screeding Base */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Screeding Base</h3>
           <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Set base layer thickness for tiled floors
           </p>
-        
-        <div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="screed-area">Screeding Area (m²)</Label>
-              <Input
-                id="screed-area"
-                type="number"
-                min="0"
-                step="0.01"
-                value={screeningBase.area}
-                onChange={(e) =>
-                  handleScreeningBaseChange(
-                    "area",
-                    parseFloat(e.target.value) || 0,
-                  )
-                }
-                className="mt-2"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                {quote?.concrete_rows?.find(
-                  (f: any) =>
-                    f.element === "slab" &&
-                    f.name?.toLowerCase().includes("ground"),
-                )?.slabArea
-                  ? "Auto-filled from ground floor slab (editable)"
-                  : "Enter ground floor area"}
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="screed-thickness">Thickness (mm)</Label>
-              <Input
-                id="screed-thickness"
-                type="number"
-                min="10"
-                max="200"
-                step="10"
-                value={screeningBase.thickness}
-                onChange={(e) =>
-                  handleScreeningBaseChange(
-                    "thickness",
-                    parseFloat(e.target.value) || 50,
-                  )
-                }
-                className="mt-2"
-              />
-              <p className="text-xs text-gray-500 mt-1">Default: 50mm</p>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="screed-area">Screeding Area (m²)</Label>
+            <Input
+              id="screed-area"
+              type="number"
+              min="0"
+              step="0.01"
+              value={screeningBase.area}
+              onChange={(e) =>
+                handleScreeningBaseChange(
+                  "area",
+                  parseFloat(e.target.value) || 0,
+                )
+              }
+              className="mt-2"
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              {quote?.concrete_rows?.find(
+                (f: any) =>
+                  f.element === "slab" &&
+                  f.name?.toLowerCase().includes("ground"),
+              )?.slabArea
+                ? "Auto-filled from ground floor slab (editable)"
+                : "Enter ground floor area"}
+            </p>
           </div>
-          {screeningBase.area > 0 && (
-            <div className="space-y-4 mt-6">
-              <h3 className="text-sm text-slate-700 dark:text-slate-300">
-                Screeding Materials (Base Layer)
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/20">
-                <div>
-                  <div className="text-xs font-bold">Cement Bags (50kg)</div>
-                  <div className="text-2xl font-bold text-green-700 dark:text-green-400 mt-2">
-                    {screeningBase.cementBags}
-                  </div>
+          <div>
+            <Label htmlFor="screed-thickness">Thickness (mm)</Label>
+            <Input
+              id="screed-thickness"
+              type="number"
+              min="10"
+              max="200"
+              step="10"
+              value={screeningBase.thickness}
+              onChange={(e) =>
+                handleScreeningBaseChange(
+                  "thickness",
+                  parseFloat(e.target.value) || 50,
+                )
+              }
+              className="mt-2"
+            />
+            <p className="text-xs text-gray-500 mt-1">Default: 50mm</p>
+          </div>
+        </div>
+        {screeningBase.area > 0 && (
+          <div className="space-y-4 mt-6">
+            <h3 className="text-sm text-slate-700 dark:text-slate-300">
+              Screeding Materials (Base Layer)
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-lg bg-primary/10 dark:bg-primary/20 border border-primary/20">
+              <div>
+                <div className="text-xs font-bold">Cement Bags (50kg)</div>
+                <div className="text-2xl font-bold text-green-700 dark:text-green-400 mt-2">
+                  {screeningBase.cementBags}
                 </div>
-                <div>
-                  <div className="text-xs font-bold">Screed Volume (m³)</div>
-                  <div className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-2">
-                    {screeningBase.screedVolume}
-                  </div>
+              </div>
+              <div>
+                <div className="text-xs font-bold">Screed Volume (m³)</div>
+                <div className="text-2xl font-bold text-amber-700 dark:text-amber-400 mt-2">
+                  {screeningBase.screedVolume}
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Floor Finishes */}
       <div>
-        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Floor Finishes</h3>
@@ -720,338 +719,331 @@ export default function FlooringCalculator({
               </Button>
             </div>
           </div>
-        
-        <div>
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <Label htmlFor="search" className="sr-only">
-                Search
-              </Label>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex-1">
+            <Label htmlFor="search" className="sr-only">
+              Search
+            </Label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="search"
+                placeholder="Search materials..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Edit Form */}
+        {editingId && editForm && (
+          <div>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Flooring Item</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <Label htmlFor="edit-material">Material</Label>
+                <Select
+                  value={editForm.material}
+                  onValueChange={(value) =>
+                    handleEditFormChange("material", value)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FLOORING_MATERIALS.map((material) => (
+                      <SelectItem key={material} value={material}>
+                        {material}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-location">Location (Optional)</Label>
                 <Input
-                  id="search"
-                  placeholder="Search materials..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
+                  id="edit-location"
+                  value={editForm.location || ""}
+                  onChange={(e) =>
+                    handleEditFormChange("location", e.target.value)
+                  }
+                  placeholder="e.g., Living Room, Kitchen"
                 />
               </div>
-            </div>
-          </div>
-
-          {/* Edit Form */}
-          {editingId && editForm && (
-            <div>
-              
-                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Flooring Item</h3>
-              
               <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div>
-                    <Label htmlFor="edit-material">Material</Label>
-                    <Select
-                      value={editForm.material}
-                      onValueChange={(value) =>
-                        handleEditFormChange("material", value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {FLOORING_MATERIALS.map((material) => (
-                          <SelectItem key={material} value={material}>
-                            {material}
+                <Label htmlFor="edit-quantity">Quantity (m²)</Label>
+                <Input
+                  id="edit-quantity"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.quantity}
+                  onChange={(e) =>
+                    handleEditFormChange(
+                      "quantity",
+                      parseFloat(e.target.value) || 0,
+                    )
+                  }
+                />
+              </div>
+              {(editForm.material === "Ceramic Tiles" ||
+                editForm.material === "Granite Tiles") && (
+                <div>
+                  <Label htmlFor="edit-tile-size">Tile Size</Label>
+                  <Select
+                    value={editForm.tileSize}
+                    onValueChange={(value) =>
+                      handleEditFormChange("tileSize", value)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TILE_SIZE_FACTORS).map(
+                        ([key, data]) => (
+                          <SelectItem key={key} value={key}>
+                            {data.label}
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-location">Location (Optional)</Label>
-                    <Input
-                      id="edit-location"
-                      value={editForm.location || ""}
-                      onChange={(e) =>
-                        handleEditFormChange("location", e.target.value)
-                      }
-                      placeholder="e.g., Living Room, Kitchen"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-quantity">Quantity (m²)</Label>
-                    <Input
-                      id="edit-quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editForm.quantity}
-                      onChange={(e) =>
-                        handleEditFormChange(
-                          "quantity",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
-                    />
-                  </div>
-                  {(editForm.material === "Ceramic Tiles" ||
-                    editForm.material === "Granite Tiles") && (
-                    <div>
-                      <Label htmlFor="edit-tile-size">Tile Size</Label>
-                      <Select
-                        value={editForm.tileSize}
-                        onValueChange={(value) =>
-                          handleEditFormChange("tileSize", value)
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(TILE_SIZE_FACTORS).map(
-                            ([key, data]) => (
-                              <SelectItem key={key} value={key}>
-                                {data.label}
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
                 </div>
-                {(editForm.material === "Ceramic Tiles" ||
-                  editForm.material === "Granite Tiles") && (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-3 bg-slate-100 dark:bg-slate-800 rounded mt-4">
-                    <div>
-                      <Label className="text-xs text-slate-600 dark:text-slate-400">
-                        Tile Size
-                      </Label>
-                      <div className="text-sm mt-1">
-                        {editForm.tileSize &&
-                          TILE_SIZE_FACTORS[editForm.tileSize]?.label}
-                      </div>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-slate-600 dark:text-slate-400">
-                        Price/m²
-                      </Label>
-                      <div className="text-sm mt-1">
-                        {formatCurrency(
-                          getTilePriceBySize(
-                            materialPrices,
-                            editForm.material,
-                            editForm.tileSize || "400x400",
-                          ),
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-slate-600 dark:text-slate-400">
-                        Tile Dimensions
-                      </Label>
-                      <div className="text-sm mt-1">{editForm.tileSize}mm</div>
-                    </div>
-                    <div>
-                      <Label className="text-xs text-slate-600 dark:text-slate-400">
-                        Est. Tiles Needed
-                      </Label>
-                      <div className="text-sm mt-1">
-                        {(() => {
-                          const dim = parseTileSizeToMeters(
-                            editForm.tileSize || "300x300",
-                          );
-                          const tileArea = dim.widthM * dim.heightM;
-                          return tileArea > 0
-                            ? Math.ceil(editForm.quantity / tileArea)
-                            : 0;
-                        })()}
-                      </div>
-                    </div>
+              )}
+            </div>
+            {(editForm.material === "Ceramic Tiles" ||
+              editForm.material === "Granite Tiles") && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-3 bg-slate-100 dark:bg-slate-800 rounded mt-4">
+                <div>
+                  <Label className="text-xs text-slate-600 dark:text-slate-400">
+                    Tile Size
+                  </Label>
+                  <div className="text-sm mt-1">
+                    {editForm.tileSize &&
+                      TILE_SIZE_FACTORS[editForm.tileSize]?.label}
                   </div>
-                )}
-                <div className="flex gap-2 justify-end mt-4">
-                  <Button onClick={handleCancelEdit} variant="outline">
-                    Cancel
-                  </Button>
-                  <Button onClick={handleSaveEdit}>Save Changes</Button>
+                </div>
+                <div>
+                  <Label className="text-xs text-slate-600 dark:text-slate-400">
+                    Price/m²
+                  </Label>
+                  <div className="text-sm mt-1">
+                    {formatCurrency(
+                      getTilePriceBySize(
+                        materialPrices,
+                        editForm.material,
+                        editForm.tileSize || "400x400",
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-slate-600 dark:text-slate-400">
+                    Tile Dimensions
+                  </Label>
+                  <div className="text-sm mt-1">{editForm.tileSize}mm</div>
+                </div>
+                <div>
+                  <Label className="text-xs text-slate-600 dark:text-slate-400">
+                    Est. Tiles Needed
+                  </Label>
+                  <div className="text-sm mt-1">
+                    {(() => {
+                      const dim = parseTileSizeToMeters(
+                        editForm.tileSize || "300x300",
+                      );
+                      const tileArea = dim.widthM * dim.heightM;
+                      return tileArea > 0
+                        ? Math.ceil(editForm.quantity / tileArea)
+                        : 0;
+                    })()}
+                  </div>
                 </div>
               </div>
+            )}
+            <div className="flex gap-2 justify-end mt-4">
+              <Button onClick={handleCancelEdit} variant="outline">
+                Cancel
+              </Button>
+              <Button onClick={handleSaveEdit}>Save Changes</Button>
             </div>
-          )}
-
-          {/* Table */}
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Material</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Tiles</TableHead>
-                  <TableHead className="text-right">Unit Rate</TableHead>
-                  <TableHead className="text-right">Total Cost</TableHead>
-                  <TableHead className="text-right">
-                    Total (w/ Wastage)
-                  </TableHead>
-                  {!readonly && (
-                    <TableHead className="text-right">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCalculations.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={readonly ? 7 : 8}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No flooring items found.{" "}
-                      {!readonly &&
-                        "Add your first flooring item to get started."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredCalculations.map((calc) => {
-                    const finish = flooringFinishes.find(
-                      (f) => f.id === calc.id,
-                    );
-                    return (
-                      <TableRow key={calc.id}>
-                        <TableCell className="font-medium">
-                          {calc.material}
-                        </TableCell>
-                        <TableCell>{finish?.location || "-"}</TableCell>
-                        <TableCell className="text-right">
-                          {calc.quantity.toFixed(2)} m²
-                        </TableCell>
-                        <TableCell className="text-right text-sm">
-                          {(finish?.material === "Ceramic Tiles" ||
-                            finish?.material === "Granite Tiles") &&
-                          finish?.tileSize
-                            ? (() => {
-                                const dim = parseTileSizeToMeters(
-                                  finish.tileSize,
-                                );
-                                const tileArea = dim.widthM * dim.heightM;
-                                return tileArea > 0
-                                  ? Math.ceil(calc.quantity / tileArea)
-                                  : "-";
-                              })()
-                            : "-"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.unitRate)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.totalCost)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.totalCostWithWastage)}
-                        </TableCell>
-                        {!readonly && (
-                          <TableCell className="text-right">
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() =>
-                                  finish && handleEditFinish(finish)
-                                }
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDeleteFinish(calc.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
           </div>
+        )}
 
-          {/* Tiling Materials */}
-          {flooringFinishes.some(
-            (f) =>
-              (f.material === "Ceramic Tiles" ||
-                f.material === "Granite Tiles") &&
-              f.tileSize,
-          ) && (
-            <div className="space-y-4 mt-6">
-              <h3 className="text-sm text-slate-700 dark:text-slate-300">
-                Tiling Materials
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/30 border border-slate-300 dark:border-slate-700">
-                <div>
-                  <div className="text-xs font-bold">Cement (kg)</div>
-                  <div className="text-2xl font-bold text-green-700 dark:text-green-400 mt-2">
-                    {tilingMaterials.cementKg}
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    {Math.ceil(parseFloat(tilingMaterials.cementKg) / 50)} bags
-                    (50kg)
-                  </p>
-                </div>
-                <div>
-                  <div className="text-xs font-bold">Adhesive (kg)</div>
-                  <div className="text-2xl font-bold text-purple-700 dark:text-purple-400 mt-2">
-                    {tilingMaterials.adhesiveKg}
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    {Math.ceil(parseFloat(tilingMaterials.adhesiveKg) / 25)}{" "}
-                    bags (25kg)
-                  </p>
-                </div>
-                <div>
-                  <div className="text-xs font-bold">Grout (kg)</div>
-                  <div className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mt-2">
-                    {tilingMaterials.groutKg}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Totals */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-muted">
-            <div>
-              <div className="text-xs font-bold">Total Quantity</div>
-              <div className="text-lg font-bold">
-                {totals.totalArea.toFixed(2)} m²
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-bold">Base Cost</div>
-              <div className="text-lg font-bold">
-                {formatCurrency(totals.totalMaterialCost)}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-bold">
-                Wastage ({wastagePercentage}%)
-              </div>
-              <div className="text-lg font-bold">
-                {formatCurrency(
-                  totals.totalMaterialCostWithWastage -
-                    totals.totalMaterialCost,
+        {/* Table */}
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Material</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Tiles</TableHead>
+                <TableHead className="text-right">Unit Rate</TableHead>
+                <TableHead className="text-right">Total Cost</TableHead>
+                <TableHead className="text-right">
+                  Total (w/ Wastage)
+                </TableHead>
+                {!readonly && (
+                  <TableHead className="text-right">Actions</TableHead>
                 )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredCalculations.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={readonly ? 7 : 8}
+                    className="text-center py-8 text-muted-foreground"
+                  >
+                    No flooring items found.{" "}
+                    {!readonly &&
+                      "Add your first flooring item to get started."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredCalculations.map((calc) => {
+                  const finish = flooringFinishes.find(
+                    (f) => f.id === calc.id,
+                  );
+                  return (
+                    <TableRow key={calc.id}>
+                      <TableCell className="font-medium">
+                        {calc.material}
+                      </TableCell>
+                      <TableCell>{finish?.location || "-"}</TableCell>
+                      <TableCell className="text-right">
+                        {calc.quantity.toFixed(2)} m²
+                      </TableCell>
+                      <TableCell className="text-right text-sm">
+                        {(finish?.material === "Ceramic Tiles" ||
+                          finish?.material === "Granite Tiles") &&
+                        finish?.tileSize
+                          ? (() => {
+                              const dim = parseTileSizeToMeters(
+                                finish.tileSize,
+                              );
+                              const tileArea = dim.widthM * dim.heightM;
+                              return tileArea > 0
+                                ? Math.ceil(calc.quantity / tileArea)
+                                : "-";
+                            })()
+                          : "-"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.unitRate)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.totalCost)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.totalCostWithWastage)}
+                      </TableCell>
+                      {!readonly && (
+                        <TableCell className="text-right">
+                          <div className="flex gap-2 justify-end">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                finish && handleEditFinish(finish)
+                              }
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteFinish(calc.id)}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Tiling Materials */}
+        {flooringFinishes.some(
+          (f) =>
+            (f.material === "Ceramic Tiles" ||
+              f.material === "Granite Tiles") &&
+            f.tileSize,
+        ) && (
+          <div className="space-y-4 mt-6">
+            <h3 className="text-sm text-slate-700 dark:text-slate-300">
+              Tiling Materials
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/30 border border-slate-300 dark:border-slate-700">
+              <div>
+                <div className="text-xs font-bold">Cement (kg)</div>
+                <div className="text-2xl font-bold text-green-700 dark:text-green-400 mt-2">
+                  {tilingMaterials.cementKg}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  {Math.ceil(parseFloat(tilingMaterials.cementKg) / 50)} bags
+                  (50kg)
+                </p>
+              </div>
+              <div>
+                <div className="text-xs font-bold">Adhesive (kg)</div>
+                <div className="text-2xl font-bold text-purple-700 dark:text-purple-400 mt-2">
+                  {tilingMaterials.adhesiveKg}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  {Math.ceil(parseFloat(tilingMaterials.adhesiveKg) / 25)}{" "}
+                  bags (25kg)
+                </p>
+              </div>
+              <div>
+                <div className="text-xs font-bold">Grout (kg)</div>
+                <div className="text-2xl font-bold text-indigo-700 dark:text-indigo-400 mt-2">
+                  {tilingMaterials.groutKg}
+                </div>
               </div>
             </div>
-            <div>
-              <div className="text-xs font-bold">Total with Wastage</div>
-              <div className="text-lg font-bold text-green-600">
-                {formatCurrency(totals.totalMaterialCostWithWastage)}
-              </div>
+          </div>
+        )}
+
+        {/* Totals */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-muted">
+          <div>
+            <div className="text-xs font-bold">Total Quantity</div>
+            <div className="text-lg font-bold">
+              {totals.totalArea.toFixed(2)} m²
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-bold">Base Cost</div>
+            <div className="text-lg font-bold">
+              {formatCurrency(totals.totalMaterialCost)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-bold">
+              Wastage ({wastagePercentage}%)
+            </div>
+            <div className="text-lg font-bold">
+              {formatCurrency(
+                totals.totalMaterialCostWithWastage -
+                  totals.totalMaterialCost,
+              )}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs font-bold">Total with Wastage</div>
+            <div className="text-lg font-bold text-green-600">
+              {formatCurrency(totals.totalMaterialCostWithWastage)}
             </div>
           </div>
         </div>
@@ -1059,76 +1051,71 @@ export default function FlooringCalculator({
 
       {/* Skirting Calculation */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Calculation</h3>
           {skirtingConfig && !skirtingConfig.enabled && (
             <Badge className="bg-amber-600 mt-2">
               ⚠ Skirting Disabled (Niro floors do not require skirting)
             </Badge>
           )}
-        
-        <div>
-          {skirtingConfig?.enabled === false ? (
-            <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 rounded p-4">
-              <p className="text-amber-900 dark:text-amber-100 text-sm">
-                Skirting calculation is disabled for this floor type. Niro
-                (cement paste) finishes do not typically include skirting.
-              </p>
+        {skirtingConfig?.enabled === false ? (
+          <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 rounded p-4">
+            <p className="text-amber-900 dark:text-amber-100 text-sm">
+              Skirting calculation is disabled for this floor type. Niro
+              (cement paste) finishes do not typically include skirting.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="ext-wall">External Wall Length (m)</Label>
+              <Input
+                id="ext-wall"
+                type="number"
+                min="0"
+                step="0.1"
+                value={skirting.externalWallLength}
+                onChange={(e) =>
+                  handleSkirtingChange(
+                    "externalWallLength",
+                    parseFloat(e.target.value) || 0,
+                  )
+                }
+                className="mt-2"
+              />
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="ext-wall">External Wall Length (m)</Label>
-                <Input
-                  id="ext-wall"
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={skirting.externalWallLength}
-                  onChange={(e) =>
-                    handleSkirtingChange(
-                      "externalWallLength",
-                      parseFloat(e.target.value) || 0,
-                    )
-                  }
-                  className="mt-2"
-                />
-              </div>
-              <div>
-                <Label htmlFor="int-wall">Internal Wall Length (m)</Label>
-                <Input
-                  id="int-wall"
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={skirting.internalWallLength}
-                  onChange={(e) =>
-                    handleSkirtingChange(
-                      "internalWallLength",
-                      parseFloat(e.target.value) || 0,
-                    )
-                  }
-                  className="mt-2"
-                />
-              </div>
-              <div className="bg-orange-50 dark:bg-orange-950/20 p-3 rounded border border-orange-200 flex flex-col justify-end">
-                <Label className="text-xs font-bold text-orange-900 dark:text-orange-100">
-                  Total Skirting Length
-                </Label>
-                <div className="text-2xl font-bold text-orange-700 dark:text-orange-300 mt-2">
-                  {skirting.totalSkirtingLength.toFixed(2)} m
-                </div>
+            <div>
+              <Label htmlFor="int-wall">Internal Wall Length (m)</Label>
+              <Input
+                id="int-wall"
+                type="number"
+                min="0"
+                step="0.1"
+                value={skirting.internalWallLength}
+                onChange={(e) =>
+                  handleSkirtingChange(
+                    "internalWallLength",
+                    parseFloat(e.target.value) || 0,
+                  )
+                }
+                className="mt-2"
+              />
+            </div>
+            <div className="bg-orange-50 dark:bg-orange-950/20 p-3 rounded border border-orange-200 flex flex-col justify-end">
+              <Label className="text-xs font-bold text-orange-900 dark:text-orange-100">
+                Total Skirting Length
+              </Label>
+              <div className="text-2xl font-bold text-orange-700 dark:text-orange-300 mt-2">
+                {skirting.totalSkirtingLength.toFixed(2)} m
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Skirting Material */}
       {flooringFinishes.length > 0 &&
         isSkirtingRequired(firstFloorMaterial) && (
           <div>
-            
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Material</h3>
               <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 {(() => {
@@ -1146,265 +1133,262 @@ export default function FlooringCalculator({
                   );
                 })()}
               </p>
-            
-            <div>
-              <div className="mb-6 p-4 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300">
-                <div className="flex items-center gap-4">
-                  <Label className="text-sm">Material Source:</Label>
-                  <RadioGroup
-                    value={
-                      customSkirtingMaterial.useCustom ? "custom" : "predefined"
-                    }
-                    onValueChange={(val) =>
-                      setCustomSkirtingMaterial((prev) => ({
-                        ...prev,
-                        useCustom: val === "custom",
-                      }))
-                    }
-                    className="flex gap-6"
-                  >
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="predefined" id="predefined" />
-                      <Label
-                        htmlFor="predefined"
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        Predefined Materials
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="custom" id="custom" />
-                      <Label
-                        htmlFor="custom"
-                        className="text-sm font-normal cursor-pointer"
-                      >
-                        Custom Material
-                      </Label>
-                    </div>
-                  </RadioGroup>
-                </div>
+            <div className="mb-6 p-4 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300">
+              <div className="flex items-center gap-4">
+                <Label className="text-sm">Material Source:</Label>
+                <RadioGroup
+                  value={
+                    customSkirtingMaterial.useCustom ? "custom" : "predefined"
+                  }
+                  onValueChange={(val) =>
+                    setCustomSkirtingMaterial((prev) => ({
+                      ...prev,
+                      useCustom: val === "custom",
+                    }))
+                  }
+                  className="flex gap-6"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="predefined" id="predefined" />
+                    <Label
+                      htmlFor="predefined"
+                      className="text-sm font-normal cursor-pointer"
+                    >
+                      Predefined Materials
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="custom" id="custom" />
+                    <Label
+                      htmlFor="custom"
+                      className="text-sm font-normal cursor-pointer"
+                    >
+                      Custom Material
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="skirting-height">Skirting Height (m)</Label>
+                <Input
+                  id="skirting-height"
+                  type="number"
+                  min="0.1"
+                  max="0.5"
+                  step="0.01"
+                  value={skirtingTileHeightM}
+                  onChange={(e) =>
+                    setSkirtingTileHeightM(parseFloat(e.target.value) || 0.12)
+                  }
+                  className="mt-2"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Typical: 0.10-0.15m
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="skirting-height">Skirting Height (m)</Label>
-                  <Input
-                    id="skirting-height"
-                    type="number"
-                    min="0.1"
-                    max="0.5"
-                    step="0.01"
-                    value={skirtingTileHeightM}
-                    onChange={(e) =>
-                      setSkirtingTileHeightM(parseFloat(e.target.value) || 0.12)
-                    }
-                    className="mt-2"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Typical: 0.10-0.15m
-                  </p>
-                </div>
-
-                {!customSkirtingMaterial.useCustom ? (
-                  <>
-                    <div>
-                      <Label htmlFor="skirting-tile-type">Skirting Type</Label>
-                      <Select
-                        value={skirtingTileType}
-                        onValueChange={(value) => {
-                          setSkirtingTileType(value);
-                          const compatible = getCompatibleSkirtingTypes(
+              {!customSkirtingMaterial.useCustom ? (
+                <>
+                  <div>
+                    <Label htmlFor="skirting-tile-type">Skirting Type</Label>
+                    <Select
+                      value={skirtingTileType}
+                      onValueChange={(value) => {
+                        setSkirtingTileType(value);
+                        const compatible = getCompatibleSkirtingTypes(
+                          firstFloorMaterial,
+                          skirtingTypesWithPrices,
+                        );
+                        setSkirtingTileUnitPrice(
+                          compatible[value]?.pricePerM2 || 0,
+                        );
+                      }}
+                    >
+                      <SelectTrigger className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(
+                          getCompatibleSkirtingTypes(
                             firstFloorMaterial,
                             skirtingTypesWithPrices,
-                          );
-                          setSkirtingTileUnitPrice(
-                            compatible[value]?.pricePerM2 || 0,
-                          );
-                        }}
-                      >
-                        <SelectTrigger className="mt-2">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.entries(
-                            getCompatibleSkirtingTypes(
-                              firstFloorMaterial,
-                              skirtingTypesWithPrices,
-                            ),
-                          ).map(([key, data]) => (
-                            <SelectItem key={key} value={key}>
-                              {data.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="skirting-tile-unit">
-                        Skirting Unit Price (Ksh/m²)
-                      </Label>
-                      <Input
-                        id="skirting-tile-unit"
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={skirtingTileUnitPrice}
-                        onChange={(e) =>
-                          setSkirtingTileUnitPrice(
-                            parseFloat(e.target.value) || 0,
-                          )
-                        }
-                        className="mt-2 bg-gray-100 dark:bg-slate-700"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        Auto-populated from skirting type
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <Label htmlFor="custom-skirting-name">
-                        Material Name
-                      </Label>
-                      <Input
-                        id="custom-skirting-name"
-                        type="text"
-                        value={customSkirtingMaterial.name}
-                        onChange={(e) =>
-                          setCustomSkirtingMaterial((prev) => ({
-                            ...prev,
-                            name: e.target.value,
-                          }))
-                        }
-                        placeholder="e.g., Marble Skirting"
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="custom-skirting-width">Width (mm)</Label>
-                      <Input
-                        id="custom-skirting-width"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={customSkirtingMaterial.widthMm}
-                        onChange={(e) =>
-                          setCustomSkirtingMaterial((prev) => ({
-                            ...prev,
-                            widthMm: parseFloat(e.target.value) || 300,
-                          }))
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="custom-skirting-height">
-                        Height per Unit (mm)
-                      </Label>
-                      <Input
-                        id="custom-skirting-height"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={customSkirtingMaterial.heightMm}
-                        onChange={(e) =>
-                          setCustomSkirtingMaterial((prev) => ({
-                            ...prev,
-                            heightMm: parseFloat(e.target.value) || 120,
-                          }))
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="custom-skirting-price">
-                        Price per Unit (Ksh)
-                      </Label>
-                      <Input
-                        id="custom-skirting-price"
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={customSkirtingMaterial.pricePerUnit}
-                        onChange={(e) =>
-                          setCustomSkirtingMaterial((prev) => ({
-                            ...prev,
-                            pricePerUnit: parseFloat(e.target.value) || 0,
-                          }))
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                  </>
-                )}
+                          ),
+                        ).map(([key, data]) => (
+                          <SelectItem key={key} value={key}>
+                            {data.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="skirting-tile-unit">
+                      Skirting Unit Price (Ksh/m²)
+                    </Label>
+                    <Input
+                      id="skirting-tile-unit"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={skirtingTileUnitPrice}
+                      onChange={(e) =>
+                        setSkirtingTileUnitPrice(
+                          parseFloat(e.target.value) || 0,
+                        )
+                      }
+                      className="mt-2 bg-gray-100 dark:bg-slate-700"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Auto-populated from skirting type
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <Label htmlFor="custom-skirting-name">
+                      Material Name
+                    </Label>
+                    <Input
+                      id="custom-skirting-name"
+                      type="text"
+                      value={customSkirtingMaterial.name}
+                      onChange={(e) =>
+                        setCustomSkirtingMaterial((prev) => ({
+                          ...prev,
+                          name: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g., Marble Skirting"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="custom-skirting-width">Width (mm)</Label>
+                    <Input
+                      id="custom-skirting-width"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={customSkirtingMaterial.widthMm}
+                      onChange={(e) =>
+                        setCustomSkirtingMaterial((prev) => ({
+                          ...prev,
+                          widthMm: parseFloat(e.target.value) || 300,
+                        }))
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="custom-skirting-height">
+                      Height per Unit (mm)
+                    </Label>
+                    <Input
+                      id="custom-skirting-height"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={customSkirtingMaterial.heightMm}
+                      onChange={(e) =>
+                        setCustomSkirtingMaterial((prev) => ({
+                          ...prev,
+                          heightMm: parseFloat(e.target.value) || 120,
+                        }))
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="custom-skirting-price">
+                      Price per Unit (Ksh)
+                    </Label>
+                    <Input
+                      id="custom-skirting-price"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={customSkirtingMaterial.pricePerUnit}
+                      onChange={(e) =>
+                        setCustomSkirtingMaterial((prev) => ({
+                          ...prev,
+                          pricePerUnit: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                      className="mt-2"
+                    />
+                  </div>
+                </>
+              )}
 
-                {/* Results */}
-                {customSkirtingMaterial.useCustom ? (
-                  <>
+              {/* Results */}
+              {customSkirtingMaterial.useCustom ? (
+                <>
+                  <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
+                    <Label className="text-xs font-bold text-primary">
+                      Units Needed
+                    </Label>
+                    <div className="text-2xl font-bold text-primary mt-2">
+                      {customSkirtingUnitsNeeded}
+                    </div>
+                    <p className="text-xs text-primary mt-1">
+                      {customSkirtingMaterial.widthMm}×
+                      {customSkirtingMaterial.heightMm}mm each
+                    </p>
+                  </div>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
+                    <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
+                      Skirting Length
+                    </Label>
+                    <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
+                      {skirting.totalSkirtingLength.toFixed(2)} m
+                    </div>
+                  </div>
+                  <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
+                    <Label className="text-xs font-bold text-amber-900 dark:text-amber-100">
+                      Total Cost (Ksh)
+                    </Label>
+                    <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-2">
+                      {formatCurrency(customSkirtingTotalCost)}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {skirtingTypeForFirst === "tile" && (
                     <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
-                      <Label className="text-xs font-bold text-primary">
-                        Units Needed
+                      <Label className="text-xs font-bold">
+                        Skirting Tile Area (m²)
                       </Label>
-                      <div className="text-2xl font-bold text-primary mt-2">
-                        {customSkirtingUnitsNeeded}
+                      <div className="text-2xl font-bold mt-2">
+                        {skirtingTileArea.toFixed(2)}
                       </div>
-                      <p className="text-xs text-primary mt-1">
-                        {customSkirtingMaterial.widthMm}×
-                        {customSkirtingMaterial.heightMm}mm each
+                      <p className="text-xs mt-1">
+                        Est. tiles: {skirtingTileCount}
                       </p>
                     </div>
-                    <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
-                      <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
-                        Skirting Length
-                      </Label>
-                      <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
-                        {skirting.totalSkirtingLength.toFixed(2)} m
-                      </div>
+                  )}
+                  <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
+                    <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
+                      Skirting Length (m)
+                    </Label>
+                    <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
+                      {skirting.totalSkirtingLength.toFixed(2)}
                     </div>
-                    <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
-                      <Label className="text-xs font-bold text-amber-900 dark:text-amber-100">
-                        Total Cost (Ksh)
-                      </Label>
-                      <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-2">
-                        {formatCurrency(customSkirtingTotalCost)}
-                      </div>
+                  </div>
+                  <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
+                    <Label className="text-xs font-bold text-amber-900 dark:text-amber-100">
+                      Skirting Total (Ksh)
+                    </Label>
+                    <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-2">
+                      {formatCurrency(skirtingTileTotalCost)}
                     </div>
-                  </>
-                ) : (
-                  <>
-                    {skirtingTypeForFirst === "tile" && (
-                      <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
-                        <Label className="text-xs font-bold">
-                          Skirting Tile Area (m²)
-                        </Label>
-                        <div className="text-2xl font-bold mt-2">
-                          {skirtingTileArea.toFixed(2)}
-                        </div>
-                        <p className="text-xs mt-1">
-                          Est. tiles: {skirtingTileCount}
-                        </p>
-                      </div>
-                    )}
-                    <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
-                      <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
-                        Skirting Length (m)
-                      </Label>
-                      <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
-                        {skirting.totalSkirtingLength.toFixed(2)}
-                      </div>
-                    </div>
-                    <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
-                      <Label className="text-xs font-bold text-amber-900 dark:text-amber-100">
-                        Skirting Total (Ksh)
-                      </Label>
-                      <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-2">
-                        {formatCurrency(skirtingTileTotalCost)}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -1413,152 +1397,148 @@ export default function FlooringCalculator({
       {flooringFinishes.length > 0 &&
         isSkirtingRequired(firstFloorMaterial) && (
           <div>
-            
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Skirting Accessories</h3>
               <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Corner strips and edge trims for finished floors
               </p>
-            
-            <div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="corner-strips">
-                    Corner Strips Length (m)
-                  </Label>
-                  <Input
-                    id="corner-strips"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={accessories.cornerStripsLength}
-                    onChange={(e) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        cornerStripsLength: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    className="mt-2"
-                  />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="corner-strips">
+                  Corner Strips Length (m)
+                </Label>
+                <Input
+                  id="corner-strips"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={accessories.cornerStripsLength}
+                  onChange={(e) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      cornerStripsLength: parseFloat(e.target.value) || 0,
+                    }))
+                  }
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edge-trims">Edge Trims Length (m)</Label>
+                <Input
+                  id="edge-trims"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={accessories.edgeTrimsLength}
+                  onChange={(e) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      edgeTrimsLength: parseFloat(e.target.value) || 0,
+                    }))
+                  }
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="corner-strip-type">Corner Strip Type</Label>
+                <Select
+                  value={accessories.cornerStripType}
+                  onValueChange={(value) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      cornerStripType: value,
+                      cornerStripUnitPrice:
+                        cornerStripTypes[value]?.pricePerM || 0,
+                    }))
+                  }
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(cornerStripTypes).map(([key, data]) => (
+                      <SelectItem key={key} value={key}>
+                        {data.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edge-trim-type">Edge Trim Type</Label>
+                <Select
+                  value={accessories.edgeTrimType}
+                  onValueChange={(value) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      edgeTrimType: value,
+                      edgeTrimUnitPrice: edgeTrimTypes[value]?.pricePerM || 0,
+                    }))
+                  }
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(edgeTrimTypes).map(([key, data]) => (
+                      <SelectItem key={key} value={key}>
+                        {data.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="corner-strip-unit">
+                  Corner Strip Unit Price (Ksh/m)
+                </Label>
+                <Input
+                  id="corner-strip-unit"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={accessories.cornerStripUnitPrice}
+                  onChange={(e) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      cornerStripUnitPrice: parseFloat(e.target.value) || 0,
+                    }))
+                  }
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edge-trim-unit">
+                  Edge Trim Unit Price (Ksh/m)
+                </Label>
+                <Input
+                  id="edge-trim-unit"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={accessories.edgeTrimUnitPrice}
+                  onChange={(e) =>
+                    setAccessories((prev) => ({
+                      ...prev,
+                      edgeTrimUnitPrice: parseFloat(e.target.value) || 0,
+                    }))
+                  }
+                  className="mt-2"
+                />
+              </div>
+              <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
+                <Label className="text-xs font-bold ">
+                  Corner Strip Total (Ksh)
+                </Label>
+                <div className="text-2xl font-bold mt-2">
+                  {formatCurrency(cornerStripTotalCost)}
                 </div>
-                <div>
-                  <Label htmlFor="edge-trims">Edge Trims Length (m)</Label>
-                  <Input
-                    id="edge-trims"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={accessories.edgeTrimsLength}
-                    onChange={(e) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        edgeTrimsLength: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    className="mt-2"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="corner-strip-type">Corner Strip Type</Label>
-                  <Select
-                    value={accessories.cornerStripType}
-                    onValueChange={(value) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        cornerStripType: value,
-                        cornerStripUnitPrice:
-                          cornerStripTypes[value]?.pricePerM || 0,
-                      }))
-                    }
-                  >
-                    <SelectTrigger className="mt-2">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(cornerStripTypes).map(([key, data]) => (
-                        <SelectItem key={key} value={key}>
-                          {data.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="edge-trim-type">Edge Trim Type</Label>
-                  <Select
-                    value={accessories.edgeTrimType}
-                    onValueChange={(value) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        edgeTrimType: value,
-                        edgeTrimUnitPrice: edgeTrimTypes[value]?.pricePerM || 0,
-                      }))
-                    }
-                  >
-                    <SelectTrigger className="mt-2">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {Object.entries(edgeTrimTypes).map(([key, data]) => (
-                        <SelectItem key={key} value={key}>
-                          {data.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="corner-strip-unit">
-                    Corner Strip Unit Price (Ksh/m)
-                  </Label>
-                  <Input
-                    id="corner-strip-unit"
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={accessories.cornerStripUnitPrice}
-                    onChange={(e) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        cornerStripUnitPrice: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    className="mt-2"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edge-trim-unit">
-                    Edge Trim Unit Price (Ksh/m)
-                  </Label>
-                  <Input
-                    id="edge-trim-unit"
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={accessories.edgeTrimUnitPrice}
-                    onChange={(e) =>
-                      setAccessories((prev) => ({
-                        ...prev,
-                        edgeTrimUnitPrice: parseFloat(e.target.value) || 0,
-                      }))
-                    }
-                    className="mt-2"
-                  />
-                </div>
-                <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
-                  <Label className="text-xs font-bold ">
-                    Corner Strip Total (Ksh)
-                  </Label>
-                  <div className="text-2xl font-bold mt-2">
-                    {formatCurrency(cornerStripTotalCost)}
-                  </div>
-                </div>
-                <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
-                  <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
-                    Edge Trim Total (Ksh)
-                  </Label>
-                  <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
-                    {formatCurrency(edgeTrimTotalCost)}
-                  </div>
+              </div>
+              <div className="bg-emerald-50 dark:bg-emerald-950/20 p-3 rounded border border-emerald-200">
+                <Label className="text-xs font-bold text-emerald-900 dark:text-emerald-100">
+                  Edge Trim Total (Ksh)
+                </Label>
+                <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-2">
+                  {formatCurrency(edgeTrimTotalCost)}
                 </div>
               </div>
             </div>
@@ -1568,33 +1548,21 @@ export default function FlooringCalculator({
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {totals.totalArea.toFixed(2)} m²
-            </div>
+          <div className="text-2xl font-bold">
+            {totals.totalArea.toFixed(2)} m²
           </div>
         </div>
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Material Cost</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {formatCurrency(totals.totalMaterialCostWithWastage)}
-            </div>
+          <div className="text-2xl font-bold">
+            {formatCurrency(totals.totalMaterialCostWithWastage)}
           </div>
         </div>
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
-          
-          <div>
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(totals.totalCostWithWastage)}
-            </div>
+          <div className="text-2xl font-bold text-green-600">
+            {formatCurrency(totals.totalCostWithWastage)}
           </div>
         </div>
       </div>
@@ -1624,11 +1592,12 @@ function buildTileTypesFromMaterials(materialPrices: any[]) {
 }
 
 function buildSkirtingTypesFromMaterials(materialPrices: any[]) {
-  if (!Array.isArray(materialPrices)) return {};
+  if (!Array.isArray(materialPrices)) return standardSkirtingSet();
   const flooring = materialPrices.find(
     (m) => m.name?.toLowerCase() === "flooring",
   );
-  if (!flooring || !flooring.type?.flooringMaterials) return {};
+  if (!flooring || !flooring.type?.flooringMaterials)
+    return standardSkirtingSet();
   const map: Record<string, string> = {
     "ceramic tiles": "tiles",
     "granite tiles": "tiles",
@@ -1664,44 +1633,80 @@ function buildSkirtingTypesFromMaterials(materialPrices: any[]) {
   Object.entries(collected).forEach(([k, v]) => {
     result[k] = { label: v.label, pricePerM2: v.price };
   });
+  // Standard skirting set when the catalog has none (Kenya supply rates).
+  if (Object.keys(result).length === 0) {
+    return standardSkirtingSet();
+  }
+  return result;
+}
+
+function standardSkirtingSet(): Record<
+  string,
+  { label: string; pricePerM2: number }
+> {
+  const labels: Record<string, string> = {
+    tiles: "Tile Skirting",
+    hardwood: "Hardwood Skirting",
+    stone: "Stone Skirting",
+    pvc: "PVC Skirting",
+  };
+  const result: Record<string, { label: string; pricePerM2: number }> = {};
+  (["tiles", "hardwood", "stone", "pvc"] as const).forEach((k) => {
+    result[k] = { label: labels[k], pricePerM2: standardSkirtingRate(k) };
+  });
   return result;
 }
 
 function buildCornerStripTypes(materialPrices: any[]) {
-  if (!Array.isArray(materialPrices)) return {};
+  const standard: Record<string, { label: string; pricePerM: number }> = {
+    "aluminum-corner": {
+      label: "Aluminum Corner Strips",
+      pricePerM: 200,
+    },
+  };
+  if (!Array.isArray(materialPrices)) return standard;
   const flooring = materialPrices.find(
     (m) => m.name?.toLowerCase() === "flooring",
   );
-  if (!flooring) return {};
+  if (!flooring) return standard;
   const accessories = flooring.type?.skirtingAccessories;
-  if (!Array.isArray(accessories)) return {};
+  if (!Array.isArray(accessories)) return standard;
   const corner = accessories.find(
     (m) => m.name?.toLowerCase() === "corner strips",
   );
-  if (!corner || !Array.isArray(corner.type)) return {};
+  if (!corner || !Array.isArray(corner.type)) return standard;
   const types: Record<string, { label: string; pricePerM: number }> = {};
   corner.type.forEach((t: any) => {
     const key = t.type || t.name?.toLowerCase().replace(/\s+/g, "-");
     types[key] = { label: t.name, pricePerM: t.price_kes || 0 };
   });
+  if (Object.keys(types).length === 0) {
+    return standard;
+  }
   return types;
 }
 
 function buildEdgeTrimTypes(materialPrices: any[]) {
-  if (!Array.isArray(materialPrices)) return {};
+  const standard: Record<string, { label: string; pricePerM: number }> = {
+    "aluminum-edge": { label: "Aluminum Edge Trim", pricePerM: 150 },
+  };
+  if (!Array.isArray(materialPrices)) return standard;
   const flooring = materialPrices.find(
     (m) => m.name?.toLowerCase() === "flooring",
   );
-  if (!flooring) return {};
+  if (!flooring) return standard;
   const accessories = flooring.type?.skirtingAccessories;
-  if (!Array.isArray(accessories)) return {};
+  if (!Array.isArray(accessories)) return standard;
   const edge = accessories.find((m) => m.name?.toLowerCase() === "edge trims");
-  if (!edge || !Array.isArray(edge.type)) return {};
+  if (!edge || !Array.isArray(edge.type)) return standard;
   const types: Record<string, { label: string; pricePerM: number }> = {};
   edge.type.forEach((t: any) => {
     const key = t.type || t.name?.toLowerCase().replace(/\s+/g, "-");
     types[key] = { label: t.name, pricePerM: t.price_kes || 0 };
   });
+  if (Object.keys(types).length === 0) {
+    return standard;
+  }
   return types;
 }
 
@@ -1727,7 +1732,7 @@ function getTilePriceBySize(
         m.type?.[0]?.type?.toLowerCase() === materialNameOrType.toLowerCase(),
     );
   }
-  if (!material || !Array.isArray(material.type)) return 0;
+  if (!material || !Array.isArray(material.type)) return standardFloorRate(materialNameOrType);
   const first = material.type[0];
   if (
     first.tileTypes &&
@@ -1736,7 +1741,7 @@ function getTilePriceBySize(
   ) {
     return first.tileTypes[tileSize];
   }
-  return first.price_kes || 0;
+  return first.price_kes || standardFloorRate(materialNameOrType);
 }
 
 function getCompatibleSkirtingTypes(

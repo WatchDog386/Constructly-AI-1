@@ -428,22 +428,55 @@ export const useQuoteCalculations = () => {
         qsSettings,
       } = params;
 
-      // Get percentage settings from either percentages array or qsSettings
+      // Get percentage settings from either percentages array or qsSettings.
+      // Absent settings fall back to QS standard margins (labour 25% of
+      // materials, overhead 5%, profit 10%, contingency 10%, unknowns 5%)
+      // so totals never silently zero out on old drafts or skipped steps.
+      // An explicitly saved entry (even zeros) is always respected.
+      const STANDARD_MARGINS = {
+        labour: 25,
+        overhead: 5,
+        profit: 10,
+        contingency: 10,
+        unknowns_contingency: 5,
+        labourMode: "percent" as const,
+        overheadMode: "percent" as const,
+        profitMode: "percent" as const,
+        contingencyMode: "percent" as const,
+        unknownMode: "percent" as const,
+      };
       const percentageSettings =
         params.percentages && params.percentages.length > 0
           ? params.percentages[0]
           : {
-              labour: params.labor_percentages || 0,
-              overhead: params.overhead_percentages || 0,
-              profit: params.profit_percentages || 0,
-              contingency: params.contingency_percentages || 0,
-              unknowns_contingency: params.unknown_contingency_percentages || 0,
+              labour: params.labor_percentages || STANDARD_MARGINS.labour,
+              overhead:
+                params.overhead_percentages || STANDARD_MARGINS.overhead,
+              profit: params.profit_percentages || STANDARD_MARGINS.profit,
+              contingency:
+                params.contingency_percentages || STANDARD_MARGINS.contingency,
+              unknowns_contingency:
+                params.unknown_contingency_percentages ||
+                STANDARD_MARGINS.unknowns_contingency,
               labourMode: "percent" as const,
               overheadMode: "percent" as const,
               profitMode: "percent" as const,
               contingencyMode: "percent" as const,
               unknownMode: "percent" as const,
             };
+
+      // Missing financial modes default to percentage mode (structural
+      // default — modes are not values, so this cannot override intent).
+      const modes = {
+        labour: qsSettings?.financialModes?.labour || "percentage",
+        overhead: qsSettings?.financialModes?.overhead || "percentage",
+        profit: qsSettings?.financialModes?.profit || "percentage",
+        contingency:
+          qsSettings?.financialModes?.contingency || "percentage",
+        unknowns_contingency:
+          qsSettings?.financialModes?.unknowns_contingency || "percentage",
+        permit_cost: qsSettings?.financialModes?.permit_cost || "percentage",
+      };
 
       const calculatePreliminariesTotal = (): number => {
         return preliminaries.reduce((total, prelim) => {
@@ -477,7 +510,7 @@ export const useQuoteCalculations = () => {
 
       // Calculate material profits based on profit mode
       const materialProfits =
-        qsSettings?.financialModes?.profit === "percentage"
+        modes.profit === "percentage"
           ? materials_cost * (percentageSettings.profit / 100)
           : 0; // If profit is fixed, material profits are handled separately
 
@@ -502,7 +535,7 @@ export const useQuoteCalculations = () => {
             sub.total = total;
 
             // Calculate subcontractor profit based on profit mode
-            if (qsSettings?.financialModes?.profit === "percentage") {
+            if (modes.profit === "percentage") {
               profitSub += total * (percentageSettings.profit / 100);
             }
 
@@ -524,13 +557,13 @@ export const useQuoteCalculations = () => {
       }, 0);
 
       // Handle permit cost based on mode (if stored in qsSettings)
-      const permitCostMode = qsSettings?.financialModes?.permit_cost;
+      const permitCostMode = modes.permit_cost;
       const permitCost =
         permitCostMode === "percentage"
           ? permit_cost || 0
           : qsSettings?.permit_cost_fixed || 0;
       const laborCost =
-        qsSettings?.financialModes?.labour === "percentage"
+        modes.labour === "percentage"
           ? Math.round(materials_cost * (percentageSettings.labour / 100))
           : qsSettings?.labour_fixed || 0;
 
@@ -546,7 +579,7 @@ export const useQuoteCalculations = () => {
 
       // Calculate overhead based on mode
       const overheadAmount =
-        qsSettings?.financialModes?.overhead === "percentage"
+        modes.overhead === "percentage"
           ? Math.round(
               subtotalBeforeExtras * (percentageSettings.overhead / 100),
             )
@@ -554,22 +587,22 @@ export const useQuoteCalculations = () => {
 
       // Calculate contingency based on mode
       const contingencyAmount =
-        qsSettings?.financialModes?.contingency === "percentage"
+        modes.contingency === "percentage"
           ? Math.round(
               subtotalBeforeExtras * (percentageSettings.contingency / 100),
             )
           : qsSettings?.contingency_fixed || 0;
       const unknownContingencyAmount =
-        qsSettings?.financialModes?.unknowns_contingency === "percentage"
+        modes.unknowns_contingency === "percentage"
           ? Math.round(
               subtotalBeforeExtras *
-                (percentageSettings.unknowns_contingency || 0 / 100),
+                ((percentageSettings.unknowns_contingency || 0) / 100),
             )
           : qsSettings?.unknown_contingency_amount || 0;
 
       // Calculate profit based on mode
       const profitAmount =
-        qsSettings?.financialModes?.profit === "percentage"
+        modes.profit === "percentage"
           ? Math.round(subcontractorProfit + materialProfits)
           : qsSettings?.profit_fixed || 0;
 

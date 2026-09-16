@@ -123,6 +123,29 @@ export default function OtherFinishesCalculator({
     };
   }, [calculations]);
 
+  // Persist unit prices back onto joinery items so BOQ/export price them.
+  // Compares against the parent copy: pushes only when something changed.
+  const syncJoineryPricing = useCallback(() => {
+    if (!onOtherFinishesUpdate || calculations.length === 0) return;
+    const needs = joinery.some(
+      (f) =>
+        !f.price &&
+        calculations.some((c) => c.id === f.id && c.unitPrice > 0),
+    );
+    if (!needs) return;
+    const enriched = joinery.map((f) => {
+      const c = calculations.find((x) => x.id === f.id);
+      return c && c.unitPrice > 0 ? { ...f, price: c.unitPrice } : f;
+    });
+    if (JSON.stringify(enriched) !== JSON.stringify(joinery)) {
+      onOtherFinishesUpdate(enriched);
+    }
+  }, [joinery, calculations, onOtherFinishesUpdate]);
+
+  useEffect(() => {
+    syncJoineryPricing();
+  }, [syncJoineryPricing]);
+
   const filteredCalculations = useMemo(() => {
     return calculations.filter((calc) => {
       const matchesSearch =
@@ -281,42 +304,29 @@ export default function OtherFinishesCalculator({
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">{totals.totalItems}</div>
-          </div>
+          <div className="text-2xl font-bold">{totals.totalItems}</div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Total Quantity
             </h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {totals?.totalQuantity?.toFixed(2)}
-            </div>
+          <div className="text-2xl font-bold">
+            {totals?.totalQuantity?.toFixed(2)}
           </div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
-          
-          <div>
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(totals.totalCost)}
-            </div>
+          <div className="text-2xl font-bold text-green-600">
+            {formatCurrency(totals.totalCost)}
           </div>
         </div>
       </div>
 
       {/* Controls */}
       <div>
-        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Custom Finish Items</h3>
@@ -341,336 +351,325 @@ export default function OtherFinishesCalculator({
               </Button>
             </div>
           </div>
-        
 
-        <div>
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <Label htmlFor="search" className="sr-only">
-                Search
-              </Label>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex-1">
+            <Label htmlFor="search" className="sr-only">
+              Search
+            </Label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="search"
+                placeholder="Search materials..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Custom Manual Item Form */}
+        {showCustomForm && !readonly && (
+          <div>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Add Custom Item</h3>
+              <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
+                Manually input item details including custom pricing
+              </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="custom-name">Item Name *</Label>
                 <Input
-                  id="search"
-                  placeholder="Search materials..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
+                  id="custom-name"
+                  placeholder="e.g., Wooden Door Frame, Cabinet"
+                  value={customFormData.name || ""}
+                  onChange={(e) =>
+                    setCustomFormData({
+                      ...customFormData,
+                      name: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="custom-location">Location</Label>
+                <Input
+                  id="custom-location"
+                  placeholder="e.g., Master Bedroom, Kitchen"
+                  value={customFormData.location || ""}
+                  onChange={(e) =>
+                    setCustomFormData({
+                      ...customFormData,
+                      location: e.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="custom-unit-price">
+                  Unit Price (KSH) *
+                </Label>
+                <Input
+                  id="custom-unit-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={customFormData.unitPrice || ""}
+                  onChange={(e) =>
+                    setCustomFormData({
+                      ...customFormData,
+                      unitPrice: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="custom-unit">Unit *</Label>
+                <Select
+                  value={customFormData.unit || "m²"}
+                  onValueChange={(value: any) =>
+                    setCustomFormData({
+                      ...customFormData,
+                      unit: value,
+                    })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="m²">Square Meters (m²)</SelectItem>
+                    <SelectItem value="m">Meters (m)</SelectItem>
+                    <SelectItem value="pcs">Pieces (pcs)</SelectItem>
+                    <SelectItem value="kg">Kilograms (kg)</SelectItem>
+                    <SelectItem value="l">Liters (l)</SelectItem>
+                    <SelectItem value="set">Set</SelectItem>
+                    <SelectItem value="unit">Unit</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="custom-quantity">Quantity</Label>
+                <Input
+                  id="custom-quantity"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={customFormData.quantity || ""}
+                  onChange={(e) =>
+                    setCustomFormData({
+                      ...customFormData,
+                      quantity: parseFloat(e.target.value) || 0,
+                    })
+                  }
                 />
               </div>
             </div>
+
+            <div className="flex gap-2 justify-end">
+              <Button
+                onClick={() => setShowCustomForm(false)}
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleAddCustomItem}>Add Custom Item</Button>
+            </div>
           </div>
+        )}
 
-          {/* Custom Manual Item Form */}
-          {showCustomForm && !readonly && (
-            <div>
-              
-                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Add Custom Item</h3>
-                <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
-                  Manually input item details including custom pricing
-                </p>
-              
+        {/* Edit Form */}
+        {editingId && editForm && (
+          <div>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Custom Item</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="custom-name">Item Name *</Label>
-                    <Input
-                      id="custom-name"
-                      placeholder="e.g., Wooden Door Frame, Cabinet"
-                      value={customFormData.name || ""}
-                      onChange={(e) =>
-                        setCustomFormData({
-                          ...customFormData,
-                          name: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
+                <Label htmlFor="edit-name">Item Name</Label>
+                <Input
+                  id="edit-name"
+                  value={editForm.name}
+                  onChange={(e) =>
+                    handleEditFormChange("name", e.target.value)
+                  }
+                  placeholder="e.g., Paint on Doors, Custom Feature"
+                />
+              </div>
 
-                  <div>
-                    <Label htmlFor="custom-location">Location</Label>
-                    <Input
-                      id="custom-location"
-                      placeholder="e.g., Master Bedroom, Kitchen"
-                      value={customFormData.location || ""}
-                      onChange={(e) =>
-                        setCustomFormData({
-                          ...customFormData,
-                          location: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
+              <div>
+                <Label htmlFor="edit-location">Location</Label>
+                <Input
+                  id="edit-location"
+                  value={editForm.location}
+                  onChange={(e) =>
+                    handleEditFormChange("location", e.target.value)
+                  }
+                  placeholder="e.g., All Doors, Entrance"
+                />
+              </div>
 
-                  <div>
-                    <Label htmlFor="custom-unit-price">
-                      Unit Price (KSH) *
-                    </Label>
-                    <Input
-                      id="custom-unit-price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={customFormData.unitPrice || ""}
-                      onChange={(e) =>
-                        setCustomFormData({
-                          ...customFormData,
-                          unitPrice: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
+              <div>
+                <Label htmlFor="edit-quantity">Quantity</Label>
+                <Input
+                  id="edit-quantity"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.quantity}
+                  onChange={(e) =>
+                    handleEditFormChange(
+                      "quantity",
+                      parseFloat(e.target.value) || 0,
+                    )
+                  }
+                />
+              </div>
 
-                  <div>
-                    <Label htmlFor="custom-unit">Unit *</Label>
-                    <Select
-                      value={customFormData.unit || "m²"}
-                      onValueChange={(value: any) =>
-                        setCustomFormData({
-                          ...customFormData,
-                          unit: value,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="m²">Square Meters (m²)</SelectItem>
-                        <SelectItem value="m">Meters (m)</SelectItem>
-                        <SelectItem value="pcs">Pieces (pcs)</SelectItem>
-                        <SelectItem value="kg">Kilograms (kg)</SelectItem>
-                        <SelectItem value="l">Liters (l)</SelectItem>
-                        <SelectItem value="set">Set</SelectItem>
-                        <SelectItem value="unit">Unit</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+              <div>
+                <Label htmlFor="edit-unit">Unit</Label>
+                <Select
+                  value={editForm.unit}
+                  onValueChange={(value: any) =>
+                    handleEditFormChange("unit", value)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="m²">Square Meters (m²)</SelectItem>
+                    <SelectItem value="m">Meters (m)</SelectItem>
+                    <SelectItem value="pcs">Pieces (pcs)</SelectItem>
+                    <SelectItem value="kg">Kilograms (kg)</SelectItem>
+                    <SelectItem value="l">Liters (l)</SelectItem>
+                    <SelectItem value="set">Set</SelectItem>
+                    <SelectItem value="unit">Unit</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  <div>
-                    <Label htmlFor="custom-quantity">Quantity</Label>
-                    <Input
-                      id="custom-quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={customFormData.quantity || ""}
-                      onChange={(e) =>
-                        setCustomFormData({
-                          ...customFormData,
-                          quantity: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    onClick={() => setShowCustomForm(false)}
-                    variant="outline"
-                  >
-                    Cancel
-                  </Button>
-                  <Button onClick={handleAddCustomItem}>Add Custom Item</Button>
-                </div>
+              <div>
+                <Label htmlFor="edit-unit-price">Unit Price (KSH)</Label>
+                <Input
+                  id="edit-unit-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.unitPrice}
+                  onChange={(e) =>
+                    handleEditFormChange(
+                      "unitPrice",
+                      parseFloat(e.target.value) || 0,
+                    )
+                  }
+                />
               </div>
             </div>
-          )}
 
-          {/* Edit Form */}
-          {editingId && editForm && (
-            <div>
-              
-                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Custom Item</h3>
-              
-              <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="edit-name">Item Name</Label>
-                    <Input
-                      id="edit-name"
-                      value={editForm.name}
-                      onChange={(e) =>
-                        handleEditFormChange("name", e.target.value)
-                      }
-                      placeholder="e.g., Paint on Doors, Custom Feature"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-location">Location</Label>
-                    <Input
-                      id="edit-location"
-                      value={editForm.location}
-                      onChange={(e) =>
-                        handleEditFormChange("location", e.target.value)
-                      }
-                      placeholder="e.g., All Doors, Entrance"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-quantity">Quantity</Label>
-                    <Input
-                      id="edit-quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editForm.quantity}
-                      onChange={(e) =>
-                        handleEditFormChange(
-                          "quantity",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-unit">Unit</Label>
-                    <Select
-                      value={editForm.unit}
-                      onValueChange={(value: any) =>
-                        handleEditFormChange("unit", value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="m²">Square Meters (m²)</SelectItem>
-                        <SelectItem value="m">Meters (m)</SelectItem>
-                        <SelectItem value="pcs">Pieces (pcs)</SelectItem>
-                        <SelectItem value="kg">Kilograms (kg)</SelectItem>
-                        <SelectItem value="l">Liters (l)</SelectItem>
-                        <SelectItem value="set">Set</SelectItem>
-                        <SelectItem value="unit">Unit</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-unit-price">Unit Price (KSH)</Label>
-                    <Input
-                      id="edit-unit-price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editForm.unitPrice}
-                      onChange={(e) =>
-                        handleEditFormChange(
-                          "unitPrice",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2 justify-end">
-                  <Button onClick={handleCancelEdit} variant="outline">
-                    Cancel
-                  </Button>
-                  <Button onClick={handleSaveEdit}>Save Changes</Button>
-                </div>
-              </div>
+            <div className="flex gap-2 justify-end">
+              <Button onClick={handleCancelEdit} variant="outline">
+                Cancel
+              </Button>
+              <Button onClick={handleSaveEdit}>Save Changes</Button>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Calculations Table */}
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Item Name</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Unit</TableHead>
-                  <TableHead className="text-right">Unit Price</TableHead>
-                  <TableHead className="text-right">Total Cost</TableHead>
-                  {!readonly && (
-                    <TableHead className="text-right">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCalculations.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={readonly ? 6 : 7}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No custom items found.{" "}
-                      {!readonly && "Add custom items to get started."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredCalculations.map((calc) => (
-                    <TableRow key={calc.id}>
-                      <TableCell className="font-medium">{calc.name}</TableCell>
-                      <TableCell>{calc.location || "-"}</TableCell>
-                      <TableCell className="text-right">
-                        {formatQuantity(calc.quantity, calc.unit)}
-                      </TableCell>
-                      <TableCell className="text-right">{calc.unit}</TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(calc.unitPrice)}
-                      </TableCell>
-                      <TableCell className="text-right ">
-                        {formatCurrency(calc.totalCost)}
-                      </TableCell>
-                      {!readonly && (
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEdit(calc)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDelete(calc.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))
+        {/* Calculations Table */}
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item Name</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Unit</TableHead>
+                <TableHead className="text-right">Unit Price</TableHead>
+                <TableHead className="text-right">Total Cost</TableHead>
+                {!readonly && (
+                  <TableHead className="text-right">Actions</TableHead>
                 )}
-              </TableBody>
-            </Table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredCalculations.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={readonly ? 6 : 7}
+                    className="text-center py-8 text-muted-foreground"
+                  >
+                    No custom items found.{" "}
+                    {!readonly && "Add custom items to get started."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredCalculations.map((calc) => (
+                  <TableRow key={calc.id}>
+                    <TableCell className="font-medium">{calc.name}</TableCell>
+                    <TableCell>{calc.location || "-"}</TableCell>
+                    <TableCell className="text-right">
+                      {formatQuantity(calc.quantity, calc.unit)}
+                    </TableCell>
+                    <TableCell className="text-right">{calc.unit}</TableCell>
+                    <TableCell className="text-right">
+                      {formatCurrency(calc.unitPrice)}
+                    </TableCell>
+                    <TableCell className="text-right ">
+                      {formatCurrency(calc.totalCost)}
+                    </TableCell>
+                    {!readonly && (
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(calc)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(calc.id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-          {/* Summary */}
-          {filteredCalculations.length > 0 && (
-            <div className="mt-4 p-4 bg-muted rounded-lg">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-                <div>
-                  <span className="font-medium">Items:</span>{" "}
-                  {filteredCalculations.length}
-                </div>
-                <div>
-                  <span className="font-medium">Total Quantity:</span>{" "}
-                  {filteredCalculations
-                    .reduce((sum, calc) => sum + calc.quantity, 0)
-                    .toFixed(2)}
-                </div>
-                <div className="">
-                  <span>Grand Total:</span> {formatCurrency(totals.totalCost)}
-                </div>
+        {/* Summary */}
+        {filteredCalculations.length > 0 && (
+          <div className="mt-4 p-4 bg-muted rounded-lg">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <div>
+                <span className="font-medium">Items:</span>{" "}
+                {filteredCalculations.length}
+              </div>
+              <div>
+                <span className="font-medium">Total Quantity:</span>{" "}
+                {filteredCalculations
+                  .reduce((sum, calc) => sum + calc.quantity, 0)
+                  .toFixed(2)}
+              </div>
+              <div className="">
+                <span>Grand Total:</span> {formatCurrency(totals.totalCost)}
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

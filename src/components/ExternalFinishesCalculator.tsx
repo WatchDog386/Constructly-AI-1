@@ -1,7 +1,7 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Table,
   TableBody,
@@ -242,6 +242,41 @@ export default function ExternalFinishesCalculator({
       quote,
       netExternalWallArea,
     );
+
+  // Persist unit rates back onto finishes so BOQ/export price them.
+  // Compares against the parent copy: pushes only when something changed.
+  const syncExternalPricing = useCallback(() => {
+    if (!onFinishesUpdate || finishCalcs.length === 0) return;
+    const propExternal = finishes.filter(
+      (f) => f.category === "external-walling",
+    );
+    const needs = propExternal.some(
+      (f) =>
+        !f.price && finishCalcs.some((c) => c.id === f.id && c.unitRate > 0),
+    );
+    if (!needs) return;
+    const enriched = propExternal.map((f) => {
+      const c = finishCalcs.find((x) => x.id === f.id);
+      return c && c.unitRate > 0
+        ? {
+            ...f,
+            price: c.unitRate,
+            metadata: {
+              ...f.metadata,
+              unitRate: c.unitRate,
+              totalCost: c.totalCost,
+            },
+          }
+        : f;
+    });
+    if (JSON.stringify(enriched) !== JSON.stringify(propExternal)) {
+      onFinishesUpdate(enriched);
+    }
+  }, [finishes, finishCalcs, onFinishesUpdate]);
+
+  useEffect(() => {
+    syncExternalPricing();
+  }, [syncExternalPricing]);
 
   const {
     paintings: paintingList,
@@ -501,54 +536,49 @@ export default function ExternalFinishesCalculator({
     <div className="space-y-6">
       {/* External Finish Type Selection */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">External Finish Type</h3>
           <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the primary external finish method for the walls
           </p>
-        
-        <div>
-          <RadioGroup
-            value={externalFinishType}
-            onValueChange={(value) => {
-              const newType = value as "keying" | "plaster";
-              setExternalFinishType(newType);
-              if (onFinishTypeChange) {
-                onFinishTypeChange(newType);
-              }
-              // Clear finishes when switching to keying
-              if (value === "keying") {
-                setExternalFinishes([]);
-                if (onFinishesUpdate) onFinishesUpdate([]);
-              }
-            }}
-          >
-            <div className="flex items-center space-x-2 mb-4">
-              <RadioGroupItem value="keying" id="keying" />
-              <Label htmlFor="keying" className="cursor-pointer font-medium">
-                Keying / Wall Pointing Only
-              </Label>
-              <span className="text-sm text-gray-500">
-                (No additional finishes)
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="plaster" id="plaster" />
-              <Label htmlFor="plaster" className="cursor-pointer font-medium">
-                Plaster with Additional Finishes
-              </Label>
-              <span className="text-sm text-gray-500">
-                (Cladding, Marble, Painting, etc.)
-              </span>
-            </div>
-          </RadioGroup>
-        </div>
+        <RadioGroup
+          value={externalFinishType}
+          onValueChange={(value) => {
+            const newType = value as "keying" | "plaster";
+            setExternalFinishType(newType);
+            if (onFinishTypeChange) {
+              onFinishTypeChange(newType);
+            }
+            // Clear finishes when switching to keying
+            if (value === "keying") {
+              setExternalFinishes([]);
+              if (onFinishesUpdate) onFinishesUpdate([]);
+            }
+          }}
+        >
+          <div className="flex items-center space-x-2 mb-4">
+            <RadioGroupItem value="keying" id="keying" />
+            <Label htmlFor="keying" className="cursor-pointer font-medium">
+              Keying / Wall Pointing Only
+            </Label>
+            <span className="text-sm text-gray-500">
+              (No additional finishes)
+            </span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="plaster" id="plaster" />
+            <Label htmlFor="plaster" className="cursor-pointer font-medium">
+              Plaster with Additional Finishes
+            </Label>
+            <span className="text-sm text-gray-500">
+              (Cladding, Marble, Painting, etc.)
+            </span>
+          </div>
+        </RadioGroup>
       </div>
 
       {/* Wall Pointing Section - Only in Keying Mode */}
       {externalFinishType === "keying" && (
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <PaintRoller className="h-5 w-5 text-primary" />
               Wall Pointing / Keying
@@ -556,110 +586,106 @@ export default function ExternalFinishesCalculator({
             <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
               Configure wall pointing requirements for external walls
             </p>
-          
-          <div>
-            {wallPointingCalculations ? (
-              <>
-                {/* Calculations Table */}
-                <div className="rounded-md border border-border overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/50">
-                      <tr className="border-b border-border">
-                        <th className="px-4 py-2 text-left font-medium">
-                          Material
-                        </th>
-                        <th className="px-4 py-2 text-right font-medium">
-                          Quantity
-                        </th>
-                        <th className="px-4 py-2 text-right font-medium">
-                          Unit Price
-                        </th>
-                        <th className="px-4 py-2 text-right font-medium">
-                          Cost
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="border-b border-border">
-                        <td className="px-4 py-2">Cement</td>
-                        <td className="px-4 py-2 text-right">
-                          {wallPointingCalculations.cementBags.toFixed(2)} bags
-                        </td>
-                        <td className="px-4 py-2 text-right">
-                          {formatCurrency(wallPointingCalculations.cementPrice)}
-                        </td>
-                        <td className="px-4 py-2 text-right font-medium text-green-600">
-                          {formatCurrency(wallPointingCalculations.cementCost)}
-                        </td>
-                      </tr>
-                      <tr className="border-b border-border">
-                        <td className="px-4 py-2">Sand</td>
-                        <td className="px-4 py-2 text-right">
-                          {wallPointingCalculations.sandVolume.toFixed(3)} m³
-                        </td>
-                        <td className="px-4 py-2 text-right">
-                          {formatCurrency(wallPointingCalculations.sandPrice)}
-                          /m³
-                        </td>
-                        <td className="px-4 py-2 text-right font-medium text-green-600">
-                          {formatCurrency(wallPointingCalculations.sandCost)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+          {wallPointingCalculations ? (
+            <>
+              {/* Calculations Table */}
+              <div className="rounded-md border border-border overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50">
+                    <tr className="border-b border-border">
+                      <th className="px-4 py-2 text-left font-medium">
+                        Material
+                      </th>
+                      <th className="px-4 py-2 text-right font-medium">
+                        Quantity
+                      </th>
+                      <th className="px-4 py-2 text-right font-medium">
+                        Unit Price
+                      </th>
+                      <th className="px-4 py-2 text-right font-medium">
+                        Cost
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-border">
+                      <td className="px-4 py-2">Cement</td>
+                      <td className="px-4 py-2 text-right">
+                        {wallPointingCalculations.cementBags.toFixed(2)} bags
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {formatCurrency(wallPointingCalculations.cementPrice)}
+                      </td>
+                      <td className="px-4 py-2 text-right font-medium text-green-600">
+                        {formatCurrency(wallPointingCalculations.cementCost)}
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <td className="px-4 py-2">Sand</td>
+                      <td className="px-4 py-2 text-right">
+                        {wallPointingCalculations.sandVolume.toFixed(3)} m³
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {formatCurrency(wallPointingCalculations.sandPrice)}
+                        /m³
+                      </td>
+                      <td className="px-4 py-2 text-right font-medium text-green-600">
+                        {formatCurrency(wallPointingCalculations.sandCost)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-                {/* Total */}
-                <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
-                  <span className="font-medium">Total Wall Pointing Cost</span>
-                  <span className="text-lg font-bold text-green-600">
-                    {formatCurrency(wallPointingCalculations.totalCost)}
-                  </span>
-                </div>
+              {/* Total */}
+              <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
+                <span className="font-medium">Total Wall Pointing Cost</span>
+                <span className="text-lg font-bold text-green-600">
+                  {formatCurrency(wallPointingCalculations.totalCost)}
+                </span>
+              </div>
 
-                {!readonly && (
-                  <div className="flex justify-end">
-                    <Button
-                      onClick={() => setWallPointingCalculations(null)}
-                      variant="outline"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Remove Wall Pointing
-                    </Button>
-                  </div>
-                )}
-              </>
-            ) : (
-              !readonly && (
-                <div className="flex justify-center py-6">
+              {!readonly && (
+                <div className="flex justify-end">
                   <Button
-                    onClick={() => {
-                      const pointingCalcs = calculatePlasterComponents(
-                        netExternalWallArea,
-                        WALL_POINTING_THICKNESS_MM,
-                        true,
-                      );
-                      setWallPointingCalculations(pointingCalcs);
-                    }}
+                    onClick={() => setWallPointingCalculations(null)}
                     variant="outline"
-                    className="border-primary text-primary hover:bg-primary/10"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Wall Pointing
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Remove Wall Pointing
                   </Button>
                 </div>
-              )
-            )}
-          </div>
+              )}
+            </>
+          ) : (
+            !readonly && (
+              <div className="flex justify-center py-6">
+                <Button
+                  onClick={() => {
+                    const pointingCalcs = calculatePlasterComponents(
+                      netExternalWallArea,
+                      WALL_POINTING_THICKNESS_MM,
+                      true,
+                    );
+                    setWallPointingCalculations(pointingCalcs);
+                  }}
+                  variant="outline"
+                  className="border-primary text-primary hover:bg-primary/10"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Wall Pointing
+                </Button>
+              </div>
+            )
+          )}
         </div>
       )}
 
       {/* External Plaster Section */}
       {externalFinishType === "plaster" && (
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               <PaintRoller className="h-5 w-5 text-primary" />
               External Plaster
@@ -668,168 +694,164 @@ export default function ExternalFinishesCalculator({
               Configure plaster thickness and view material requirements for
               external walls
             </p>
-          
-          <div>
-            {plasterFinish ? (
-              <>
-                {/* Thickness Input */}
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="plaster-thickness"
-                    className="text-sm font-medium"
-                  >
-                    Plaster Thickness
-                  </Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="plaster-thickness"
-                      type="number"
-                      min="10"
-                      max="100"
-                      step="1"
-                      value={externalPlasterThickness}
-                      onChange={(e) =>
-                        setExternalPlasterThickness(
-                          parseFloat(e.target.value) || 25,
-                        )
-                      }
-                      className="max-w-[150px]"
-                      disabled={readonly}
-                    />
-                    <span className="text-sm text-muted-foreground">mm</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Range: 10–100mm (default: 25mm)
+          {plasterFinish ? (
+            <>
+              {/* Thickness Input */}
+              <div className="space-y-2">
+                <Label
+                  htmlFor="plaster-thickness"
+                  className="text-sm font-medium"
+                >
+                  Plaster Thickness
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="plaster-thickness"
+                    type="number"
+                    min="10"
+                    max="100"
+                    step="1"
+                    value={externalPlasterThickness}
+                    onChange={(e) =>
+                      setExternalPlasterThickness(
+                        parseFloat(e.target.value) || 25,
+                      )
+                    }
+                    className="max-w-[150px]"
+                    disabled={readonly}
+                  />
+                  <span className="text-sm text-muted-foreground">mm</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Range: 10–100mm (default: 25mm)
+                </p>
+              </div>
+
+              {/* Area & Volume Summary */}
+              <div className="grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-lg">
+                <div>
+                  <p className="text-xs text-muted-foreground">Wall Area</p>
+                  <p className="text-sm font-medium">
+                    {netExternalWallArea.toFixed(2)} m²
                   </p>
                 </div>
-
-                {/* Area & Volume Summary */}
-                <div className="grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-lg">
-                  <div>
-                    <p className="text-xs text-muted-foreground">Wall Area</p>
-                    <p className="text-sm font-medium">
-                      {netExternalWallArea.toFixed(2)} m²
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Volume</p>
-                    <p className="text-sm font-medium">
-                      {plasterVolume.toFixed(3)} m³
-                    </p>
-                  </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Volume</p>
+                  <p className="text-sm font-medium">
+                    {plasterVolume.toFixed(3)} m³
+                  </p>
                 </div>
+              </div>
 
-                {/* Material Breakdown Table */}
-                {plasterCalculations && (
-                  <>
-                    <div className="rounded-md border border-border overflow-hidden">
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/50">
-                          <tr className="border-b border-border">
-                            <th className="px-4 py-2 text-left font-medium">
-                              Material
-                            </th>
-                            <th className="px-4 py-2 text-right font-medium">
-                              Quantity
-                            </th>
-                            <th className="px-4 py-2 text-right font-medium">
-                              Unit Price
-                            </th>
-                            <th className="px-4 py-2 text-right font-medium">
-                              Cost
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-border">
-                            <td className="px-4 py-2">Cement</td>
-                            <td className="px-4 py-2 text-right">
-                              {plasterCalculations.cementBags.toFixed(2)} bags
-                              <div className="text-xs text-muted-foreground">
-                                {plasterCalculations.cementKg.toFixed(1)} kg
-                              </div>
-                            </td>
-                            <td className="px-4 py-2 text-right">
-                              {formatCurrency(plasterCalculations.cementPrice)}
-                            </td>
-                            <td className="px-4 py-2 text-right font-medium text-green-600">
-                              {formatCurrency(plasterCalculations.cementCost)}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="px-4 py-2">Sand</td>
-                            <td className="px-4 py-2 text-right">
-                              {plasterCalculations.sandVolume.toFixed(3)} m³
-                            </td>
-                            <td className="px-4 py-2 text-right">
-                              {formatCurrency(plasterCalculations.sandPrice)}/m³
-                            </td>
-                            <td className="px-4 py-2 text-right font-medium text-green-600">
-                              {formatCurrency(plasterCalculations.sandCost)}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Ratio & Total */}
-                    <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
-                      <div>
-                        <p className="text-xs text-muted-foreground">
-                          Mix Ratio (Cement : Sand)
-                        </p>
-                        <p className="text-sm font-medium">
-                          {plasterCalculations.ratio}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs text-muted-foreground">
-                          Total Material Cost
-                        </p>
-                        <p className="text-lg font-bold text-green-600">
-                          {formatCurrency(plasterCalculations.totalCost)}
-                        </p>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* Remove Button */}
-                {!readonly && (
-                  <div className="flex justify-end pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleRemoveFinish(plasterFinish.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Remove Plaster
-                    </Button>
+              {/* Material Breakdown Table */}
+              {plasterCalculations && (
+                <>
+                  <div className="rounded-md border border-border overflow-hidden">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/50">
+                        <tr className="border-b border-border">
+                          <th className="px-4 py-2 text-left font-medium">
+                            Material
+                          </th>
+                          <th className="px-4 py-2 text-right font-medium">
+                            Quantity
+                          </th>
+                          <th className="px-4 py-2 text-right font-medium">
+                            Unit Price
+                          </th>
+                          <th className="px-4 py-2 text-right font-medium">
+                            Cost
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-border">
+                          <td className="px-4 py-2">Cement</td>
+                          <td className="px-4 py-2 text-right">
+                            {plasterCalculations.cementBags.toFixed(2)} bags
+                            <div className="text-xs text-muted-foreground">
+                              {plasterCalculations.cementKg.toFixed(1)} kg
+                            </div>
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            {formatCurrency(plasterCalculations.cementPrice)}
+                          </td>
+                          <td className="px-4 py-2 text-right font-medium text-green-600">
+                            {formatCurrency(plasterCalculations.cementCost)}
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="px-4 py-2">Sand</td>
+                          <td className="px-4 py-2 text-right">
+                            {plasterCalculations.sandVolume.toFixed(3)} m³
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            {formatCurrency(plasterCalculations.sandPrice)}/m³
+                          </td>
+                          <td className="px-4 py-2 text-right font-medium text-green-600">
+                            {formatCurrency(plasterCalculations.sandCost)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
-                )}
-              </>
-            ) : (
-              !readonly && (
-                <div className="flex justify-center py-6">
+
+                  {/* Ratio & Total */}
+                  <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        Mix Ratio (Cement : Sand)
+                      </p>
+                      <p className="text-sm font-medium">
+                        {plasterCalculations.ratio}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground">
+                        Total Material Cost
+                      </p>
+                      <p className="text-lg font-bold text-green-600">
+                        {formatCurrency(plasterCalculations.totalCost)}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Remove Button */}
+              {!readonly && (
+                <div className="flex justify-end pt-2">
                   <Button
-                    onClick={handleAddPlaster}
                     variant="outline"
-                    className="border-primary text-primary hover:bg-primary/10"
+                    size="sm"
+                    onClick={() => handleRemoveFinish(plasterFinish.id)}
+                    className="text-destructive hover:text-destructive"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add External Plaster
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Remove Plaster
                   </Button>
                 </div>
-              )
-            )}
-          </div>
+              )}
+            </>
+          ) : (
+            !readonly && (
+              <div className="flex justify-center py-6">
+                <Button
+                  onClick={handleAddPlaster}
+                  variant="outline"
+                  className="border-primary text-primary hover:bg-primary/10"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add External Plaster
+                </Button>
+              </div>
+            )
+          )}
         </div>
       )}
 
       {/* Controls */}
       <div>
-        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">External Finishes Materials</h3>
@@ -851,254 +873,247 @@ export default function ExternalFinishesCalculator({
               )}
             </div>
           </div>
-        
 
-        <div>
-          {externalFinishType === "keying" && (
-            <div className="p-4 mb-6 bg-primary/10 dark:bg-primary/30 border border-primary/20 dark:border-primary/30 rounded-lg">
-              <p className="text-sm">
-                <strong>Keying/Wall Pointing Mode:</strong> External finishes
-                are not available in this mode. Only wall preparation with
-                keying and pointing is applied.
-              </p>
+        {externalFinishType === "keying" && (
+          <div className="p-4 mb-6 bg-primary/10 dark:bg-primary/30 border border-primary/20 dark:border-primary/30 rounded-lg">
+            <p className="text-sm">
+              <strong>Keying/Wall Pointing Mode:</strong> External finishes
+              are not available in this mode. Only wall preparation with
+              keying and pointing is applied.
+            </p>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex-1">
+            <Label htmlFor="search" className="sr-only">
+              Search
+            </Label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="search"
+                placeholder="Search materials..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8"
+              />
             </div>
-          )}
+          </div>
+        </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <Label htmlFor="search" className="sr-only">
-                Search
-              </Label>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        {/* Edit Form */}
+        {editingId && editForm && (
+          <div>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="edit-material">Material</Label>
+                <Select
+                  value={editForm.material}
+                  onValueChange={(value) =>
+                    setEditForm({ ...editForm, material: value })
+                  }
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EXTERNAL_FINISHES_MATERIALS.map((m) => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-location">Location (Optional)</Label>
                 <Input
-                  id="search"
-                  placeholder="Search materials..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
+                  id="edit-location"
+                  value={editForm.location || ""}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      location: e.target.value,
+                    })
+                  }
+                  placeholder="e.g., Front Facade, Gutter"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="edit-quantity">Quantity (m²)</Label>
+                <Input
+                  id="edit-quantity"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.quantity}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      quantity: parseFloat(e.target.value) || 0,
+                    })
+                  }
                 />
               </div>
             </div>
+
+            <div className="flex gap-2 justify-end">
+              <Button
+                onClick={() => {
+                  setEditingId(null);
+                  setEditForm(null);
+                }}
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (editForm && onFinishesUpdate) {
+                    const updated = externalFinishes.map((f) =>
+                      f.id === editingId ? editForm : f,
+                    );
+                    setExternalFinishes(updated);
+                    onFinishesUpdate(updated);
+                    setEditingId(null);
+                    setEditForm(null);
+                  }
+                }}
+              >
+                Save Changes
+              </Button>
+            </div>
           </div>
+        )}
 
-          {/* Edit Form */}
-          {editingId && editForm && (
-            <div>
-              
-                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
-              
-              <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="edit-material">Material</Label>
-                    <Select
-                      value={editForm.material}
-                      onValueChange={(value) =>
-                        setEditForm({ ...editForm, material: value })
-                      }
-                    >
-                      <SelectTrigger className="mt-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EXTERNAL_FINISHES_MATERIALS.map((m) => (
-                          <SelectItem key={m} value={m}>
-                            {m}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-location">Location (Optional)</Label>
-                    <Input
-                      id="edit-location"
-                      value={editForm.location || ""}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          location: e.target.value,
-                        })
-                      }
-                      placeholder="e.g., Front Facade, Gutter"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-quantity">Quantity (m²)</Label>
-                    <Input
-                      id="edit-quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editForm.quantity}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          quantity: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    onClick={() => {
-                      setEditingId(null);
-                      setEditForm(null);
-                    }}
-                    variant="outline"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      if (editForm && onFinishesUpdate) {
-                        const updated = externalFinishes.map((f) =>
-                          f.id === editingId ? editForm : f,
+        {/* External Finishes Table */}
+        {externalFinishType === "plaster" ? (
+          <>
+            <div className="rounded-md border mb-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Material</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
+                    <TableHead className="text-right">Unit</TableHead>
+                    <TableHead className="text-right">Unit Cost</TableHead>
+                    <TableHead className="text-right">Total Cost</TableHead>
+                    {!readonly && (
+                      <TableHead className="text-right">Actions</TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredFinishes.filter(
+                    (f) => !f.material?.toLowerCase().includes("plaster"),
+                  ).length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={readonly ? 6 : 7}
+                        className="text-center py-8 text-muted-foreground"
+                      >
+                        No items found.{" "}
+                        {!readonly && "Add your first item to get started."}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredFinishes
+                      .filter(
+                        (f) => !f.material?.toLowerCase().includes("plaster"),
+                      )
+                      .map((finish) => {
+                        const calc = finishCalcs.find(
+                          (c) => c.id === finish.id,
                         );
-                        setExternalFinishes(updated);
-                        onFinishesUpdate(updated);
-                        setEditingId(null);
-                        setEditForm(null);
-                      }
-                    }}
-                  >
-                    Save Changes
-                  </Button>
+                        return (
+                          <TableRow key={finish.id}>
+                            <TableCell className="font-medium">
+                              {finish.material}
+                            </TableCell>
+                            <TableCell>{finish.location || "-"}</TableCell>
+                            <TableCell className="text-right">
+                              {finish.quantity.toFixed(2)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {finish.unit}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {formatCurrency(calc?.unitRate || 0)}
+                            </TableCell>
+                            <TableCell className="text-right ">
+                              {formatCurrency(calc?.totalCost || 0)}
+                            </TableCell>
+                            {!readonly && (
+                              <TableCell className="text-right">
+                                <div className="flex gap-2 justify-end">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => {
+                                      setEditingId(finish.id);
+                                      setEditForm({ ...finish });
+                                    }}
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() =>
+                                      handleRemoveFinish(finish.id)
+                                    }
+                                  >
+                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Totals Summary */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-lg bg-muted">
+              <div>
+                <div className="text-xs font-bold">Total Area</div>
+                <div className="text-lg font-bold">
+                  {netExternalWallArea.toFixed(2)} m²
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-bold">Total Items</div>
+                <div className="text-lg font-bold">
+                  {
+                    externalFinishes.filter(
+                      (f) => !f.material?.toLowerCase().includes("plaster"),
+                    ).length
+                  }
+                </div>
+              </div>
+              <div>
+                <div className="text-xs font-bold">Total Cost</div>
+                <div className="text-lg font-bold text-green-600">
+                  {formatCurrency(finishTotals.totalCost)}
                 </div>
               </div>
             </div>
-          )}
-
-          {/* External Finishes Table */}
-          {externalFinishType === "plaster" ? (
-            <>
-              <div className="rounded-md border mb-6">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Material</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Unit</TableHead>
-                      <TableHead className="text-right">Unit Cost</TableHead>
-                      <TableHead className="text-right">Total Cost</TableHead>
-                      {!readonly && (
-                        <TableHead className="text-right">Actions</TableHead>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredFinishes.filter(
-                      (f) => !f.material?.toLowerCase().includes("plaster"),
-                    ).length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={readonly ? 6 : 7}
-                          className="text-center py-8 text-muted-foreground"
-                        >
-                          No items found.{" "}
-                          {!readonly && "Add your first item to get started."}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredFinishes
-                        .filter(
-                          (f) => !f.material?.toLowerCase().includes("plaster"),
-                        )
-                        .map((finish) => {
-                          const calc = finishCalcs.find(
-                            (c) => c.id === finish.id,
-                          );
-                          return (
-                            <TableRow key={finish.id}>
-                              <TableCell className="font-medium">
-                                {finish.material}
-                              </TableCell>
-                              <TableCell>{finish.location || "-"}</TableCell>
-                              <TableCell className="text-right">
-                                {finish.quantity.toFixed(2)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {finish.unit}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                {formatCurrency(calc?.unitRate || 0)}
-                              </TableCell>
-                              <TableCell className="text-right ">
-                                {formatCurrency(calc?.totalCost || 0)}
-                              </TableCell>
-                              {!readonly && (
-                                <TableCell className="text-right">
-                                  <div className="flex gap-2 justify-end">
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() => {
-                                        setEditingId(finish.id);
-                                        setEditForm({ ...finish });
-                                      }}
-                                    >
-                                      <Edit className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      onClick={() =>
-                                        handleRemoveFinish(finish.id)
-                                      }
-                                    >
-                                      <Trash2 className="h-4 w-4 text-red-500" />
-                                    </Button>
-                                  </div>
-                                </TableCell>
-                              )}
-                            </TableRow>
-                          );
-                        })
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Totals Summary */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-lg bg-muted">
-                <div>
-                  <div className="text-xs font-bold">Total Area</div>
-                  <div className="text-lg font-bold">
-                    {netExternalWallArea.toFixed(2)} m²
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-bold">Total Items</div>
-                  <div className="text-lg font-bold">
-                    {
-                      externalFinishes.filter(
-                        (f) => !f.material?.toLowerCase().includes("plaster"),
-                      ).length
-                    }
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-bold">Total Cost</div>
-                  <div className="text-lg font-bold text-green-600">
-                    {formatCurrency(finishTotals.totalCost)}
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-center text-gray-500 py-8">
-                No additional finishes in Keying/Wall Pointing mode. External
-                walls will be prepared with keying and wall pointing only.
-              </p>
-            </>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <p className="text-center text-gray-500 py-8">
+              No additional finishes in Keying/Wall Pointing mode. External
+              walls will be prepared with keying and wall pointing only.
+            </p>
+          </>
+        )}
       </div>
 
       {/* External Painting Section */}
@@ -1108,99 +1123,83 @@ export default function ExternalFinishesCalculator({
           (f) => f.material.toLowerCase() === "painting",
         ) && (
           <div>
-            
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 External Painting Specifications
               </h3>
               <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Multi-layer painting calculations with coverage-aware sizing
               </p>
-            
-            <div>
-              {paintingList.length > 0 &&
-                paintingList.map((painting) => (
-                  <PaintingLayerConfig
-                    key={painting.id}
-                    painting={painting}
-                    onUpdate={(updates) => updatePainting(painting.id, updates)}
-                    onDelete={() => deletePainting(painting.id)}
-                    wallDimensions={wallDimensions}
-                  />
-                ))}
+            {paintingList.length > 0 &&
+              paintingList.map((painting) => (
+                <PaintingLayerConfig
+                  key={painting.id}
+                  painting={painting}
+                  onUpdate={(updates) => updatePainting(painting.id, updates)}
+                  onDelete={() => deletePainting(painting.id)}
+                  wallDimensions={wallDimensions}
+                />
+              ))}
 
-              {!readonly && paintingList.length === 0 && (
-                <Button
-                  onClick={() =>
-                    addPainting(netExternalWallArea, "Exterior Walls")
-                  }
-                  className="w-full bg-primary hover:bg-primary/30 text-white  shadow-md"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Painting Surface
-                </Button>
-              )}
+            {!readonly && paintingList.length === 0 && (
+              <Button
+                onClick={() =>
+                  addPainting(netExternalWallArea, "Exterior Walls")
+                }
+                className="w-full bg-primary hover:bg-primary/30 text-white  shadow-md"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Painting Surface
+              </Button>
+            )}
 
-              {paintingTotals && paintingTotals.totalArea > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Area</div>
-                    <div className="text-lg font-bold">
-                      {paintingTotals.totalArea.toFixed(2)} m²
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Paint</div>
-                    <div className="text-lg font-bold">
-                      {paintingTotals.totalLitres.toFixed(2)} L
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Cost</div>
-                    <div className="text-lg font-bold">
-                      Ksh.{paintingTotals.totalCostWithWastage.toFixed(2)}
-                    </div>
+            {paintingTotals && paintingTotals.totalArea > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Area</div>
+                  <div className="text-lg font-bold">
+                    {paintingTotals.totalArea.toFixed(2)} m²
                   </div>
                 </div>
-              )}
-            </div>
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Paint</div>
+                  <div className="text-lg font-bold">
+                    {paintingTotals.totalLitres.toFixed(2)} L
+                  </div>
+                </div>
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Cost</div>
+                  <div className="text-lg font-bold">
+                    Ksh.{paintingTotals.totalCostWithWastage.toFixed(2)}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {netExternalWallArea.toFixed(2)} m²
-            </div>
+          <div className="text-2xl font-bold">
+            {netExternalWallArea.toFixed(2)} m²
           </div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {
-                externalFinishes.filter(
-                  (f) => !f.material?.toLowerCase().includes("plaster"),
-                ).length
-              }
-            </div>
+          <div className="text-2xl font-bold">
+            {
+              externalFinishes.filter(
+                (f) => !f.material?.toLowerCase().includes("plaster"),
+              ).length
+            }
           </div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
-          
-          <div>
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(finishTotals.totalCost)}
-            </div>
+          <div className="text-2xl font-bold text-green-600">
+            {formatCurrency(finishTotals.totalCost)}
           </div>
         </div>
       </div>

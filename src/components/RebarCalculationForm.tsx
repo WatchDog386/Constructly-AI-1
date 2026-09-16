@@ -379,6 +379,40 @@ export default function RebarCalculatorForm({
     }
   }, [quote?.bar_schedule]);
 
+  // Auto-seed standard reinforcement rows from concrete elements
+  // (QS intensity method with the standard kg/m³ per element type).
+  // Runs once on empty data; deleting all rows afterwards is respected.
+  const seededStandardRebar = useRef(false);
+  useEffect(() => {
+    if (seededStandardRebar.current) return;
+    if ((quote?.rebar_rows?.length ?? 0) > 0) return;
+    if ((quote?.bar_schedule?.length ?? 0) > 0) return;
+    const concreteRows = (quote?.concrete_rows || []).filter(
+      (r: any) => r.element === "strip-footing" || r.element === "slab",
+    );
+    if (concreteRows.length === 0) return;
+    seededStandardRebar.current = true;
+    const next: RebarRow[] = concreteRows.map((r: any, i: number) => ({
+      id: `rebar-auto-${Date.now()}-${i}`,
+      element: r.element as ElementTypes,
+      name: `${r.name || r.element} Reinforcement`,
+      length: String(r.length ?? ""),
+      width: String(r.width ?? ""),
+      height: String(r.height ?? ""),
+      area: String(r.slabArea ?? ""),
+      areaSelectionMode: r.slabArea ? "DIRECT_AREA" : "LENGTH_WIDTH",
+      steelIntensityKgPerM3: String(
+        DEFAULT_STEEL_INTENSITIES[r.element as ElementTypes] ?? 80,
+      ),
+      steelGrade: "500" as SteelGrade,
+      category: r.category || "substructure",
+      number: String(r.number ?? "1"),
+      rebarCalculationMode: "NORMAL_REBAR_MODE" as RebarCalculationMode,
+    }));
+    setRowsState(next);
+    pushRowsDebounced(next);
+  }, [quote?.rebar_rows?.length, quote?.bar_schedule?.length, quote?.concrete_rows]);
+
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bbsDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,

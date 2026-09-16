@@ -16,7 +16,7 @@ import {
   LayoutDashboard,
   Building2,
   Eye,
-  Settings,
+  Store,
   Calculator as CalculatorIcon,
   LogOut,
   User,
@@ -55,7 +55,7 @@ const AppSidebar = () => {
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/quotes/new", label: "New Quote", icon: Building2 },
     { path: "/quotes/all", label: "All Quotes", icon: Eye },
-    { path: "/variables", label: "Settings", icon: Settings },
+    { path: "/marketplace", label: "Marketplace", icon: Store },
   ];
 
   const countryFlags: Record<string, string> = {

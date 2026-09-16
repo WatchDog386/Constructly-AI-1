@@ -7,6 +7,8 @@ import {
 } from "@/services/geminiService";
 import PDFGeneratorComponent from "@/components/PDFGenerator";
 
+import { BOQCustomization } from "@/types/boqCustomization";
+
 interface ProjectInfo {
   title: string;
   companyName: string;
@@ -27,6 +29,7 @@ const exportBOQPDF = async (
   preliminaries: any[],
   quote: any,
   isClientExport: boolean = false,
+  customization?: BOQCustomization,
 ): Promise<boolean> => {
   try {
     let materialSchedule: GeminiMaterialResponse | null = null;
@@ -66,6 +69,7 @@ const exportBOQPDF = async (
       labour: quote.labor_cost,
       permits: quote.permit_cost,
       isClientExport,
+      customization,
     });
     const blob = await pdf(pdfReactElement as any).toBlob();
     const url = URL.createObjectURL(blob);

@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { findMaterialSubtype } from "@/utils/materialSubtypes";
+import { catalogArray, standardPipeRate, standardFixturePrice } from "@/utils/materialCatalog";
 
 export type PlumbingSystemType =
   | "water-supply"
@@ -241,7 +242,7 @@ export default function usePlumbingCalculator(
 
       for (const category of categories) {
         if (category.name.toLowerCase() === "fixtures") {
-          const fixtureType = category.type?.find((f: any) =>
+          const fixtureType = catalogArray(category.type).find((f: any) =>
             f.fixture?.toLowerCase().includes(materialName.toLowerCase())
           );
           if (fixtureType) {
@@ -251,19 +252,19 @@ export default function usePlumbingCalculator(
                 : "standard";
 
             const price =
-              fixtureType.price_kes_per_item[qualityKey] ??
-              fixtureType.price_kes_per_item.standard ??
-              0;
+              fixtureType.price_kes_per_item?.[qualityKey] ??
+              fixtureType.price_kes_per_item?.standard ??
+              standardFixturePrice(fixtureType.fixture, qualityKey);
 
             return price;
           }
 
-          return 0; // fallback if fixture not found
+          return standardFixturePrice(materialName, diameterOrQuality);
         }
 
         if (category.name.toLowerCase() === "pipes") {
           // Find pipe type (PVC-U, HDPE, etc.)
-          const pipeType = category.type?.find((p: any) =>
+          const pipeType = catalogArray(category.type).find((p: any) =>
             p.type?.toLowerCase().includes(materialName.toLowerCase())
           );
 
@@ -274,17 +275,20 @@ export default function usePlumbingCalculator(
                 : undefined;
 
             const price =
-              diameterKey && pipeType.price_kes_per_meter[diameterKey]
+              diameterKey && pipeType.price_kes_per_meter?.[diameterKey]
                 ? pipeType.price_kes_per_meter[diameterKey]
-                : 0;
+                : standardPipeRate(pipeType.type, diameterOrQuality);
 
             return price;
           }
         }
       }
 
-      // Default if not found
-      return 0;
+      // Default if not found (Kenya standard rates)
+      return (
+        standardFixturePrice(materialName, diameterOrQuality) ||
+        standardPipeRate(materialName, diameterOrQuality)
+      );
     },
     [materialPrices]
   );

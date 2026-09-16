@@ -3,6 +3,13 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../integrations/supabase/client";
+import {
+  catalogArray,
+  standardCableRate,
+  standardOutletPrice,
+  standardLightPrice,
+  STANDARD_DB_BASE,
+} from "@/utils/materialCatalog";
 
 export type ElectricalSystemType =
   | "lighting"
@@ -295,11 +302,11 @@ export default function useElectricalCalculator(
       switch (category) {
         case "cable": {
           const cable = materialPrices.find(
-            (c) => c.name.toLowerCase() === category.toLowerCase()
+            (c) => c.name?.toLowerCase() === category.toLowerCase()
           );
           if (!cable) return 0;
 
-          const cableTypes = cable.type || [];
+          const cableTypes = catalogArray(cable.type);
           const cableTypeName = name?.toLowerCase();
           const size = options?.size;
 
@@ -309,26 +316,26 @@ export default function useElectricalCalculator(
             (c: any) => c.type?.toLowerCase() === cableTypeName
           );
 
-          if (!cableType) return 0;
+          if (!cableType) return standardCableRate(size);
 
           const sizeKeyMM2 = `${size} mm²`;
           const sizeKeyCore = `${size} core`;
 
           const price =
-            cableType.price_kes_per_meter[sizeKeyMM2] ??
-            cableType.price_kes_per_meter[sizeKeyCore] ??
-            0;
+            cableType.price_kes_per_meter?.[sizeKeyMM2] ??
+            cableType.price_kes_per_meter?.[sizeKeyCore] ??
+            standardCableRate(size);
 
           return price;
         }
 
         case "outlets": {
           const outlet = materialPrices.find(
-            (o) => o.name.toLowerCase() === category.toLowerCase()
+            (o) => o.name?.toLowerCase() === category.toLowerCase()
           );
           if (!outlet) return 0;
 
-          const outletTypes = outlet.type || [];
+          const outletTypes = catalogArray(outlet.type);
           const outletTypeName = name?.toLowerCase();
           const rating = options?.rating;
 
@@ -340,7 +347,7 @@ export default function useElectricalCalculator(
 
           if (!outletType) {
             console.warn("No outlet type found for", outletTypeName);
-            return 0;
+            return standardOutletPrice(outletTypeName);
           }
 
           const ratingKey = `${rating} A`;
@@ -348,19 +355,19 @@ export default function useElectricalCalculator(
           const price =
             outletType.price_kes_per_unit?.[ratingKey] ??
             outletType.price_kes_per_unit?.["default"] ??
-            0;
+            standardOutletPrice(outletTypeName);
 
           return price;
         }
 
         case "lighting": {
           const light = materialPrices.find(
-            (l) => l.name.toLowerCase() === category.toLowerCase()
+            (l) => l.name?.toLowerCase() === category.toLowerCase()
           );
 
           if (!light) return 0;
 
-          const lightTypes = light.type || [];
+          const lightTypes = catalogArray(light.type);
           const lightTypeName = name?.toLowerCase();
           const wattage = options?.wattage;
           const controlType = options?.controlType;
@@ -380,7 +387,7 @@ export default function useElectricalCalculator(
 
           if (!lightType) {
             console.warn("No light type found for", lightTypeName);
-            return 0;
+            return standardLightPrice(lightTypeName);
           }
 
           const formattedControlType =
@@ -391,7 +398,7 @@ export default function useElectricalCalculator(
           const price =
             lightType.price_kes_per_unit?.[key] ??
             lightType.price_kes_per_unit?.["default"] ??
-            0;
+            standardLightPrice(lightTypeName);
 
           return price;
         }
@@ -399,8 +406,8 @@ export default function useElectricalCalculator(
         case "distribution-board": {
           const dbPrice =
             materialPrices.find(
-              (item) => item.name.toLowerCase() === "distribution_board"
-            )?.price || [];
+              (item) => item.name?.toLowerCase() === "distribution_board"
+            )?.price || STANDARD_DB_BASE;
           const targetRating = options?.rating || 100;
           const targetCircuits = options?.circuits || 12;
 

@@ -2,6 +2,7 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import { useState, useCallback, useEffect } from "react";
+import { standardFinishRate } from "@/utils/materialCatalog";
 
 export type FinishCategory =
   | "flooring"
@@ -261,12 +262,13 @@ function getFinishRate(finish: FinishElement, prices: any[]): number {
 
   // Find category in finishes JSON
   const category = prices.find(
-    (p: any) => p.name.toLowerCase() === categoryKey,
+    (p: any) => p.name?.toLowerCase() === categoryKey,
   );
-  if (!category) return 0;
+  if (!category) return standardFinishRate(categoryKey, finish.material);
 
   // Find material in that category
-  if (!category?.type?.materials) return 0;
+  if (!category?.type?.materials)
+    return standardFinishRate(categoryKey, finish.material);
   const matchedMaterial = Object.entries(category?.type?.materials).find(
     ([materialName]) =>
       materialName.toLowerCase() === finish.material.toLowerCase(),
@@ -278,9 +280,15 @@ function getFinishRate(finish: FinishElement, prices: any[]): number {
       ([materialName]) =>
         materialName.toLowerCase().includes(finish.material.toLowerCase()),
     );
-    return partialMatch ? Number((partialMatch[1] as any)?.price) || 0 : 0;
+    return partialMatch
+      ? Number((partialMatch[1] as any)?.price) ||
+          standardFinishRate(categoryKey, finish.material)
+      : standardFinishRate(categoryKey, finish.material);
   }
 
   // Return the price value - extract from the material object
-  return Number((matchedMaterial[1] as any)?.price) || 0;
+  return (
+    Number((matchedMaterial[1] as any)?.price) ||
+    standardFinishRate(categoryKey, finish.material)
+  );
 }

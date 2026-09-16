@@ -22,6 +22,8 @@ import { exportQuote } from "@/utils/exportUtils";
 import { exportMaterialSchedulePDF } from "@/utils/exportMaterialSchedulePDF";
 import { useToast } from "@/hooks/use-toast";
 
+import { BOQCustomization } from "@/types/boqCustomization";
+
 interface QuoteExportDialogProps {
   quote: any;
   open: boolean;
@@ -29,6 +31,7 @@ interface QuoteExportDialogProps {
   companyName: string;
   onOpenChange: (open: boolean) => void;
   logoUrl: string;
+  customization?: BOQCustomization;
 }
 
 export const QuoteExportDialog = ({
@@ -38,6 +41,7 @@ export const QuoteExportDialog = ({
   contractorName,
   companyName,
   logoUrl,
+  customization,
 }: QuoteExportDialogProps) => {
   const { toast } = useToast();
   const [exportType, setExportType] = useState<"client" | "contractor">(
@@ -129,6 +133,7 @@ export const QuoteExportDialog = ({
           companyName,
           logoUrl,
         },
+        customization,
       });
 
       if (!success) {

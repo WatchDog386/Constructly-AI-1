@@ -21,6 +21,7 @@ interface MasonrySettingsProps {
   quoteData;
   setQuoteData;
   updatePercentageField;
+  houseTypeError?: boolean;
 }
 
 // Define the financial modes interface
@@ -37,6 +38,7 @@ export default function QSSettings({
   quoteData,
   setQuoteData,
   updatePercentageField,
+  houseTypeError = false,
 }: MasonrySettingsProps) {
   const qsSettings = quoteData.qsSettings;
 
@@ -53,7 +55,8 @@ export default function QSSettings({
       },
   );
 
-  const [localSettings, setLocalSettings] = useState<MasonryQSSettings>(() => ({
+  const [localSettings, setLocalSettings] = useState<MasonryQSSettings>(() => {
+    const base: MasonryQSSettings = {
     wastageConcrete: 5,
     wastageReinforcement: 4,
     wastageMasonry: 3,
@@ -78,7 +81,7 @@ export default function QSSettings({
     mortarRatio: "1:4",
     plaster_ratio: "1:4",
     includesRingBeams: true,
-    includesLintels: false,
+    includesLintels: true,
     includesReinforcement: true,
     includesDPC: true,
     includesScaffolding: true,
@@ -120,7 +123,40 @@ export default function QSSettings({
       unknowns_contingency: "percentage",
     },
     ...quoteData.qsSettings, // Spread existing settings to override defaults
-  }));
+    };
+    // Overlay plan-extracted ring beam data (stashed when the plan arrived
+    // before QS defaults existed). Runs once at mount; later user edits win.
+    const stashedRing = (quoteData as any)?.ring_beams?.[0];
+    if (stashedRing) {
+      const numOr = (v: unknown, fallback: number): number => {
+        const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+        return Number.isFinite(n) ? n : fallback;
+      };
+      return {
+        ...base,
+        includesRingBeams: true,
+        ringBeamWidth: numOr(stashedRing.width, base.ringBeamWidth ?? 0.15),
+        ringBeamDepth: numOr(stashedRing.depth, base.ringBeamDepth ?? 0.2),
+        ringBeamRebarSize:
+          (stashedRing.mainBarSize as RebarSize) ||
+          base.ringBeamRebarSize ||
+          ("D12" as RebarSize),
+        ringBeamMainBarsCount:
+          parseInt(String(stashedRing.mainBarsCount)) ||
+          base.ringBeamMainBarsCount ||
+          8,
+        ringBeamStirrupSize:
+          (stashedRing.stirrupSize as RebarSize) ||
+          base.ringBeamStirrupSize ||
+          ("D8" as RebarSize),
+        ringBeamStirrupSpacing:
+          parseInt(String(stashedRing.stirrupSpacing)) ||
+          base.ringBeamStirrupSpacing ||
+          200,
+      };
+    }
+    return base;
+  });
 
   const onSettingsChange = useCallback((newSettings: MasonryQSSettings) => {
     setQuoteData((prev) => ({
@@ -136,6 +172,38 @@ export default function QSSettings({
       Object.keys(quoteData.qsSettings).length === 0
     ) {
       onSettingsChange(localSettings);
+    } else if (!quoteData.qsSettings.financialModes) {
+      // Backfill missing modes on old/stale settings (structural default,
+      // not a value — can never override user intent).
+      onSettingsChange({
+        ...localSettings,
+        ...quoteData.qsSettings,
+        financialModes: {
+          labour: "percentage",
+          overhead: "percentage",
+          profit: "percentage",
+          contingency: "percentage",
+          permit_cost: "percentage",
+          unknowns_contingency: "percentage",
+        },
+      });
+    }
+    // Standard margin starter (QS norms: labor 25% of materials, overhead
+    // 5%, profit 10%, contingency 10%, unknowns 5%). Applies once, only
+    // when no percentages exist yet — every value stays editable.
+    const pcts = (quoteData as any)?.percentages;
+    if (!Array.isArray(pcts) || pcts.length === 0) {
+      const std: [string, number][] = [
+        ["labour", 25],
+        ["overhead", 5],
+        ["profit", 10],
+        ["contingency", 10],
+        ["unknowns_contingency", 5],
+        ["permit_cost", 0],
+      ];
+      std.forEach(([field, value]) =>
+        updatePercentageField(field as any, value),
+      );
     }
   }, []); // Only run on mount
 
@@ -328,14 +396,24 @@ export default function QSSettings({
           Select the house type - required before continuing to the next step
         </p>
         <div className="max-w-xs">
-          <Label htmlFor="house-type">House Type *</Label>
+          <Label
+            htmlFor="house-type"
+            className={houseTypeError ? "text-destructive" : ""}
+          >
+            House Type *
+          </Label>
           <Select
             value={quoteData.house_type || ""}
             onValueChange={(value) =>
               setQuoteData((prev) => ({ ...prev, house_type: value }))
             }
           >
-            <SelectTrigger id="house-type">
+            <SelectTrigger
+              id="house-type"
+              className={
+                houseTypeError ? "border-destructive ring-1 ring-destructive" : ""
+              }
+            >
               <SelectValue placeholder="Select house type" />
             </SelectTrigger>
             <SelectContent>
@@ -346,6 +424,11 @@ export default function QSSettings({
               ))}
             </SelectContent>
           </Select>
+          {houseTypeError && (
+            <p className="text-xs text-destructive mt-1">
+              Select the house type to continue.
+            </p>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-1">

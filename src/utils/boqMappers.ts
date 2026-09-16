@@ -4,6 +4,16 @@
 import { BOQSection, BOQItem } from "@/types/boq";
 import { regionalPricing, RegionalPrice } from "./regionalPricingEngine";
 
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const prettifyType = (t: unknown): string =>
+  String(t || "item")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
 export const generateProfessionalBOQ = (quoteData: any): BOQSection[] => {
   if (!quoteData || typeof quoteData !== "object") {
     return [];
@@ -56,6 +66,9 @@ const generateFromAvailableData = (data: any): BOQSection[] => {
 
   const services = generateServicesSection(data);
   if (services.items.length > 1) sections.push(services);
+
+  const wardrobes = generateWardrobesSection(data);
+  if (wardrobes.items.length > 1) sections.push(wardrobes);
 
   return sections;
 };
@@ -155,6 +168,51 @@ const generatePreliminariesSection = (data: any): BOQSection => {
     );
   }
 
+  // Builder preliminaries (QS-reviewed list) take precedence; otherwise fall
+  // back to the step-3 preliminary options draft.
+  const builderItems: BOQItem[] = [];
+  if (Array.isArray(data.preliminaries)) {
+    data.preliminaries.forEach((section: any) => {
+      (section.items || []).forEach((item: any) => {
+        if (item.isHeader) return;
+        const amount = num(item.amount ?? item.totalCost);
+        if (amount > 0) {
+          const qty = num(item.quantity) || 1;
+          builderItems.push(
+            createBOQItem(
+              item.description || section.title || "Preliminary item",
+              item.unit || "Sum",
+              qty,
+              amount / qty,
+              "preliminaries",
+              "Preliminaries",
+            ),
+          );
+        }
+      });
+    });
+  }
+  if (builderItems.length > 0) {
+    items.push(...builderItems);
+  } else if (Array.isArray(data.preliminaryOptions)) {
+    data.preliminaryOptions.forEach((opt: any) => {
+      const amount = num(opt.totalCost ?? opt.price);
+      if (amount > 0) {
+        const qty = num(opt.quantity) || 1;
+        items.push(
+          createBOQItem(
+            opt.name || "Preliminary item",
+            opt.unit || "Sum",
+            qty,
+            amount / qty,
+            "preliminaries",
+            "Preliminaries",
+          ),
+        );
+      }
+    });
+  }
+
   return {
     title: "BILL NO. 1: PRELIMINARIES AND GENERAL ITEMS",
     items,
@@ -196,6 +254,41 @@ const generateSubstructureSection = (data: any): BOQSection => {
   // Add foundation walling if available
   const foundationWalling = extractFoundationWalling(data);
   items.push(...foundationWalling);
+
+  // Earthworks (state-flushed array preferred, quote copy as fallback)
+  const ewList =
+    Array.isArray(data.earthwork) && data.earthwork.length > 0
+      ? data.earthwork
+      : Array.isArray(data.earthwork_items)
+        ? data.earthwork_items
+        : [];
+  ewList.forEach((w: any) => {
+    const vol = num(w.volume);
+    const cost = num(w.cost);
+    if (vol > 0 && cost > 0) {
+      items.push(
+        createBOQItem(
+          `${prettifyType(w.type)}${w.material ? ` (${w.material})` : ""}`,
+          "m³",
+          vol,
+          cost / vol,
+          "substructure",
+          "Earthworks",
+        ),
+      );
+    } else if (cost > 0) {
+      items.push(
+        createBOQItem(
+          `${prettifyType(w.type)}${w.material ? ` (${w.material})` : ""}`,
+          "Sum",
+          1,
+          cost,
+          "substructure",
+          "Earthworks",
+        ),
+      );
+    }
+  });
 
   return {
     title: "BILL NO. 2: SUBSTRUCTURE WORKS",
@@ -265,6 +358,47 @@ const generateSuperstructureSection = (data: any): BOQSection => {
   const lintelItems = extractLintelFromMasonry(data.masonry_materials);
   items.push(...lintelItems);
 
+  // BBS bar schedule weights (used when no rebar_calculations exist)
+  if (Array.isArray(data.bar_schedule) && data.bar_schedule.length > 0) {
+    const totalWeight = data.bar_schedule.reduce(
+      (s: number, b: any) =>
+        s +
+        num(
+          b.total_weight ??
+            num(b.bar_length) * num(b.quantity) * num(b.weight_per_meter),
+        ),
+      0,
+    );
+    if (totalWeight > 0) {
+      items.push(
+        createBOQItem(
+          "Reinforcement steel (bar schedule)",
+          "kg",
+          Math.round(totalWeight * 100) / 100,
+          180,
+          "superstructure",
+          "Reinforcement",
+        ),
+      );
+    }
+  }
+
+  // Roofing works (calculated breakdown)
+  const rb = data.roofing_breakdown;
+  const roofTotal = num(rb?.totalCostWithWastage ?? rb?.totalCost);
+  if (roofTotal > 0) {
+    items.push(
+      createBOQItem(
+        "Roofing works (structure, covering and accessories)",
+        "Sum",
+        1,
+        roofTotal,
+        "superstructure",
+        "Roofing",
+      ),
+    );
+  }
+
   return {
     title: "BILL NO. 3: SUPERSTRUCTURE WORKS",
     items,
@@ -292,6 +426,45 @@ const generateFinishesSection = (data: any): BOQSection => {
         ),
       );
     }
+  }
+
+  // Measured finishes (unit rates resolved from the Variables price book
+  // by the calculators; unpriced items are skipped, never zero-filled).
+  if (Array.isArray(data.finishes)) {
+    data.finishes.forEach((f: any) => {
+      const rate = num(f.price ?? f.metadata?.unitRate);
+      const qty = num(f.quantity);
+      if (qty > 0 && rate > 0) {
+        items.push(
+          createBOQItem(
+            `${f.material}${f.location ? ` (${f.location})` : ""}`,
+            f.unit || "m²",
+            qty,
+            rate,
+            "finishes",
+            "Finishes",
+          ),
+        );
+      }
+    });
+  }
+
+  // Painting works (multi-layer specifications total)
+  const paintTotal = num(
+    data.paintings_totals?.totalCostWithWastage ??
+      data.paintings_totals?.totalCost,
+  );
+  if (paintTotal > 0) {
+    items.push(
+      createBOQItem(
+        "Painting works (skimming and emulsion)",
+        "Sum",
+        1,
+        paintTotal,
+        "finishes",
+        "Painting",
+      ),
+    );
   }
 
   return {
@@ -343,8 +516,133 @@ const generateServicesSection = (data: any): BOQSection => {
     );
   }
 
+  // Measured MEP installations (calculator totals incl. wastage)
+  const plumbingTotal = num(
+    data.plumbing_calculations?.totalCostWithWastage ??
+      data.plumbing_calculations?.totalCost,
+  );
+  if (plumbingTotal > 0) {
+    items.push(
+      createBOQItem(
+        "Plumbing installations",
+        "Sum",
+        1,
+        plumbingTotal,
+        "services",
+        "Plumbing",
+      ),
+    );
+  }
+
+  const electricalTotal = num(
+    data.electrical_calculations?.totalCostWithWastage ??
+      data.electrical_calculations?.totalCost,
+  );
+  if (electricalTotal > 0) {
+    items.push(
+      createBOQItem(
+        "Electrical installations",
+        "Sum",
+        1,
+        electricalTotal,
+        "services",
+        "Electrical",
+      ),
+    );
+  }
+
   return {
     title: "BILL NO. 6: SERVICES INSTALLATIONS",
+    items,
+  };
+};
+
+const generateWardrobesSection = (data: any): BOQSection => {
+  const items: BOQItem[] = [
+    createHeaderItem("WARDROBES, JOINERY & FITTINGS", "wardrobes"),
+  ];
+
+  if (Array.isArray(data.wardrobes_cabinets)) {
+    data.wardrobes_cabinets.forEach((w: any) => {
+      const total = num(w.totalPrice);
+      if (total > 0) {
+        const qty = num(w.quantity) || 1;
+        items.push(
+          createBOQItem(
+            `Wardrobe: ${w.name || "Wardrobe"}`,
+            "No",
+            qty,
+            total / qty,
+            "wardrobes",
+            "Wardrobes",
+          ),
+        );
+      }
+    });
+  }
+
+  if (Array.isArray(data.kitchen_cabinets)) {
+    data.kitchen_cabinets.forEach((c: any) => {
+      const total = num(c.totalPrice);
+      if (total > 0) {
+        const qty = num(c.quantity) || 1;
+        items.push(
+          createBOQItem(
+            `Kitchen cabinet: ${c.name || "Cabinet"}`,
+            "No",
+            qty,
+            total / qty,
+            "wardrobes",
+            "Cabinets",
+          ),
+        );
+      }
+    });
+  }
+
+  if (Array.isArray(data.countertops)) {
+    data.countertops.forEach((c: any) => {
+      const total = num(c.totalCost);
+      if (total > 0) {
+        const area = num(c.area);
+        items.push(
+          createBOQItem(
+            `Countertop: ${c.material || c.type || "countertop"}`,
+            "m²",
+            area > 0 ? area : 1,
+            area > 0 ? total / area : total,
+            "wardrobes",
+            "Countertops",
+          ),
+        );
+      }
+    });
+  }
+
+  if (Array.isArray(data.doorWindowPaints)) {
+    data.doorWindowPaints.forEach((p: any) => {
+      const total = num(p.totalCost);
+      if (total > 0) {
+        const litres = Math.max(
+          1,
+          Math.ceil(num(p.area) / (num(p.coverage) || 11)),
+        );
+        items.push(
+          createBOQItem(
+            `Wood/metal paint (${p.category || ""}/${p.subtype || ""})`,
+            "L",
+            litres,
+            total / litres,
+            "wardrobes",
+            "Paint",
+          ),
+        );
+      }
+    });
+  }
+
+  return {
+    title: "BILL NO. 7: WARDROBES, JOINERY & FITTINGS",
     items,
   };
 };

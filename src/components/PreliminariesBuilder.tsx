@@ -61,14 +61,41 @@ const PreliminariesBuilder = ({
     itemIndex: number;
   } | null>(null);
 
-  // Initialize sections from quoteData or create empty
+  // Initialize sections from quoteData, falling back to the step-3
+  // preliminary options (so click-through quotes arrive with items that
+  // still need QS review), then to a single empty section.
+  // Saved builder sections with items always win; clearing everything
+  // re-seeds from step-3 options on revisit (untick there to truly remove).
   const initialSections: PrelimSection[] = useMemo(() => {
     const prelims = quoteData?.preliminaries;
+    if (
+      Array.isArray(prelims) &&
+      prelims.some((s: any) => Array.isArray(s.items) && s.items.length > 0)
+    ) {
+      return JSON.parse(JSON.stringify(prelims));
+    }
+    const opts = Array.isArray(quoteData?.preliminaryOptions)
+      ? quoteData.preliminaryOptions
+      : [];
+    if (opts.length > 0) {
+      return [
+        {
+          title: "General Preliminaries",
+          items: opts.map((o: any, i: number) => ({
+            itemNo: `P${i + 1}`,
+            description: o.name || "Preliminary item",
+            amount:
+              (typeof o.totalCost === "number" ? o.totalCost : o.price) || 0,
+            source: "user",
+          })),
+        },
+      ];
+    }
     if (Array.isArray(prelims) && prelims.length > 0) {
       return JSON.parse(JSON.stringify(prelims));
     }
     return [{ title: "General Preliminaries", items: [] }];
-  }, [quoteData?.preliminaries, user]);
+  }, [quoteData?.preliminaries, quoteData?.preliminaryOptions, user]);
 
   const [sections, setSections] = useState<PrelimSection[]>(initialSections);
 

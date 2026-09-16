@@ -311,7 +311,7 @@ const QuotePaymentPage = () => {
           One-time payment to access this quote
         </p>
 
-        {isProcessing || paymentStatus === "polling" ? (
+        {isProcessing ? (
           <div className="space-y-4 py-8">
             <Loader className="w-12 h-12 animate-spin text-primary mx-auto" />
             <p className="">Processing your payment...</p>
@@ -378,10 +378,10 @@ const QuotePaymentPage = () => {
             {/* Payment Button */}
             <Button
               onClick={handlePayment}
-              disabled={isProcessing || !email || paymentStatus === "polling"}
+              disabled={isProcessing || !email}
               className="w-full text-white bg-gradient-to-r from-[#D85C2C] to-[#C94820] hover:from-[#C94820] hover:to-[#B83B1A]"
             >
-              {isProcessing || paymentStatus === "polling" ? (
+              {isProcessing ? (
                 <>
                   <Loader className="w-4 h-4 animate-spin mr-2" />
                   Processing Payment...
@@ -398,7 +398,7 @@ const QuotePaymentPage = () => {
               onClick={() => navigate("/quotes/all")}
               variant="outline"
               className="w-full hover:text-white"
-              disabled={isProcessing || paymentStatus === "polling"}
+              disabled={isProcessing}
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Quotes

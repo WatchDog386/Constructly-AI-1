@@ -27,7 +27,7 @@ const PublicLayout: React.FC<PublicLayoutProps> = ({ children }) => {
         <NavbarSection scrollTo={scrollTo} setDemoOpen={() => {}} />
         {children}
       </div>
-      <CTABanner scrollTo={scrollTo} />
+      <CTABanner />
       <PageFooter scrollTo={scrollTo} />
     </div>
   );

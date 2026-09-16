@@ -1,7 +1,12 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import {
+  standardTimberRate,
+  standardSheetRatePerM,
+  standardRoofFinishRate,
+} from "@/utils/materialCatalog";
 
 /**
  * Deterministic Roof Material Calculation System
@@ -599,40 +604,52 @@ function getTimberPrice(materialPrices: any, timberSize: string): number {
     (t: any) => t.size?.toLowerCase() === timberSize.toLowerCase(),
   );
 
-  return timber?.price_kes || 0;
+  return timber?.price_kes || standardTimberRate(timberSize);
 }
 
 /**
- * Get roofing sheet price per piece from materialPrices
+ * Get roofing sheet price per piece from materialPrices.
+ * Catalog per-meter rates are multiplied by the sheet length; legacy
+ * per-piece prices are honored; otherwise Kenya standard G30 applies.
  */
 function getRoofingSheetPrice(
   materialPrices: any,
   sheetType: string = "metal-sheet",
+  sheetLengthM: number = 3,
 ): number {
-  if (!Array.isArray(materialPrices)) return 0;
+  const length = sheetLengthM > 0 ? sheetLengthM : 3;
+  if (Array.isArray(materialPrices)) {
+    const roofingMaterial = materialPrices.find(
+      (m: any) => m.name?.toLowerCase() === "roof-covering",
+    );
 
-  const roofingMaterial = materialPrices.find(
-    (m: any) => m.name?.toLowerCase() === "roof-covering",
-  );
+    if (roofingMaterial && Array.isArray(roofingMaterial.type)) {
+      // Find the object in type array that contains roofingSheets
+      const roofingSheetsObj = roofingMaterial.type.find((item: any) =>
+        Array.isArray(item.roofingSheets),
+      );
 
-  if (!roofingMaterial || !Array.isArray(roofingMaterial.type)) {
-    return 0;
+      if (roofingSheetsObj && Array.isArray(roofingSheetsObj.roofingSheets)) {
+        const sheets = roofingSheetsObj.roofingSheets;
+        const sheet =
+          sheets.find(
+            (s: any) => s.type?.toLowerCase() === sheetType.toLowerCase(),
+          ) ||
+          sheets.find((s: any) =>
+            ["metal-sheet", "box-profile"].includes(
+              s.type?.toLowerCase(),
+            ),
+          );
+        if (sheet) {
+          if (Number(sheet.price_kes_per_meter) > 0)
+            return Number(sheet.price_kes_per_meter) * length;
+          if (Number(sheet.price_kes) > 0) return Number(sheet.price_kes);
+        }
+      }
+    }
   }
 
-  // Find the object in type array that contains roofingSheets
-  const roofingSheetsObj = roofingMaterial.type.find((item: any) =>
-    Array.isArray(item.roofingSheets),
-  );
-
-  if (!roofingSheetsObj || !Array.isArray(roofingSheetsObj.roofingSheets)) {
-    return 0;
-  }
-
-  const sheet = roofingSheetsObj.roofingSheets.find(
-    (s: any) => s.type?.toLowerCase() === sheetType.toLowerCase(),
-  );
-
-  return sheet?.price_kes || 0;
+  return standardSheetRatePerM(sheetType) * length;
 }
 
 /**
@@ -676,7 +693,7 @@ function getFinishingPrice(
     (t: any) => t.name?.toLowerCase() === itemType.toLowerCase(),
   );
 
-  return item?.price_kes || 0;
+  return item?.price_kes || standardRoofFinishRate(itemType);
 }
 
 /**
@@ -704,8 +721,13 @@ function applyTimberPricing(
 function applyRoofingSheetPricing(
   sheets: RoofingSheetCalculation,
   materialPrices: any,
+  sheetLengthM: number = 3,
 ): RoofingSheetCalculation {
-  const unitPrice = getRoofingSheetPrice(materialPrices, "metal-sheet");
+  const unitPrice = getRoofingSheetPrice(
+    materialPrices,
+    "metal-sheet",
+    sheetLengthM,
+  );
   const totalPrice = sheets.quantityRequired * unitPrice;
   const totalPriceWithWastage = sheets.quantityWithWastagePercent * unitPrice;
 
@@ -966,6 +988,7 @@ export default function useRoofingCalculator(
           defaults,
         ),
         materialPrices,
+        inputs.roofingSheetLengthM,
       );
 
       // ===== CALCULATE TOTAL COSTS =====
@@ -1212,14 +1235,17 @@ export default function useRoofingCalculator(
 
   const combined = { ...totals, calculations };
 
+  // Initialize quote fields ONCE, filling only what is missing — never
+  // clobber plan-extracted roof inputs or a previously calculated breakdown.
+  const didInitQuote = useRef(false);
   useEffect(() => {
-    if (setQuoteData && combined) {
-      setQuoteData((prev: any) => ({
-        ...prev,
-        roofing_calculations: combined,
-        roof_structures: roofStructures,
-      }));
-    }
+    if (!setQuoteData || didInitQuote.current) return;
+    didInitQuote.current = true;
+    setQuoteData((prev: any) => ({
+      ...prev,
+      roofing_calculations: prev.roofing_calculations ?? combined,
+      roof_structures: prev.roof_structures ?? roofStructures,
+    }));
   }, [combined, roofStructures, setQuoteData]);
 
   return {

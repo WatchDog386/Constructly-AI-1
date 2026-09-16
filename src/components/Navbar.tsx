@@ -23,7 +23,7 @@ import {
   Calculator as CalculatorIcon,
   Plus,
   BarChart,
-  Settings,
+  Store,
   Eye,
   Menu,
   X,
@@ -95,7 +95,7 @@ const Navbar = () => {
     { path: "/dashboard", label: "Dashboard", icon: BarChart },
     { path: "/quotes/new", label: "New Quote", icon: Building2 },
     { path: "/quotes/all", label: "All Quotes", icon: Eye },
-    { path: "/variables", label: "Settings", icon: Settings },
+    { path: "/marketplace", label: "Marketplace", icon: Store },
   ];
 
   const THEME = {

@@ -1,7 +1,7 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +44,56 @@ export const EquipmentSelector: React.FC<EquipmentSelectorProps> = ({
     getEquipmentItem,
     isEquipmentSelected,
   } = useEquipmentCalculator(quoteData, setQuoteData);
+
+  // Auto-seed standard site plant from measured volumes (QS practice:
+  // excavator ≈ 40m³/day, mixer ≈ 7m³/day). Runs once on empty data;
+  // unticking everything afterwards is respected.
+  const seededStdPlant = useRef(false);
+  useEffect(() => {
+    if (seededStdPlant.current) return;
+    if ((quoteData.equipment?.length ?? 0) > 0) return;
+    const num = (v: unknown): number => {
+      const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const excavVol = (
+      quoteData.earthwork_items ||
+      quoteData.earthwork ||
+      []
+    ).reduce((s: number, w: any) => s + num(w.volume), 0);
+    const concVol = (quoteData.concrete_rows || []).reduce(
+      (s: number, r: any) =>
+        s +
+        (num(r.slabArea) > 0
+          ? num(r.slabArea) * num(r.height)
+          : num(r.length) * num(r.width) * num(r.height)) *
+          (num(r.number) || 1),
+      0,
+    );
+    if (!(excavVol > 0) && !(concVol > 0)) return;
+    seededStdPlant.current = true;
+    const picks: [string, number][] = [
+      ...(excavVol > 0
+        ? [
+            ["ef8d17ca-581d-4703-b200-17395bbe1c51", Math.max(1, Math.ceil(excavVol / 40))],
+            ["eb80f645-6450-4026-b007-064b5f15a72a", 2],
+            ["598ca378-6eb3-451f-89ea-f45aa6ecece8", 1],
+          ]
+        : []),
+      ...(concVol > 0
+        ? [["3203526d-fa51-4878-911b-477b2b909db5", Math.max(1, Math.ceil(concVol / 7))]]
+        : []),
+      ["32c2ea0f-be58-47f0-bdcd-3027099eac4b", 3],
+    ] as [string, number][];
+    picks.forEach(([id, qty]) => {
+      const rate = (equipmentRates || []).find((e: any) => e.id === id);
+      if (!rate || isEquipmentSelected(id)) return;
+      addEquipment(rate, false);
+      updateQuantity(id, qty);
+      updateUnit(id, "day");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteData.equipment?.length, quoteData.earthwork_items, quoteData.concrete_rows, equipmentRates]);
 
   return (
     <motion.div

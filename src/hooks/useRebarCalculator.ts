@@ -7,6 +7,11 @@ import { useMemo, useEffect, useState, useCallback } from "react";
 import { Category } from "./useConcreteCalculator";
 import { useMaterialPrices } from "./useMaterialPrices";
 import { Material } from "./useQuoteCalculations";
+import {
+  standardRebarRate,
+  standardMeshRate,
+  STANDARD_BINDING_WIRE_PER_KG,
+} from "@/utils/materialCatalog";
 
 export type ElementTypes =
   | "slab"
@@ -2479,7 +2484,8 @@ function calculateIntensityRebar(
   // Use average rebar price for intensity mode (no specific bars)
   // Use D12 as representative bar for pricing
   const representativeSize: RebarSize = "D12";
-  const pricePerKg = rebarPrices[representativeSize] || 20; // fallback price
+  const pricePerKg =
+    rebarPrices[representativeSize] || standardRebarRate(representativeSize);
 
   const totalPrice = totalSteelKg * pricePerKg;
 
@@ -3100,7 +3106,7 @@ export function calculateRebar(
   const bindingWirePriceTotal = Math.ceil(
     bindingWireWeightKg * bindingWirePrice,
   );
-  const pricePerKg = rebarPrices[input.mainBarSize] || 0;
+  const pricePerKg = rebarPrices[input.mainBarSize] || standardRebarRate(input.mainBarSize);
   const totalPrice = Math.round(totalWeightKg * pricePerKg);
   // In calculateRebar function, replace the existing generateBarSchedule call with:
   const barSchedule = generateBarSchedule(
@@ -3514,7 +3520,7 @@ export const useRebarPrices = (region: string) => {
 
         setBindingWirePrice(
           materials.find((m) => m.name?.toLowerCase() === "binding wire")
-            ?.price || 0,
+            ?.price || STANDARD_BINDING_WIRE_PER_KG,
         );
 
         // Fetch mesh prices
@@ -3565,6 +3571,15 @@ export const useRebarPrices = (region: string) => {
             });
           }
         }
+
+        // Kenya standard fallbacks for sizes/grades missing from the book.
+        (Object.keys(REBAR_PROPERTIES) as RebarSize[]).forEach((size) => {
+          if (!(prices[size] > 0)) prices[size] = standardRebarRate(size);
+        });
+        Object.keys(MESH_PROPERTIES).forEach((grade) => {
+          if (!(meshPriceMap[grade] > 0))
+            meshPriceMap[grade] = standardMeshRate(grade);
+        });
 
         const { data: regionMult } = await supabase
           .from("regional_multipliers")

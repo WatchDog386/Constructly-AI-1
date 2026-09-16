@@ -15,6 +15,7 @@ import {
   DEFAULT_COVERAGE_RATES,
   CoverageRates,
 } from "@/types/painting";
+import { STANDARD_PAINT_LAYERS } from "@/utils/materialCatalog";
 
 /**
  * Validate a painting specification
@@ -315,24 +316,31 @@ export function extractPaintingPrices(materialPrices: any[]): {
 
   // Find paint category
   const paintCategory = materialPrices.find(
-    (p: any) => p.name.toLowerCase() === "paint",
+    (p: any) => p.name?.toLowerCase() === "paint",
   );
 
-  if (!paintCategory?.type?.materials) {
-    return prices;
+  if (paintCategory?.type?.materials) {
+    // Extract individual material prices
+    Object.entries(paintCategory.type.materials).forEach(
+      ([name, price]) => {
+        const lower = name.toLowerCase();
+        if (lower.includes("skimming")) {
+          prices.skimming = price;
+        } else if (lower.includes("undercoat")) {
+          prices.undercoat = price;
+        } else if (lower.includes("emulsion") || lower.includes("enamel")) {
+          prices.finishing = price;
+        }
+      },
+    );
   }
 
-  // Extract individual material prices
-  Object.entries(paintCategory.type.materials).forEach(([name, price]) => {
-    const lower = name.toLowerCase();
-    if (lower.includes("skimming")) {
-      prices.skimming = price;
-    } else if (lower.includes("undercoat")) {
-      prices.undercoat = price;
-    } else if (lower.includes("emulsion") || lower.includes("enamel")) {
-      prices.finishing = price;
-    }
-  });
+  // Kenya standard layer rates when the book has none.
+  if (!(prices.skimming > 0)) prices.skimming = STANDARD_PAINT_LAYERS.skimming;
+  if (!(prices.undercoat > 0))
+    prices.undercoat = STANDARD_PAINT_LAYERS.undercoat;
+  if (!(prices.finishing > 0))
+    prices.finishing = STANDARD_PAINT_LAYERS.finishing;
 
   return prices;
 }

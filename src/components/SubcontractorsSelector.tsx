@@ -288,6 +288,32 @@ export const SubcontractorsSelector: React.FC<SubcontractorsSelectorProps> = ({
               + Add Custom Subcontractor
             </Button>
           </div>
+
+          {quoteData.subcontractors.length > 0 && (
+            <div className="mt-4 p-4 bg-muted rounded-lg">
+              <div className="flex justify-between items-center text-sm">
+                <span className="font-medium">
+                  {quoteData.subcontractors.length} subcontractor(s)
+                </span>
+                <span className="text-lg font-bold text-green-600 dark:text-green-400">
+                  KES{" "}
+                  {quoteData.subcontractors
+                    .reduce(
+                      (sum: number, sub: any) =>
+                        sum +
+                        (sub.subcontractor_payment_plan === "daily"
+                          ? (sub.price || 0) * (sub.days || 0)
+                          : sub.total || 0),
+                      0,
+                    )
+                    .toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </motion.div>

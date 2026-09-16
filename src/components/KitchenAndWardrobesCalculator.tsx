@@ -109,6 +109,10 @@ const GRANITE_SIZES = [
 interface KitchenAndWardrobesCalculatorProps {
   wardrobes: WardrobeItem[];
   setWardrobes: (wardrobes: WardrobeItem[]) => void;
+  kitchenCabinets: KitchenCabinet[];
+  setKitchenCabinets: (cabinets: KitchenCabinet[]) => void;
+  countertops: Countertop[];
+  setCountertops: (countertops: Countertop[]) => void;
   quote?: any;
   materialPrices?: any[];
   readonly?: boolean;
@@ -122,12 +126,14 @@ export const KitchenAndWardrobesCalculator: React.FC<
 > = ({
   wardrobes,
   setWardrobes,
+  kitchenCabinets,
+  setKitchenCabinets,
+  countertops,
+  setCountertops,
   quote,
   materialPrices = [],
   readonly = false,
 }) => {
-  const [countertops, setCountertops] = useState<Countertop[]>([]);
-  const [kitchenCabinets, setKitchenCabinets] = useState<KitchenCabinet[]>([]);
   const [editingCountertopId, setEditingCountertopId] = useState<string | null>(
     null,
   );
@@ -418,7 +424,6 @@ export const KitchenAndWardrobesCalculator: React.FC<
         <div className="space-y-4">
           {wardrobes.map((wardrobe, index) => (
             <div>
-              
                 <div className="flex items-start justify-between">
                   <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     #{index + 1}: {wardrobe.name}
@@ -434,273 +439,270 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </Button>
                   )}
                 </div>
-              
-              <div>
-                {/* Input grid (unchanged content) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor={`name-${wardrobe.id}`}>Item Name</Label>
-                    <Input
-                      id={`name-${wardrobe.id}`}
-                      type="text"
-                      value={wardrobe.name}
-                      onChange={(e) =>
-                        updateWardrobe(wardrobe.id, "name", e.target.value)
-                      }
-                      placeholder="e.g., Master Bedroom Wardrobe"
-                      readOnly={readonly}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`quote-type-${wardrobe.id}`}>
-                      Quote Type
-                    </Label>
-                    <Select
-                      value={wardrobe.quotationType}
-                      onValueChange={(value) =>
-                        updateWardrobe(
-                          wardrobe.id,
-                          "quotationType",
-                          value as "lump-sum" | "detailed",
-                        )
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="lump-sum">
-                          Lump-Sum Amount
-                        </SelectItem>
-                        <SelectItem value="detailed">Detailed Quote</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {wardrobe.quotationType === "detailed" && (
-                    <div className="space-y-2">
-                      <Label htmlFor={`qty-${wardrobe.id}`}>Quantity</Label>
-                      <Input
-                        id={`qty-${wardrobe.id}`}
-                        type="number"
-                        step="1"
-                        min="0"
-                        value={wardrobe.quantity}
-                        onChange={(e) =>
-                          updateWardrobe(
-                            wardrobe.id,
-                            "quantity",
-                            e.target.value,
-                          )
-                        }
-                        readOnly={readonly}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {wardrobe.quotationType === "lump-sum" ? (
-                  <div className="bg-primary/10 dark:bg-primary/30 p-4 rounded-lg">
-                    <h5 className="text-foreground mb-4">Lump-Sum Pricing</h5>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor={`lump-sum-${wardrobe.id}`}>
-                          Total Amount (KES)
-                        </Label>
-                        <Input
-                          id={`lump-sum-${wardrobe.id}`}
-                          type="number"
-                          step="100"
-                          min="0"
-                          value={wardrobe.lumpSumAmount || 0}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "lumpSumAmount",
-                              parseFloat(e.target.value) || 0,
-                            )
-                          }
-                          placeholder="Enter total cost"
-                          readOnly={readonly}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                    <h5 className="text-foreground mb-4">
-                      Detailed Components
-                    </h5>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                      <div className="space-y-2">
-                        <Label htmlFor={`boards-${wardrobe.id}`}>
-                          Number of Boards
-                        </Label>
-                        <Input
-                          id={`boards-${wardrobe.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={wardrobe.numBoards || "0"}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "numBoards",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`hinges-${wardrobe.id}`}>
-                          Number of Hinges
-                        </Label>
-                        <Input
-                          id={`hinges-${wardrobe.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={wardrobe.numHinges || "0"}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "numHinges",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`locks-${wardrobe.id}`}>
-                          Number of Locks
-                        </Label>
-                        <Input
-                          id={`locks-${wardrobe.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={wardrobe.numLocks || "0"}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "numLocks",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`rails-${wardrobe.id}`}>
-                          Number of Drawer Rails
-                        </Label>
-                        <Input
-                          id={`rails-${wardrobe.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={wardrobe.numDrawerRails || "0"}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "numDrawerRails",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`glass-area-${wardrobe.id}`}>
-                          Glass Area (m²)
-                        </Label>
-                        <Input
-                          id={`glass-area-${wardrobe.id}`}
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          value={wardrobe.glassArea || "0"}
-                          onChange={(e) =>
-                            updateWardrobe(
-                              wardrobe.id,
-                              "glassArea",
-                              e.target.value,
-                            )
-                          }
-                          disabled={!wardrobe.hasGlass || readonly}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center space-x-2 mb-4">
-                      <Checkbox
-                        id={`has-glass-${wardrobe.id}`}
-                        checked={wardrobe.hasGlass || false}
-                        onCheckedChange={(checked) =>
-                          updateWardrobe(wardrobe.id, "hasGlass", checked)
-                        }
-                        disabled={readonly}
-                      />
-                      <Label
-                        htmlFor={`has-glass-${wardrobe.id}`}
-                        className="font-normal"
-                      >
-                        Include Glass Doors/Panels
-                      </Label>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor={`unit-price-${wardrobe.id}`}>
-                        Unit Price (KES)
-                      </Label>
-                      <Input
-                        id={`unit-price-${wardrobe.id}`}
-                        type="number"
-                        step="100"
-                        min="0"
-                        value={wardrobe.unitPrice || "0"}
-                        onChange={(e) =>
-                          updateWardrobe(
-                            wardrobe.id,
-                            "unitPrice",
-                            e.target.value,
-                          )
-                        }
-                        readOnly={readonly}
-                      />
-                    </div>
-                  </div>
-                )}
-
+              {/* Input grid (unchanged content) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor={`notes-${wardrobe.id}`}>Notes</Label>
+                  <Label htmlFor={`name-${wardrobe.id}`}>Item Name</Label>
                   <Input
-                    id={`notes-${wardrobe.id}`}
+                    id={`name-${wardrobe.id}`}
                     type="text"
-                    value={wardrobe.notes || ""}
+                    value={wardrobe.name}
                     onChange={(e) =>
-                      updateWardrobe(wardrobe.id, "notes", e.target.value)
+                      updateWardrobe(wardrobe.id, "name", e.target.value)
                     }
-                    placeholder="Additional notes or specifications"
+                    placeholder="e.g., Master Bedroom Wardrobe"
                     readOnly={readonly}
                   />
                 </div>
 
-                <div className="bg-muted p-4 rounded-lg">
-                  <div className="flex justify-between items-center">
-                    <span className="text-foreground">Total Cost:</span>
-                    <span className="text-2xl font-bold text-green-600 dark:text-green-400">
-                      KES{" "}
-                      {(wardrobe.totalPrice || 0).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
+                <div className="space-y-2">
+                  <Label htmlFor={`quote-type-${wardrobe.id}`}>
+                    Quote Type
+                  </Label>
+                  <Select
+                    value={wardrobe.quotationType}
+                    onValueChange={(value) =>
+                      updateWardrobe(
+                        wardrobe.id,
+                        "quotationType",
+                        value as "lump-sum" | "detailed",
+                      )
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="lump-sum">
+                        Lump-Sum Amount
+                      </SelectItem>
+                      <SelectItem value="detailed">Detailed Quote</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {wardrobe.quotationType === "detailed" && (
+                  <div className="space-y-2">
+                    <Label htmlFor={`qty-${wardrobe.id}`}>Quantity</Label>
+                    <Input
+                      id={`qty-${wardrobe.id}`}
+                      type="number"
+                      step="1"
+                      min="0"
+                      value={wardrobe.quantity}
+                      onChange={(e) =>
+                        updateWardrobe(
+                          wardrobe.id,
+                          "quantity",
+                          e.target.value,
+                        )
+                      }
+                      readOnly={readonly}
+                    />
                   </div>
+                )}
+              </div>
+
+              {wardrobe.quotationType === "lump-sum" ? (
+                <div className="bg-primary/10 dark:bg-primary/30 p-4 rounded-lg">
+                  <h5 className="text-foreground mb-4">Lump-Sum Pricing</h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor={`lump-sum-${wardrobe.id}`}>
+                        Total Amount (KES)
+                      </Label>
+                      <Input
+                        id={`lump-sum-${wardrobe.id}`}
+                        type="number"
+                        step="100"
+                        min="0"
+                        value={wardrobe.lumpSumAmount || 0}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "lumpSumAmount",
+                            parseFloat(e.target.value) || 0,
+                          )
+                        }
+                        placeholder="Enter total cost"
+                        readOnly={readonly}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                  <h5 className="text-foreground mb-4">
+                    Detailed Components
+                  </h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                    <div className="space-y-2">
+                      <Label htmlFor={`boards-${wardrobe.id}`}>
+                        Number of Boards
+                      </Label>
+                      <Input
+                        id={`boards-${wardrobe.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={wardrobe.numBoards || "0"}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "numBoards",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`hinges-${wardrobe.id}`}>
+                        Number of Hinges
+                      </Label>
+                      <Input
+                        id={`hinges-${wardrobe.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={wardrobe.numHinges || "0"}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "numHinges",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`locks-${wardrobe.id}`}>
+                        Number of Locks
+                      </Label>
+                      <Input
+                        id={`locks-${wardrobe.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={wardrobe.numLocks || "0"}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "numLocks",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`rails-${wardrobe.id}`}>
+                        Number of Drawer Rails
+                      </Label>
+                      <Input
+                        id={`rails-${wardrobe.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={wardrobe.numDrawerRails || "0"}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "numDrawerRails",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`glass-area-${wardrobe.id}`}>
+                        Glass Area (m²)
+                      </Label>
+                      <Input
+                        id={`glass-area-${wardrobe.id}`}
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        value={wardrobe.glassArea || "0"}
+                        onChange={(e) =>
+                          updateWardrobe(
+                            wardrobe.id,
+                            "glassArea",
+                            e.target.value,
+                          )
+                        }
+                        disabled={!wardrobe.hasGlass || readonly}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2 mb-4">
+                    <Checkbox
+                      id={`has-glass-${wardrobe.id}`}
+                      checked={wardrobe.hasGlass || false}
+                      onCheckedChange={(checked) =>
+                        updateWardrobe(wardrobe.id, "hasGlass", checked)
+                      }
+                      disabled={readonly}
+                    />
+                    <Label
+                      htmlFor={`has-glass-${wardrobe.id}`}
+                      className="font-normal"
+                    >
+                      Include Glass Doors/Panels
+                    </Label>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`unit-price-${wardrobe.id}`}>
+                      Unit Price (KES)
+                    </Label>
+                    <Input
+                      id={`unit-price-${wardrobe.id}`}
+                      type="number"
+                      step="100"
+                      min="0"
+                      value={wardrobe.unitPrice || "0"}
+                      onChange={(e) =>
+                        updateWardrobe(
+                          wardrobe.id,
+                          "unitPrice",
+                          e.target.value,
+                        )
+                      }
+                      readOnly={readonly}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor={`notes-${wardrobe.id}`}>Notes</Label>
+                <Input
+                  id={`notes-${wardrobe.id}`}
+                  type="text"
+                  value={wardrobe.notes || ""}
+                  onChange={(e) =>
+                    updateWardrobe(wardrobe.id, "notes", e.target.value)
+                  }
+                  placeholder="Additional notes or specifications"
+                  readOnly={readonly}
+                />
+              </div>
+
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="flex justify-between items-center">
+                  <span className="text-foreground">Total Cost:</span>
+                  <span className="text-2xl font-bold text-green-600 dark:text-green-400">
+                    KES{" "}
+                    {(wardrobe.totalPrice || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -709,25 +711,23 @@ export const KitchenAndWardrobesCalculator: React.FC<
 
         {wardrobes.length > 0 && (
           <div>
-            <div>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h4 className="text-foreground font-medium">
-                    Total Wardrobes Cost
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {wardrobes.length} item(s)
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                    KES{" "}
-                    {calculateWardrobesTotalCost().toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                </div>
+            <div className="flex justify-between items-center">
+              <div>
+                <h4 className="text-foreground font-medium">
+                  Total Wardrobes Cost
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {wardrobes.length} item(s)
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                  KES{" "}
+                  {calculateWardrobesTotalCost().toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
               </div>
             </div>
           </div>
@@ -752,7 +752,6 @@ export const KitchenAndWardrobesCalculator: React.FC<
         <div className="space-y-4">
           {kitchenCabinets.map((cabinet, index) => (
             <div>
-              
                 <div className="flex items-start justify-between">
                   <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                     #{index + 1}: {cabinet.name}
@@ -768,177 +767,153 @@ export const KitchenAndWardrobesCalculator: React.FC<
                     </Button>
                   )}
                 </div>
-              
-              <div>
-                {/* Input grid (unchanged) */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor={`cab-name-${cabinet.id}`}>Item Name</Label>
-                    <Input
-                      id={`cab-name-${cabinet.id}`}
-                      type="text"
-                      value={cabinet.name}
-                      onChange={(e) =>
-                        updateKitchenCabinet(cabinet.id, "name", e.target.value)
-                      }
-                      placeholder="e.g., Base Kitchen Cabinets"
-                      readOnly={readonly}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`cab-quote-type-${cabinet.id}`}>
-                      Quote Type
-                    </Label>
-                    <Select
-                      value={cabinet.quotationType}
-                      onValueChange={(value) =>
-                        updateKitchenCabinet(
-                          cabinet.id,
-                          "quotationType",
-                          value as "lump-sum" | "detailed",
-                        )
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="lump-sum">
-                          Lump-Sum Amount
-                        </SelectItem>
-                        <SelectItem value="detailed">Detailed Quote</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`cab-quantity-${cabinet.id}`}>
-                      Quantity
-                    </Label>
-                    <Input
-                      id={`cab-quantity-${cabinet.id}`}
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={cabinet.quantity}
-                      onChange={(e) =>
-                        updateKitchenCabinet(
-                          cabinet.id,
-                          "quantity",
-                          e.target.value,
-                        )
-                      }
-                      readOnly={readonly}
-                    />
-                  </div>
+              {/* Input grid (unchanged) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor={`cab-name-${cabinet.id}`}>Item Name</Label>
+                  <Input
+                    id={`cab-name-${cabinet.id}`}
+                    type="text"
+                    value={cabinet.name}
+                    onChange={(e) =>
+                      updateKitchenCabinet(cabinet.id, "name", e.target.value)
+                    }
+                    placeholder="e.g., Base Kitchen Cabinets"
+                    readOnly={readonly}
+                  />
                 </div>
 
-                {cabinet.quotationType === "lump-sum" ? (
-                  <div className="space-y-2">
-                    <Label htmlFor={`cab-lump-sum-${cabinet.id}`}>
-                      Lump Sum Amount (KES)
-                    </Label>
-                    <Input
-                      id={`cab-lump-sum-${cabinet.id}`}
-                      type="number"
-                      step="100"
-                      min="0"
-                      value={cabinet.lumpSumAmount || "0"}
-                      onChange={(e) =>
-                        updateKitchenCabinet(
-                          cabinet.id,
-                          "lumpSumAmount",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
-                      placeholder="Enter total cost"
-                      readOnly={readonly}
-                    />
-                  </div>
-                ) : (
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                    <h5 className="text-foreground mb-4">
-                      Detailed Components
-                    </h5>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-                      <div className="space-y-2">
-                        <Label htmlFor={`cab-cupboards-${cabinet.id}`}>
-                          Number of Cupboards
-                        </Label>
-                        <Input
-                          id={`cab-cupboards-${cabinet.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={cabinet.numCupboards || "0"}
-                          onChange={(e) =>
-                            updateKitchenCabinet(
-                              cabinet.id,
-                              "numCupboards",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`cab-drawers-${cabinet.id}`}>
-                          Number of Drawers
-                        </Label>
-                        <Input
-                          id={`cab-drawers-${cabinet.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={cabinet.numDrawers || "0"}
-                          onChange={(e) =>
-                            updateKitchenCabinet(
-                              cabinet.id,
-                              "numDrawers",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`cab-doors-${cabinet.id}`}>
-                          Number of Doors
-                        </Label>
-                        <Input
-                          id={`cab-doors-${cabinet.id}`}
-                          type="number"
-                          step="1"
-                          min="0"
-                          value={cabinet.numDoors || "0"}
-                          onChange={(e) =>
-                            updateKitchenCabinet(
-                              cabinet.id,
-                              "numDoors",
-                              e.target.value,
-                            )
-                          }
-                          readOnly={readonly}
-                        />
-                      </div>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor={`cab-quote-type-${cabinet.id}`}>
+                    Quote Type
+                  </Label>
+                  <Select
+                    value={cabinet.quotationType}
+                    onValueChange={(value) =>
+                      updateKitchenCabinet(
+                        cabinet.id,
+                        "quotationType",
+                        value as "lump-sum" | "detailed",
+                      )
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="lump-sum">
+                        Lump-Sum Amount
+                      </SelectItem>
+                      <SelectItem value="detailed">Detailed Quote</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor={`cab-quantity-${cabinet.id}`}>
+                    Quantity
+                  </Label>
+                  <Input
+                    id={`cab-quantity-${cabinet.id}`}
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={cabinet.quantity}
+                    onChange={(e) =>
+                      updateKitchenCabinet(
+                        cabinet.id,
+                        "quantity",
+                        e.target.value,
+                      )
+                    }
+                    readOnly={readonly}
+                  />
+                </div>
+              </div>
+
+              {cabinet.quotationType === "lump-sum" ? (
+                <div className="space-y-2">
+                  <Label htmlFor={`cab-lump-sum-${cabinet.id}`}>
+                    Lump Sum Amount (KES)
+                  </Label>
+                  <Input
+                    id={`cab-lump-sum-${cabinet.id}`}
+                    type="number"
+                    step="100"
+                    min="0"
+                    value={cabinet.lumpSumAmount || "0"}
+                    onChange={(e) =>
+                      updateKitchenCabinet(
+                        cabinet.id,
+                        "lumpSumAmount",
+                        parseFloat(e.target.value) || 0,
+                      )
+                    }
+                    placeholder="Enter total cost"
+                    readOnly={readonly}
+                  />
+                </div>
+              ) : (
+                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                  <h5 className="text-foreground mb-4">
+                    Detailed Components
+                  </h5>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
                     <div className="space-y-2">
-                      <Label htmlFor={`cab-unit-price-${cabinet.id}`}>
-                        Unit Price (KES)
+                      <Label htmlFor={`cab-cupboards-${cabinet.id}`}>
+                        Number of Cupboards
                       </Label>
                       <Input
-                        id={`cab-unit-price-${cabinet.id}`}
+                        id={`cab-cupboards-${cabinet.id}`}
                         type="number"
-                        step="100"
+                        step="1"
                         min="0"
-                        value={cabinet.unitPrice || "0"}
+                        value={cabinet.numCupboards || "0"}
                         onChange={(e) =>
                           updateKitchenCabinet(
                             cabinet.id,
-                            "unitPrice",
+                            "numCupboards",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`cab-drawers-${cabinet.id}`}>
+                        Number of Drawers
+                      </Label>
+                      <Input
+                        id={`cab-drawers-${cabinet.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={cabinet.numDrawers || "0"}
+                        onChange={(e) =>
+                          updateKitchenCabinet(
+                            cabinet.id,
+                            "numDrawers",
+                            e.target.value,
+                          )
+                        }
+                        readOnly={readonly}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`cab-doors-${cabinet.id}`}>
+                        Number of Doors
+                      </Label>
+                      <Input
+                        id={`cab-doors-${cabinet.id}`}
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={cabinet.numDoors || "0"}
+                        onChange={(e) =>
+                          updateKitchenCabinet(
+                            cabinet.id,
+                            "numDoors",
                             e.target.value,
                           )
                         }
@@ -946,33 +921,54 @@ export const KitchenAndWardrobesCalculator: React.FC<
                       />
                     </div>
                   </div>
-                )}
 
-                <div className="space-y-2">
-                  <Label htmlFor={`cab-notes-${cabinet.id}`}>Notes</Label>
-                  <Input
-                    id={`cab-notes-${cabinet.id}`}
-                    type="text"
-                    value={cabinet.notes || ""}
-                    onChange={(e) =>
-                      updateKitchenCabinet(cabinet.id, "notes", e.target.value)
-                    }
-                    placeholder="Additional notes or specifications"
-                    readOnly={readonly}
-                  />
-                </div>
-
-                <div className="bg-muted p-4 rounded-lg">
-                  <div className="flex justify-between items-center">
-                    <span className="text-foreground">Total Cost:</span>
-                    <span className="text-2xl font-bold text-green-600 dark:text-green-400">
-                      KES{" "}
-                      {(cabinet.totalPrice || 0).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
+                  <div className="space-y-2">
+                    <Label htmlFor={`cab-unit-price-${cabinet.id}`}>
+                      Unit Price (KES)
+                    </Label>
+                    <Input
+                      id={`cab-unit-price-${cabinet.id}`}
+                      type="number"
+                      step="100"
+                      min="0"
+                      value={cabinet.unitPrice || "0"}
+                      onChange={(e) =>
+                        updateKitchenCabinet(
+                          cabinet.id,
+                          "unitPrice",
+                          e.target.value,
+                        )
+                      }
+                      readOnly={readonly}
+                    />
                   </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor={`cab-notes-${cabinet.id}`}>Notes</Label>
+                <Input
+                  id={`cab-notes-${cabinet.id}`}
+                  type="text"
+                  value={cabinet.notes || ""}
+                  onChange={(e) =>
+                    updateKitchenCabinet(cabinet.id, "notes", e.target.value)
+                  }
+                  placeholder="Additional notes or specifications"
+                  readOnly={readonly}
+                />
+              </div>
+
+              <div className="bg-muted p-4 rounded-lg">
+                <div className="flex justify-between items-center">
+                  <span className="text-foreground">Total Cost:</span>
+                  <span className="text-2xl font-bold text-green-600 dark:text-green-400">
+                    KES{" "}
+                    {(cabinet.totalPrice || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -981,28 +977,26 @@ export const KitchenAndWardrobesCalculator: React.FC<
 
         {kitchenCabinets.length > 0 && (
           <div>
-            <div>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h4 className="text-foreground font-medium">
-                    Total Kitchen Cabinets Cost
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    {kitchenCabinets.length} item(s)
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                    KES{" "}
-                    {calculateKitchenCabinetsTotalCost().toLocaleString(
-                      undefined,
-                      {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      },
-                    )}
-                  </p>
-                </div>
+            <div className="flex justify-between items-center">
+              <div>
+                <h4 className="text-foreground font-medium">
+                  Total Kitchen Cabinets Cost
+                </h4>
+                <p className="text-sm text-muted-foreground">
+                  {kitchenCabinets.length} item(s)
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                  KES{" "}
+                  {calculateKitchenCabinetsTotalCost().toLocaleString(
+                    undefined,
+                    {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    },
+                  )}
+                </p>
               </div>
             </div>
           </div>
@@ -1027,240 +1021,230 @@ export const KitchenAndWardrobesCalculator: React.FC<
         {/* Inline edit form */}
         {editingCountertopId && editCountertopForm && (
           <div>
-            
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 {countertops.some((c) => c.id === editingCountertopId)
                   ? "Edit Countertop"
                   : "New Countertop"}
               </h3>
-            
-            <div>
-              <div>
-                <Label className="mb-3 block">Material Type</Label>
-                <RadioGroup
-                  value={editCountertopForm.type}
-                  onValueChange={(value) =>
-                    setEditCountertopForm({
-                      ...editCountertopForm,
-                      type: value as "granite" | "tiled",
-                      material:
-                        value === "granite"
-                          ? "Granite Polished"
-                          : "Ceramic Tiles",
-                    })
-                  }
-                  disabled={readonly}
-                >
-                  <div className="flex items-center space-x-2 mb-3">
-                    <RadioGroupItem value="granite" id="granite" />
-                    <Label htmlFor="granite" className="cursor-pointer">
-                      Granite
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="tiled" id="tiled" />
-                    <Label htmlFor="tiled" className="cursor-pointer">
-                      Tiled
-                    </Label>
-                  </div>
-                </RadioGroup>
+            <Label className="mb-3 block">Material Type</Label>
+            <RadioGroup
+              value={editCountertopForm.type}
+              onValueChange={(value) =>
+                setEditCountertopForm({
+                  ...editCountertopForm,
+                  type: value as "granite" | "tiled",
+                  material:
+                    value === "granite"
+                      ? "Granite Polished"
+                      : "Ceramic Tiles",
+                })
+              }
+              disabled={readonly}
+            >
+              <div className="flex items-center space-x-2 mb-3">
+                <RadioGroupItem value="granite" id="granite" />
+                <Label htmlFor="granite" className="cursor-pointer">
+                  Granite
+                </Label>
               </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="tiled" id="tiled" />
+                <Label htmlFor="tiled" className="cursor-pointer">
+                  Tiled
+                </Label>
+              </div>
+            </RadioGroup>
 
-              {editCountertopForm.type === "granite" && (
-                <div>
-                  <Label htmlFor="granite-size">Granite Size (LxWxH)</Label>
-                  <Select
-                    value={editCountertopForm.graniteSize}
-                    onValueChange={(value) => {
-                      const selectedSize = GRANITE_SIZES.find(
-                        (s) => s.id === value,
-                      );
-                      const materialPrice = getMaterialPrice(
-                        editCountertopForm.material,
-                      )?.price;
-                      setEditCountertopForm({
-                        ...editCountertopForm,
-                        graniteSize: value,
-                        length: selectedSize?.length || 1.5,
-                        width: selectedSize?.width || 0.6,
-                        unitPrice:
-                          materialPrice || editCountertopForm.unitPrice,
-                      });
-                    }}
-                    disabled={readonly}
-                  >
-                    <SelectTrigger id="granite-size">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {GRANITE_SIZES.map((size) => (
-                        <SelectItem key={size.id} value={size.id}>
-                          {size.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Selected: {editCountertopForm.length.toFixed(2)}m ×{" "}
-                    {editCountertopForm.width.toFixed(2)}m
-                  </p>
-                </div>
-              )}
-
+            {editCountertopForm.type === "granite" && (
               <div>
-                <Label htmlFor="material">Material Options</Label>
+                <Label htmlFor="granite-size">Granite Size (LxWxH)</Label>
                 <Select
-                  value={editCountertopForm.material}
+                  value={editCountertopForm.graniteSize}
                   onValueChange={(value) => {
-                    const materialPrice = getMaterialPrice(value)?.price;
+                    const selectedSize = GRANITE_SIZES.find(
+                      (s) => s.id === value,
+                    );
+                    const materialPrice = getMaterialPrice(
+                      editCountertopForm.material,
+                    )?.price;
                     setEditCountertopForm({
                       ...editCountertopForm,
-                      material: value,
-                      unitPrice: materialPrice || editCountertopForm.unitPrice,
+                      graniteSize: value,
+                      length: selectedSize?.length || 1.5,
+                      width: selectedSize?.width || 0.6,
+                      unitPrice:
+                        materialPrice || editCountertopForm.unitPrice,
                     });
                   }}
                   disabled={readonly}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="granite-size">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {(
-                      COUNTERTOP_MATERIALS[
-                        editCountertopForm.type as keyof typeof COUNTERTOP_MATERIALS
-                      ] || []
-                    ).map((material) => (
-                      <SelectItem key={material} value={material}>
-                        {material}
+                    {GRANITE_SIZES.map((size) => (
+                      <SelectItem key={size.id} value={size.id}>
+                        {size.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500 mt-1">
+                  Selected: {editCountertopForm.length.toFixed(2)}m ×{" "}
+                  {editCountertopForm.width.toFixed(2)}m
+                </p>
               </div>
+            )}
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="edit-length">Length (m)</Label>
-                  <Input
-                    id="edit-length"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={editCountertopForm.length}
-                    onChange={(e) =>
-                      setEditCountertopForm({
-                        ...editCountertopForm,
-                        length: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    readOnly={readonly || editCountertopForm.type === "granite"}
-                    className={
-                      editCountertopForm.type === "granite"
-                        ? "bg-gray-100 dark:bg-[#1a1b22] cursor-not-allowed"
-                        : ""
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="edit-width">Width (m)</Label>
-                  <Input
-                    id="edit-width"
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={editCountertopForm.width}
-                    onChange={(e) =>
-                      setEditCountertopForm({
-                        ...editCountertopForm,
-                        width: parseFloat(e.target.value) || 0,
-                      })
-                    }
-                    readOnly={readonly || editCountertopForm.type === "granite"}
-                    className={
-                      editCountertopForm.type === "granite"
-                        ? "bg-gray-100 dark:bg-[#1a1b22] cursor-not-allowed"
-                        : ""
-                    }
-                  />
-                </div>
-              </div>
+            <Label htmlFor="material">Material Options</Label>
+            <Select
+              value={editCountertopForm.material}
+              onValueChange={(value) => {
+                const materialPrice = getMaterialPrice(value)?.price;
+                setEditCountertopForm({
+                  ...editCountertopForm,
+                  material: value,
+                  unitPrice: materialPrice || editCountertopForm.unitPrice,
+                });
+              }}
+              disabled={readonly}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(
+                  COUNTERTOP_MATERIALS[
+                    editCountertopForm.type as keyof typeof COUNTERTOP_MATERIALS
+                  ] || []
+                ).map((material) => (
+                  <SelectItem key={material} value={material}>
+                    {material}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-              <div className="border p-3 rounded">
-                <div className="flex items-center justify-between mb-2">
-                  <Label>Corner Strips</Label>
-                  <input
-                    type="checkbox"
-                    checked={true}
-                    disabled={true}
-                    className="w-4 h-4"
-                  />
-                </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  Corner strips: ~
-                  {calculateCornerStripLength(
-                    editCountertopForm.length,
-                    editCountertopForm.width,
-                  ).toFixed(2)}{" "}
-                  meters
-                </div>
-              </div>
-
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="edit-price">Unit Price (Ksh/m²)</Label>
+                <Label htmlFor="edit-length">Length (m)</Label>
                 <Input
-                  id="edit-price"
+                  id="edit-length"
                   type="number"
                   min="0"
-                  step="100"
-                  value={editCountertopForm.unitPrice}
+                  step="0.1"
+                  value={editCountertopForm.length}
                   onChange={(e) =>
                     setEditCountertopForm({
                       ...editCountertopForm,
-                      unitPrice: parseFloat(e.target.value) || 0,
+                      length: parseFloat(e.target.value) || 0,
                     })
                   }
-                  readOnly={readonly}
+                  readOnly={readonly || editCountertopForm.type === "granite"}
+                  className={
+                    editCountertopForm.type === "granite"
+                      ? "bg-gray-100 dark:bg-[#1a1b22] cursor-not-allowed"
+                      : ""
+                  }
                 />
               </div>
+              <div>
+                <Label htmlFor="edit-width">Width (m)</Label>
+                <Input
+                  id="edit-width"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  value={editCountertopForm.width}
+                  onChange={(e) =>
+                    setEditCountertopForm({
+                      ...editCountertopForm,
+                      width: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                  readOnly={readonly || editCountertopForm.type === "granite"}
+                  className={
+                    editCountertopForm.type === "granite"
+                      ? "bg-gray-100 dark:bg-[#1a1b22] cursor-not-allowed"
+                      : ""
+                  }
+                />
+              </div>
+            </div>
 
-              {editCountertopForm.length > 0 &&
-                editCountertopForm.width > 0 && (
-                  <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div>
-                        <span>Area:</span>{" "}
-                        {(
-                          editCountertopForm.length * editCountertopForm.width
-                        ).toFixed(2)}{" "}
-                        m²
-                      </div>
-                      <div>
-                        <span>Cost:</span>{" "}
-                        {formatCurrency(
-                          editCountertopForm.length *
-                            editCountertopForm.width *
-                            editCountertopForm.unitPrice,
-                        )}
-                      </div>
+            <div className="border p-3 rounded">
+              <div className="flex items-center justify-between mb-2">
+                <Label>Corner Strips</Label>
+                <input
+                  type="checkbox"
+                  checked={true}
+                  disabled={true}
+                  className="w-4 h-4"
+                />
+              </div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                Corner strips: ~
+                {calculateCornerStripLength(
+                  editCountertopForm.length,
+                  editCountertopForm.width,
+                ).toFixed(2)}{" "}
+                meters
+              </div>
+            </div>
+
+            <Label htmlFor="edit-price">Unit Price (Ksh/m²)</Label>
+            <Input
+              id="edit-price"
+              type="number"
+              min="0"
+              step="100"
+              value={editCountertopForm.unitPrice}
+              onChange={(e) =>
+                setEditCountertopForm({
+                  ...editCountertopForm,
+                  unitPrice: parseFloat(e.target.value) || 0,
+                })
+              }
+              readOnly={readonly}
+            />
+
+            {editCountertopForm.length > 0 &&
+              editCountertopForm.width > 0 && (
+                <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded border border-amber-200">
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <span>Area:</span>{" "}
+                      {(
+                        editCountertopForm.length * editCountertopForm.width
+                      ).toFixed(2)}{" "}
+                      m²
+                    </div>
+                    <div>
+                      <span>Cost:</span>{" "}
+                      {formatCurrency(
+                        editCountertopForm.length *
+                          editCountertopForm.width *
+                          editCountertopForm.unitPrice,
+                      )}
                     </div>
                   </div>
-                )}
-
-              {!readonly && (
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    onClick={() => {
-                      setEditingCountertopId(null);
-                      setEditCountertopForm(null);
-                    }}
-                    variant="outline"
-                  >
-                    Cancel
-                  </Button>
-                  <Button onClick={handleSaveEdit}>Save Countertop</Button>
                 </div>
               )}
-            </div>
+
+            {!readonly && (
+              <div className="flex gap-2 justify-end">
+                <Button
+                  onClick={() => {
+                    setEditingCountertopId(null);
+                    setEditCountertopForm(null);
+                  }}
+                  variant="outline"
+                >
+                  Cancel
+                </Button>
+                <Button onClick={handleSaveEdit}>Save Countertop</Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1375,32 +1359,30 @@ export const KitchenAndWardrobesCalculator: React.FC<
         kitchenCabinets.length > 0 ||
         countertops.length > 0) && (
         <div>
-          <div>
-            <div className="flex justify-between items-center">
-              <div>
-                <h4 className="text-foreground font-semibold">
-                  Total Wardrobes, Cabinets & Countertops Cost
-                </h4>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  {wardrobes.length +
-                    kitchenCabinets.length +
-                    countertops.length}{" "}
-                  item(s)
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-                  KES{" "}
-                  {(
-                    calculateWardrobesTotalCost() +
-                    calculateKitchenCabinetsTotalCost() +
-                    totalCountertopCost
-                  ).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
-              </div>
+          <div className="flex justify-between items-center">
+            <div>
+              <h4 className="text-foreground font-semibold">
+                Total Wardrobes, Cabinets & Countertops Cost
+              </h4>
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                {wardrobes.length +
+                  kitchenCabinets.length +
+                  countertops.length}{" "}
+                item(s)
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                KES{" "}
+                {(
+                  calculateWardrobesTotalCost() +
+                  calculateKitchenCabinetsTotalCost() +
+                  totalCountertopCost
+                ).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </p>
             </div>
           </div>
         </div>

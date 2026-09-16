@@ -2,6 +2,7 @@
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
 import React, { useState, useEffect, useCallback } from "react";
+import { catalogArray, standardWallRate } from "@/utils/materialCatalog";
 import {
   Table,
   TableBody,
@@ -148,6 +149,41 @@ export default function InternalFinishesCalculator({
   const { calculations: finishCalcs, totals: finishTotals } =
     useInternalFinishesCalculator(internalFinishes, materialPrices, quote);
 
+  // Persist unit rates back onto finishes so BOQ/export price them.
+  // Compares against the parent copy: pushes only when something changed.
+  const syncInternalPricing = useCallback(() => {
+    if (!onFinishesUpdate || finishCalcs.length === 0) return;
+    const propInternal = finishes.filter(
+      (f) => f.category === "internal-walling",
+    );
+    const needs = propInternal.some(
+      (f) =>
+        !f.price && finishCalcs.some((c) => c.id === f.id && c.unitRate > 0),
+    );
+    if (!needs) return;
+    const enriched = propInternal.map((f) => {
+      const c = finishCalcs.find((x) => x.id === f.id);
+      return c && c.unitRate > 0
+        ? {
+            ...f,
+            price: c.unitRate,
+            metadata: {
+              ...f.metadata,
+              unitRate: c.unitRate,
+              totalCost: c.totalCost,
+            },
+          }
+        : f;
+    });
+    if (JSON.stringify(enriched) !== JSON.stringify(propInternal)) {
+      onFinishesUpdate(enriched);
+    }
+  }, [finishes, finishCalcs, onFinishesUpdate]);
+
+  useEffect(() => {
+    syncInternalPricing();
+  }, [syncInternalPricing]);
+
   // Helper function to calculate net wall area (deducting doors and windows)
   const calculateNetWallArea = (wallType: "external" | "internal"): number => {
     if (!quote?.wallSections || !wallDimensions) return 0;
@@ -246,8 +282,9 @@ export default function InternalFinishesCalculator({
 
       if (!wallingMaterial) return 0;
 
-      const internalMaterials =
-        wallingMaterial.type?.internalWallingMaterials || [];
+      const internalMaterials = catalogArray(
+        wallingMaterial.type?.internalWallingMaterials,
+      );
       let material = internalMaterials.find(
         (m: any) => m.name?.toLowerCase() === tileTypeName.toLowerCase(),
       );
@@ -268,13 +305,13 @@ export default function InternalFinishesCalculator({
                 return tileTypesMap[tileSize];
               }
             }
-            return typeMatch.price_kes || 0;
+            return typeMatch.price_kes || standardWallRate(tileTypeName);
           }
         }
-        return 0;
+        return standardWallRate(tileTypeName);
       }
 
-      if (!Array.isArray(material.type)) return 0;
+      if (!Array.isArray(material.type)) return standardWallRate(tileTypeName);
 
       const firstType = material.type[0];
       const tileTypesMap = firstType?.tileTypes;
@@ -287,7 +324,7 @@ export default function InternalFinishesCalculator({
         return tileTypesMap[tileSize];
       }
 
-      return firstType?.price_kes || 0;
+      return firstType?.price_kes || standardWallRate(tileTypeName);
     },
     [materialPrices],
   );
@@ -304,8 +341,8 @@ export default function InternalFinishesCalculator({
       if (!wallingMaterial) return 0;
 
       const allMaterials = [
-        ...(wallingMaterial.type?.internalWallingMaterials || []),
-        ...(wallingMaterial.type?.tilingMaterials || []),
+        ...catalogArray(wallingMaterial.type?.internalWallingMaterials),
+        ...catalogArray(wallingMaterial.type?.tilingMaterials),
       ];
 
       const material = allMaterials.find(
@@ -315,7 +352,7 @@ export default function InternalFinishesCalculator({
       if (!material || !Array.isArray(material.type)) return 0;
 
       const firstType = material.type[0];
-      return firstType?.price_kes || 0;
+      return firstType?.price_kes || standardWallRate(materialName);
     },
     [materialPrices],
   );
@@ -588,83 +625,67 @@ export default function InternalFinishesCalculator({
     <div className="space-y-6">
       {/* Finish Type Selection - Radio Buttons */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Internal Finishes Type</h3>
           <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the type of finishing for internal walls
           </p>
-        
-        <div>
-          <RadioGroup
-            value={finishType}
-            onValueChange={(value) => {
-              const newType = value as "painting" | "otherFinishes";
-              setFinishType(newType);
-              if (onFinishTypeChange) {
-                onFinishTypeChange(newType);
-              }
-            }}
-            disabled={readonly}
-          >
-            <div className="flex items-center space-x-2 mb-4">
-              <RadioGroupItem value="painting" id="painting" />
-              <Label htmlFor="painting" className="cursor-pointer font-medium">
-                Painting
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="otherFinishes" id="otherFinishes" />
-              <Label
-                htmlFor="otherFinishes"
-                className="cursor-pointer font-medium"
-              >
-                Other Finish Types
-              </Label>
-            </div>
-          </RadioGroup>
-        </div>
+        <RadioGroup
+          value={finishType}
+          onValueChange={(value) => {
+            const newType = value as "painting" | "otherFinishes";
+            setFinishType(newType);
+            if (onFinishTypeChange) {
+              onFinishTypeChange(newType);
+            }
+          }}
+          disabled={readonly}
+        >
+          <div className="flex items-center space-x-2 mb-4">
+            <RadioGroupItem value="painting" id="painting" />
+            <Label htmlFor="painting" className="cursor-pointer font-medium">
+              Painting
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="otherFinishes" id="otherFinishes" />
+            <Label
+              htmlFor="otherFinishes"
+              className="cursor-pointer font-medium"
+            >
+              Other Finish Types
+            </Label>
+          </div>
+        </RadioGroup>
       </div>
       {/* Masonry Plaster Results */}
       {quote?.masonry_materials?.netPlaster > 0 && (
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Plaster Finishes
             </h3>
-          
-          <div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Plaster Area */}
-              <div>
-                
-                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
-                    Plaster Area
-                  </h3>
-                
-                <div>
-                  <div className="text-xl font-bold ">
-                    {(quote.masonry_materials.grossPlaster || 0).toFixed(2)}
-                  </div>
-                  <p className="text-xs mt-1">m²</p>
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Plaster Area */}
+            <div>
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+                  Plaster Area
+                </h3>
+              <div className="text-xl font-bold ">
+                {(quote.masonry_materials.grossPlaster || 0).toFixed(2)}
               </div>
+              <p className="text-xs mt-1">m²</p>
+            </div>
 
-              {/* Plaster Cost */}
-              <div>
-                
-                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
-                    Plaster Materials Cost
-                  </h3>
-                
-                <div>
-                  <div className="text-xl font-bold text-green-600">
-                    {formatCurrency(
-                      quote.masonry_materials.grossPlasterCost || 0,
-                    )}
-                  </div>
-                  <p className="text-xs mt-1">Gross Cost</p>
-                </div>
+            {/* Plaster Cost */}
+            <div>
+                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
+                  Plaster Materials Cost
+                </h3>
+              <div className="text-xl font-bold text-green-600">
+                {formatCurrency(
+                  quote.masonry_materials.grossPlasterCost || 0,
+                )}
               </div>
+              <p className="text-xs mt-1">Gross Cost</p>
             </div>
           </div>
         </div>
@@ -674,7 +695,6 @@ export default function InternalFinishesCalculator({
         <>
           {/* Controls */}
           <div>
-            
               <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
                 <div>
                   <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Internal Finishes Materials</h3>
@@ -698,204 +718,197 @@ export default function InternalFinishesCalculator({
                   )}
                 </div>
               </div>
-            
 
-            <div>
-              <div className="flex flex-col sm:flex-row gap-4 mb-6">
-                <div className="flex-1">
-                  <Label htmlFor="search" className="sr-only">
-                    Search
-                  </Label>
-                  <div className="relative">
-                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="flex flex-col sm:flex-row gap-4 mb-6">
+              <div className="flex-1">
+                <Label htmlFor="search" className="sr-only">
+                  Search
+                </Label>
+                <div className="relative">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="search"
+                    placeholder="Search materials..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Edit Form */}
+            {editingId && editForm && (
+              <div>
+                  <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="edit-material">Material</Label>
+                    <Select
+                      value={editForm.material}
+                      onValueChange={(value) =>
+                        setEditForm({ ...editForm, material: value })
+                      }
+                    >
+                      <SelectTrigger className="w-full mt-1 text-sm">
+                        <SelectValue placeholder="Select material" />
+                      </SelectTrigger>
+
+                      <SelectContent>
+                        {INTERNAL_FINISHES_MATERIALS.map((m) => (
+                          <SelectItem key={m} value={m}>
+                            {m}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-location">
+                      Location (Optional)
+                    </Label>
                     <Input
-                      id="search"
-                      placeholder="Search materials..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-8"
+                      id="edit-location"
+                      value={editForm.location || ""}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          location: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., Bedroom, Hallway"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-quantity">Quantity (m²)</Label>
+                    <Input
+                      id="edit-quantity"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={editForm.quantity}
+                      onChange={(e) =>
+                        setEditForm({
+                          ...editForm,
+                          quantity: parseFloat(e.target.value) || 0,
+                        })
+                      }
                     />
                   </div>
                 </div>
-              </div>
 
-              {/* Edit Form */}
-              {editingId && editForm && (
-                <div>
-                  
-                    <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Item</h3>
-                  
-                  <div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="edit-material">Material</Label>
-                        <Select
-                          value={editForm.material}
-                          onValueChange={(value) =>
-                            setEditForm({ ...editForm, material: value })
-                          }
-                        >
-                          <SelectTrigger className="w-full mt-1 text-sm">
-                            <SelectValue placeholder="Select material" />
-                          </SelectTrigger>
-
-                          <SelectContent>
-                            {INTERNAL_FINISHES_MATERIALS.map((m) => (
-                              <SelectItem key={m} value={m}>
-                                {m}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="edit-location">
-                          Location (Optional)
-                        </Label>
-                        <Input
-                          id="edit-location"
-                          value={editForm.location || ""}
-                          onChange={(e) =>
-                            setEditForm({
-                              ...editForm,
-                              location: e.target.value,
-                            })
-                          }
-                          placeholder="e.g., Bedroom, Hallway"
-                        />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="edit-quantity">Quantity (m²)</Label>
-                        <Input
-                          id="edit-quantity"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={editForm.quantity}
-                          onChange={(e) =>
-                            setEditForm({
-                              ...editForm,
-                              quantity: parseFloat(e.target.value) || 0,
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 justify-end">
-                      <Button
-                        onClick={() => {
-                          setEditingId(null);
-                          setEditForm(null);
-                        }}
-                        variant="outline"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          if (editForm && onFinishesUpdate) {
-                            const updated = internalFinishes.map((f) =>
-                              f.id === editingId ? editForm : f,
-                            );
-                            setInternalFinishes(updated);
-                            onFinishesUpdate(updated);
-                            setEditingId(null);
-                            setEditForm(null);
-                          }
-                        }}
-                      >
-                        Save Changes
-                      </Button>
-                    </div>
-                  </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    onClick={() => {
+                      setEditingId(null);
+                      setEditForm(null);
+                    }}
+                    variant="outline"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      if (editForm && onFinishesUpdate) {
+                        const updated = internalFinishes.map((f) =>
+                          f.id === editingId ? editForm : f,
+                        );
+                        setInternalFinishes(updated);
+                        onFinishesUpdate(updated);
+                        setEditingId(null);
+                        setEditForm(null);
+                      }
+                    }}
+                  >
+                    Save Changes
+                  </Button>
                 </div>
-              )}
-
-              {/* Finishes Table */}
-              <div className="rounded-md border mb-6">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Material</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Unit</TableHead>
-                      <TableHead className="text-right">Unit Cost</TableHead>
-                      <TableHead className="text-right">Total Cost</TableHead>
-                      {!readonly && (
-                        <TableHead className="text-right">Actions</TableHead>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredFinishes.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={readonly ? 6 : 7}
-                          className="text-center py-8 text-muted-foreground"
-                        >
-                          No items found.{" "}
-                          {!readonly && "Add your first item to get started."}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredFinishes.map((finish) => {
-                        const calc = finishCalcs.find(
-                          (c) => c.id === finish.id,
-                        );
-                        return (
-                          <TableRow key={finish.id}>
-                            <TableCell className="font-medium">
-                              {finish.material}
-                            </TableCell>
-                            <TableCell>{finish.location || "-"}</TableCell>
-                            <TableCell className="text-right">
-                              {finish.quantity.toFixed(2)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {finish.unit}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {formatCurrency(calc?.unitRate || 0)}
-                            </TableCell>
-                            <TableCell className="text-right ">
-                              {formatCurrency(calc?.totalCost || 0)}
-                            </TableCell>
-                            {!readonly && (
-                              <TableCell className="text-right">
-                                <div className="flex gap-2 justify-end">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                      setEditingId(finish.id);
-                                      setEditForm({ ...finish });
-                                    }}
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() =>
-                                      handleRemoveFinish(finish.id)
-                                    }
-                                  >
-                                    <Trash2 className="h-4 w-4 text-red-500" />
-                                  </Button>
-                                </div>
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
               </div>
+            )}
+
+            {/* Finishes Table */}
+            <div className="rounded-md border mb-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Material</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
+                    <TableHead className="text-right">Unit</TableHead>
+                    <TableHead className="text-right">Unit Cost</TableHead>
+                    <TableHead className="text-right">Total Cost</TableHead>
+                    {!readonly && (
+                      <TableHead className="text-right">Actions</TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredFinishes.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={readonly ? 6 : 7}
+                        className="text-center py-8 text-muted-foreground"
+                      >
+                        No items found.{" "}
+                        {!readonly && "Add your first item to get started."}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredFinishes.map((finish) => {
+                      const calc = finishCalcs.find(
+                        (c) => c.id === finish.id,
+                      );
+                      return (
+                        <TableRow key={finish.id}>
+                          <TableCell className="font-medium">
+                            {finish.material}
+                          </TableCell>
+                          <TableCell>{finish.location || "-"}</TableCell>
+                          <TableCell className="text-right">
+                            {finish.quantity.toFixed(2)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {finish.unit}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatCurrency(calc?.unitRate || 0)}
+                          </TableCell>
+                          <TableCell className="text-right ">
+                            {formatCurrency(calc?.totalCost || 0)}
+                          </TableCell>
+                          {!readonly && (
+                            <TableCell className="text-right">
+                              <div className="flex gap-2 justify-end">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setEditingId(finish.id);
+                                    setEditForm({ ...finish });
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    handleRemoveFinish(finish.id)
+                                  }
+                                >
+                                  <Trash2 className="h-4 w-4 text-red-500" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
             </div>
           </div>
         </>
@@ -905,361 +918,341 @@ export default function InternalFinishesCalculator({
         <>
           {/* Internal Painting Section */}
           <div>
-            
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
                 Internal Painting Specifications
               </h3>
               <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
                 Multi-layer painting calculations with coverage-aware sizing
               </p>
-            
-            <div>
-              {paintingList.length > 0 &&
-                paintingList.map((painting) => (
-                  <PaintingLayerConfig
-                    key={painting.id}
-                    painting={painting}
-                    onUpdate={(updates) => updatePainting(painting.id, updates)}
-                    onDelete={() => deletePainting(painting.id)}
-                    wallDimensions={wallDimensions}
-                  />
-                ))}
+            {paintingList.length > 0 &&
+              paintingList.map((painting) => (
+                <PaintingLayerConfig
+                  key={painting.id}
+                  painting={painting}
+                  onUpdate={(updates) => updatePainting(painting.id, updates)}
+                  onDelete={() => deletePainting(painting.id)}
+                  wallDimensions={wallDimensions}
+                />
+              ))}
 
-              {!readonly && paintingList.length === 0 && (
-                <Button
-                  onClick={() =>
-                    addPainting(netInternalWallArea, "Interior Walls")
-                  }
-                  className="w-full bg-primary hover:bg-primary/30 text-white  shadow-md"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Painting Surface
-                </Button>
-              )}
+            {!readonly && paintingList.length === 0 && (
+              <Button
+                onClick={() =>
+                  addPainting(netInternalWallArea, "Interior Walls")
+                }
+                className="w-full bg-primary hover:bg-primary/30 text-white  shadow-md"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Painting Surface
+              </Button>
+            )}
 
-              {paintingTotals && paintingTotals.totalArea > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Area</div>
-                    <div className="text-lg font-bold">
-                      {paintingTotals.totalArea.toFixed(2)} m²
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Paint</div>
-                    <div className="text-lg font-bold">
-                      {paintingTotals.totalLitres.toFixed(2)} L
-                    </div>
-                  </div>
-                  <div className="p-3 rounded-3xl">
-                    <div className="text-xs font-bold">Total Cost</div>
-                    <div className="text-lg font-bold">
-                      Ksh.{paintingTotals.totalCostWithWastage.toFixed(2)}
-                    </div>
+            {paintingTotals && paintingTotals.totalArea > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Area</div>
+                  <div className="text-lg font-bold">
+                    {paintingTotals.totalArea.toFixed(2)} m²
                   </div>
                 </div>
-              )}
-            </div>
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Paint</div>
+                  <div className="text-lg font-bold">
+                    {paintingTotals.totalLitres.toFixed(2)} L
+                  </div>
+                </div>
+                <div className="p-3 rounded-3xl">
+                  <div className="text-xs font-bold">Total Cost</div>
+                  <div className="text-lg font-bold">
+                    Ksh.{paintingTotals.totalCostWithWastage.toFixed(2)}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </>
       )}{" "}
       {/* Wet Area Tiling Section */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Wet Area Tiling</h3>
           <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Add tiling for kitchen and bathroom areas
           </p>
-        
-        <div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Kitchen Toggle */}
-            <div className="border rounded-lg p-3">
-              <div className="flex items-center justify-between mb-3">
-                <Label className="font-bold">Kitchen</Label>
-                <Checkbox
-                  checked={wetAreaSettings.hasKitchen}
-                  onCheckedChange={(checked) =>
-                    setWetAreaSettings({
-                      ...wetAreaSettings,
-                      hasKitchen: checked === true,
-                    })
-                  }
-                  disabled={readonly}
-                />
-              </div>
-              {wetAreaSettings.hasKitchen && (
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-xs">Wall Perimeter (m)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={wetAreaSettings.kitchenPerimeter}
-                      onChange={(e) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          kitchenPerimeter: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                      disabled={readonly}
-                      className="mt-2 text-xs"
-                      placeholder="e.g., 8.5"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tile Type</Label>
-                    <Select
-                      value={wetAreaSettings.kitchenTileType}
-                      onValueChange={(value) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          kitchenTileType: value,
-                        })
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger className="mt-2 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Ceramic Tiles">
-                          Ceramic Tiles
-                        </SelectItem>
-                        <SelectItem value="Granite Tiles">
-                          Granite Tiles
-                        </SelectItem>
-                        <SelectItem value="Porcelain Tiles">
-                          Porcelain Tiles
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tiling Height (m)</Label>
-                    <Input
-                      type="number"
-                      min="1.2"
-                      max="2.4"
-                      step="0.1"
-                      value={wetAreaSettings.kitchenTileHeight}
-                      onChange={(e) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          kitchenTileHeight: parseFloat(e.target.value) || 1.8,
-                        })
-                      }
-                      disabled={readonly}
-                      className="mt-2 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tile Size</Label>
-                    <Select
-                      value={wetAreaSettings.kitchenTileSize}
-                      onValueChange={(value) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          kitchenTileSize: value,
-                        })
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger className="mt-2 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(TILE_SIZE_FACTORS).map(
-                          ([key, data]) => (
-                            <SelectItem key={key} value={key}>
-                              {data.label}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Kitchen Toggle */}
+          <div className="border rounded-lg p-3">
+            <div className="flex items-center justify-between mb-3">
+              <Label className="font-bold">Kitchen</Label>
+              <Checkbox
+                checked={wetAreaSettings.hasKitchen}
+                onCheckedChange={(checked) =>
+                  setWetAreaSettings({
+                    ...wetAreaSettings,
+                    hasKitchen: checked === true,
+                  })
+                }
+                disabled={readonly}
+              />
             </div>
-
-            {/* Bathroom Toggle */}
-            <div className="border rounded-lg p-3">
-              <div className="flex items-center justify-between mb-3">
-                <Label className="font-bold">Bathroom</Label>
-                <Checkbox
-                  checked={wetAreaSettings.hasBathroom}
-                  onCheckedChange={(checked) =>
-                    setWetAreaSettings({
-                      ...wetAreaSettings,
-                      hasBathroom: checked === true,
-                    })
-                  }
-                  disabled={readonly}
-                />
+            {wetAreaSettings.hasKitchen && (
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs">Wall Perimeter (m)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={wetAreaSettings.kitchenPerimeter}
+                    onChange={(e) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        kitchenPerimeter: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    disabled={readonly}
+                    className="mt-2 text-xs"
+                    placeholder="e.g., 8.5"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Tile Type</Label>
+                  <Select
+                    value={wetAreaSettings.kitchenTileType}
+                    onValueChange={(value) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        kitchenTileType: value,
+                      })
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger className="mt-2 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Ceramic Tiles">
+                        Ceramic Tiles
+                      </SelectItem>
+                      <SelectItem value="Granite Tiles">
+                        Granite Tiles
+                      </SelectItem>
+                      <SelectItem value="Porcelain Tiles">
+                        Porcelain Tiles
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Tiling Height (m)</Label>
+                  <Input
+                    type="number"
+                    min="1.2"
+                    max="2.4"
+                    step="0.1"
+                    value={wetAreaSettings.kitchenTileHeight}
+                    onChange={(e) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        kitchenTileHeight: parseFloat(e.target.value) || 1.8,
+                      })
+                    }
+                    disabled={readonly}
+                    className="mt-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Tile Size</Label>
+                  <Select
+                    value={wetAreaSettings.kitchenTileSize}
+                    onValueChange={(value) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        kitchenTileSize: value,
+                      })
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger className="mt-2 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TILE_SIZE_FACTORS).map(
+                        ([key, data]) => (
+                          <SelectItem key={key} value={key}>
+                            {data.label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              {wetAreaSettings.hasBathroom && (
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-xs">Wall Perimeter (m)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={wetAreaSettings.bathroomPerimeter}
-                      onChange={(e) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          bathroomPerimeter: parseFloat(e.target.value) || 0,
-                        })
-                      }
-                      disabled={readonly}
-                      className="mt-2 text-xs"
-                      placeholder="e.g., 6.5"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tile Type</Label>
-                    <Select
-                      value={wetAreaSettings.bathroomTileType}
-                      onValueChange={(value) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          bathroomTileType: value,
-                        })
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger className="mt-2 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Ceramic Tiles">
-                          Ceramic Tiles
-                        </SelectItem>
-                        <SelectItem value="Granite Tiles">
-                          Granite Tiles
-                        </SelectItem>
-                        <SelectItem value="Porcelain Tiles">
-                          Porcelain Tiles
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tiling Height (m)</Label>
-                    <Input
-                      type="number"
-                      min="1.2"
-                      max="2.4"
-                      step="0.1"
-                      value={wetAreaSettings.bathrooomTileHeight}
-                      onChange={(e) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          bathrooomTileHeight:
-                            parseFloat(e.target.value) || 1.8,
-                        })
-                      }
-                      disabled={readonly}
-                      className="mt-2 text-xs"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Tile Size</Label>
-                    <Select
-                      value={wetAreaSettings.bathroomTileSize}
-                      onValueChange={(value) =>
-                        setWetAreaSettings({
-                          ...wetAreaSettings,
-                          bathroomTileSize: value,
-                        })
-                      }
-                      disabled={readonly}
-                    >
-                      <SelectTrigger className="mt-2 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(TILE_SIZE_FACTORS).map(
-                          ([key, data]) => (
-                            <SelectItem key={key} value={key}>
-                              {data.label}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Kitchen Area Preview */}
-            {wetAreaSettings.hasKitchen &&
-              wetAreaSettings.kitchenPerimeter > 0 && (
-                <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
-                  <Label className="text-xs font-bold">Kitchen Tile Area</Label>
-                  <div className="text-xl font-bold  mt-2">
-                    {(
-                      wetAreaSettings.kitchenPerimeter *
-                      wetAreaSettings.kitchenTileHeight
-                    ).toFixed(2)}{" "}
-                    m²
-                  </div>
-                </div>
-              )}
-
-            {/* Bathroom Area Preview */}
-            {wetAreaSettings.hasBathroom &&
-              wetAreaSettings.bathroomPerimeter > 0 && (
-                <div className="bg-purple-50 dark:bg-purple-950/20 p-3 rounded border border-purple-200">
-                  <Label className="text-xs font-bold text-purple-900 dark:text-purple-100">
-                    Bathroom Tile Area
-                  </Label>
-                  <div className="text-xl font-bold text-purple-700 dark:text-purple-300 mt-2">
-                    {(
-                      wetAreaSettings.bathroomPerimeter *
-                      wetAreaSettings.bathrooomTileHeight
-                    ).toFixed(2)}{" "}
-                    m²
-                  </div>
-                </div>
-              )}
+            )}
           </div>
+
+          {/* Bathroom Toggle */}
+          <div className="border rounded-lg p-3">
+            <div className="flex items-center justify-between mb-3">
+              <Label className="font-bold">Bathroom</Label>
+              <Checkbox
+                checked={wetAreaSettings.hasBathroom}
+                onCheckedChange={(checked) =>
+                  setWetAreaSettings({
+                    ...wetAreaSettings,
+                    hasBathroom: checked === true,
+                  })
+                }
+                disabled={readonly}
+              />
+            </div>
+            {wetAreaSettings.hasBathroom && (
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs">Wall Perimeter (m)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={wetAreaSettings.bathroomPerimeter}
+                    onChange={(e) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        bathroomPerimeter: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                    disabled={readonly}
+                    className="mt-2 text-xs"
+                    placeholder="e.g., 6.5"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Tile Type</Label>
+                  <Select
+                    value={wetAreaSettings.bathroomTileType}
+                    onValueChange={(value) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        bathroomTileType: value,
+                      })
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger className="mt-2 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Ceramic Tiles">
+                        Ceramic Tiles
+                      </SelectItem>
+                      <SelectItem value="Granite Tiles">
+                        Granite Tiles
+                      </SelectItem>
+                      <SelectItem value="Porcelain Tiles">
+                        Porcelain Tiles
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Tiling Height (m)</Label>
+                  <Input
+                    type="number"
+                    min="1.2"
+                    max="2.4"
+                    step="0.1"
+                    value={wetAreaSettings.bathrooomTileHeight}
+                    onChange={(e) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        bathrooomTileHeight:
+                          parseFloat(e.target.value) || 1.8,
+                      })
+                    }
+                    disabled={readonly}
+                    className="mt-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs">Tile Size</Label>
+                  <Select
+                    value={wetAreaSettings.bathroomTileSize}
+                    onValueChange={(value) =>
+                      setWetAreaSettings({
+                        ...wetAreaSettings,
+                        bathroomTileSize: value,
+                      })
+                    }
+                    disabled={readonly}
+                  >
+                    <SelectTrigger className="mt-2 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(TILE_SIZE_FACTORS).map(
+                        ([key, data]) => (
+                          <SelectItem key={key} value={key}>
+                            {data.label}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Kitchen Area Preview */}
+          {wetAreaSettings.hasKitchen &&
+            wetAreaSettings.kitchenPerimeter > 0 && (
+              <div className="bg-primary/10 dark:bg-primary/20 p-3 rounded border border-primary/20">
+                <Label className="text-xs font-bold">Kitchen Tile Area</Label>
+                <div className="text-xl font-bold  mt-2">
+                  {(
+                    wetAreaSettings.kitchenPerimeter *
+                    wetAreaSettings.kitchenTileHeight
+                  ).toFixed(2)}{" "}
+                  m²
+                </div>
+              </div>
+            )}
+
+          {/* Bathroom Area Preview */}
+          {wetAreaSettings.hasBathroom &&
+            wetAreaSettings.bathroomPerimeter > 0 && (
+              <div className="bg-purple-50 dark:bg-purple-950/20 p-3 rounded border border-purple-200">
+                <Label className="text-xs font-bold text-purple-900 dark:text-purple-100">
+                  Bathroom Tile Area
+                </Label>
+                <div className="text-xl font-bold text-purple-700 dark:text-purple-300 mt-2">
+                  {(
+                    wetAreaSettings.bathroomPerimeter *
+                    wetAreaSettings.bathrooomTileHeight
+                  ).toFixed(2)}{" "}
+                  m²
+                </div>
+              </div>
+            )}
         </div>
       </div>
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">
-              {netInternalWallArea.toFixed(2)} m²
-            </div>
+          <div className="text-2xl font-bold">
+            {netInternalWallArea.toFixed(2)} m²
           </div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Items</h3>
-          
-          <div>
-            <div className="text-2xl font-bold">{internalFinishes.length}</div>
-          </div>
+          <div className="text-2xl font-bold">{internalFinishes.length}</div>
         </div>
 
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
-          
-          <div>
-            <div className="text-2xl font-bold text-green-600">
-              {formatCurrency(finishTotals.totalCost)}
-            </div>
+          <div className="text-2xl font-bold text-green-600">
+            {formatCurrency(finishTotals.totalCost)}
           </div>
         </div>
       </div>

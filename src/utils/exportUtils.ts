@@ -9,12 +9,15 @@ import {
   GeminiMaterialResponse,
 } from "@/services/geminiService";
 
+import { BOQCustomization } from "@/types/boqCustomization";
+
 export interface ExportOptions {
   format: "pdf" | "excel" | "docx";
   audience: "client" | "contractor";
   quote: any;
   projectInfo: ProjectInfo;
   logoUrl?: string;
+  customization?: BOQCustomization;
 }
 export interface ProjectInfo {
   title: string;
@@ -86,6 +89,7 @@ export const exportQuote = async (options: ExportOptions): Promise<boolean> => {
             quote.preliminaries,
             quote,
             audience === "client",
+            options.customization,
           );
           if (!result) {
             throw new Error("PDF generation returned false");

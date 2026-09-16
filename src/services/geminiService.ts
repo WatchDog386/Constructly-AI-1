@@ -58,8 +58,8 @@ class GeminiService {
     }
 
     const model = options?.fast
-      ? "gemini-3.6-flash"
-      : "gemini-3-pro";
+      ? "gemini-2.0-flash"
+      : "gemini-2.5-pro";
 
     const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${this.geminiKey}`;
 

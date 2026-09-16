@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RebarSize } from "./useRebarCalculator";
 import { MasonryQSSettings } from "./useMasonryCalculatorNew";
+import { standardBulkRate } from "@/utils/materialCatalog";
 
 export type Category = "substructure" | "superstructure";
 export type ElementType =
@@ -1149,7 +1150,7 @@ export function calculateConcrete(
         m.name?.toLowerCase().includes("termite"),
     );
     antiTermiteTreatmentCost =
-      antiTermiteTreatmentArea * (antiTermiteMaterial?.price || 0);
+      antiTermiteTreatmentArea * (antiTermiteMaterial?.price || standardBulkRate("anti-termite"));
   }
 
   // Return fill calculation
@@ -1163,7 +1164,7 @@ export function calculateConcrete(
         m.name?.toLowerCase().includes("aggregate") ||
         m.name?.toLowerCase().includes("backfill"),
     );
-    returnFillCost = returnFillVolume * (fillMaterial?.price || 0);
+    returnFillCost = returnFillVolume * (fillMaterial?.price || standardBulkRate("backfill"));
   }
 
   // Back fill calculation - Only for slabs and paving
@@ -1178,7 +1179,7 @@ export function calculateConcrete(
         m.name?.toLowerCase().includes("aggregate") ||
         m.name?.toLowerCase().includes("backfill"),
     );
-    backFillCost = backFillVolume * (fillMaterial?.price || 0);
+    backFillCost = backFillVolume * (fillMaterial?.price || standardBulkRate("backfill"));
   }
 
   const cement = materials.find((m) => m.name?.toLowerCase() === "cement");
@@ -1192,14 +1193,14 @@ export function calculateConcrete(
     (m) => m.name?.toLowerCase() === "aggregate",
   );
 
-  const cementCost = grossCementBags * (cement?.price || 0);
-  const sandCost = grossSandM3 * (sand?.price || 0);
-  const stoneCost = grossStoneM3 * (stone?.price || 0);
+  const cementCost = grossCementBags * (cement?.price || standardBulkRate("cement"));
+  const sandCost = grossSandM3 * (sand?.price || standardBulkRate("sand"));
+  const stoneCost = grossStoneM3 * (stone?.price || standardBulkRate("ballast"));
   const waterCost = settings.clientProvidesWater
     ? 0
-    : (grossWaterRequiredL / 1000) * (water?.price || 0);
-  const formworkCost = formworkM2 * (formworkMat?.price || 0);
-  const aggregateCost = aggregateVolume * (aggregate?.price || 0);
+    : (grossWaterRequiredL / 1000) * (water?.price || standardBulkRate("water"));
+  const formworkCost = formworkM2 * (formworkMat?.price || standardBulkRate("formwork"));
+  const aggregateCost = aggregateVolume * (aggregate?.price || standardBulkRate("aggregate"));
 
   // Block cost calculation - convert from per-foot pricing
 

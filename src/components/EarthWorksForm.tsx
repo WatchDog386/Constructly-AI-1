@@ -1,7 +1,7 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,14 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
     if (type === "oversite-excavation") {
       return 0.2; // Oversite excavation standard 200mm
     }
+    if (
+      type === "disposal" ||
+      type === "backfill" ||
+      type === "hardcore" ||
+      type === "blinding"
+    ) {
+      return 0; // Measured-volume activities: never force a depth
+    }
     // Foundation excavation and others minimum 0.65m
     return 0.65;
   };
@@ -90,13 +98,29 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
     return (l * w * d).toFixed(3);
   };
 
+  // Standard manual-excavation labour rate (KES/m³). Used ONLY when the
+  // Variables price book has no earthwork/excavation rate, so volumes
+  // never price at zero. Set the rate in Variables to override it.
+  const FALLBACK_EARTHWORK_RATE_M3 = 350;
+
   // Get the earthwork rate price
   const getEarthworkRate = (): number => {
-    const earthworkRate = excavationRates.find((m) =>
-      m.name?.toLowerCase().includes("earthwork"),
-    );
-    return earthworkRate?.price || earthworkRate?.rate || 0;
+    const earthworkRate = excavationRates.find((m) => {
+      const n = m.name?.toLowerCase() || "";
+      return n.includes("earthwork") || n.includes("excavation");
+    });
+    const price =
+      earthworkRate?.price ?? earthworkRate?.rate ?? 0;
+    return price > 0 ? price : FALLBACK_EARTHWORK_RATE_M3;
   };
+
+  const earthworkRateSource = (() => {
+    const found = (excavationRates || []).some((m) => {
+      const n = m?.name?.toLowerCase() || "";
+      return n.includes("earthwork") || n.includes("excavation");
+    });
+    return found ? "Variables rate" : "standard rate";
+  })();
 
   useEffect(() => {
     setQuoteData((prev: any) => ({
@@ -117,6 +141,31 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
       }));
     }
   }, [earthworks]);
+
+  // Keep stored costs in sync with volume × rate (covers plan-extracted
+  // items and late-loading rates). Costs have no manual input. A ref tracks
+  // the last applied rate so repeated renders/fetches with the same rate
+  // never rewrite costs (no flicker); a genuine rate change reprices once.
+  const appliedRateRef = useRef<number | null>(null);
+  useEffect(() => {
+    const rate = getEarthworkRate();
+    if (!(rate > 0) || earthworks.length === 0) return;
+    const missing = earthworks.some(
+      (e) => (parseFloat(e.volume) || 0) > 0 && !(Number(e.cost) > 0),
+    );
+    const rateChanged =
+      appliedRateRef.current === null || appliedRateRef.current !== rate;
+    if (!missing && !rateChanged) return;
+    appliedRateRef.current = rate;
+    setEarthworks((prev: EarthworkItem[]) =>
+      prev.map((e) => {
+        const v = parseFloat(e.volume) || 0;
+        if (!(v > 0)) return e;
+        const c = v * rate;
+        return Math.abs((Number(e.cost) || 0) - c) > 0.005 ? { ...e, cost: c } : e;
+      }),
+    );
+  }, [earthworks, excavationRates]);
 
   // Auto-create foundation excavation items for strip footing on component mount or when house type changes
   useEffect(() => {
@@ -230,7 +279,80 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
           foundationType: "general",
         };
 
-        setEarthworks([internalItem, externalItem, topsoilItem]);
+        // Standard QS takeoff companions (derived volumes, editable):
+        // backfill = trenches − footing − below-ground walling,
+        // disposal = trenches − backfill, hardcore 300mm under slab,
+        // blinding 50mm under footings.
+        const companions: EarthworkItem[] = [];
+        const trenchVol =
+          (parseFloat(internalVolume) || 0) +
+          (parseFloat(externalVolume) || 0);
+        const footingVol =
+          (parseFloat(dims.externalWallPerimiter.toString()) || 0) *
+            externalWallThickness *
+            3 *
+            0.2 +
+          (parseFloat(dims.internalWallPerimiter.toString()) || 0) *
+            internalWallThickness *
+            3 *
+            0.2;
+        const belowGroundWallH = Math.max(0, excavationDepth - 0.2 - 0.15);
+        const wallVol =
+          (parseFloat(dims.externalWallPerimiter.toString()) || 0) *
+            externalWallThickness *
+            belowGroundWallH +
+          (parseFloat(dims.internalWallPerimiter.toString()) || 0) *
+            internalWallThickness *
+            belowGroundWallH;
+        const backfillVol = Math.max(0, trenchVol - footingVol - wallVol);
+        const disposalVol = Math.max(0, trenchVol - backfillVol);
+        const slabAreaNum = parseFloat(slabArea || "0") || 0;
+        const footingArea =
+          (parseFloat(dims.externalWallPerimiter.toString()) || 0) *
+            externalWallThickness *
+            3 +
+          (parseFloat(dims.internalWallPerimiter.toString()) || 0) *
+            internalWallThickness *
+            3;
+        const pushCompanion = (
+          type: EarthworkItem["type"],
+          areaNum: number,
+          depth: string,
+          material: string,
+        ) => {
+          if (!(areaNum > 0)) return;
+          const vol = calculateVolume(
+            "0",
+            "0",
+            depth,
+            areaNum.toString(),
+            "DIRECT_AREA",
+            type,
+          );
+          companions.push({
+            id: `earthwork-${type}-${Date.now()}-${companions.length}`,
+            type,
+            length: "0",
+            width: "0",
+            depth,
+            volume: vol,
+            material,
+            cost: parseFloat(vol) * getEarthworkRate(),
+            area: areaNum.toString(),
+            areaSelectionMode: "DIRECT_AREA",
+            foundationType: "general",
+          });
+        };
+        pushCompanion("backfill", backfillVol, "1", "soil");
+        pushCompanion("disposal", disposalVol, "1", "soil");
+        pushCompanion("hardcore", slabAreaNum, "0.3", "hardcore");
+        pushCompanion("blinding", footingArea, "0.05", "blinding");
+        setEarthworks([
+          internalItem,
+          externalItem,
+          topsoilItem,
+          ...companions,
+        ]);
       }
     }
   }, [quote?.house_type, quote?.concrete_rows, quote?.wallDimensions, quote]);
@@ -250,7 +372,7 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
       if (
         topsoilIdx >= 0 &&
         slabArea &&
-        earthworks[topsoilIdx].area !== slabArea
+        String(earthworks[topsoilIdx].area ?? "") !== String(slabArea)
       ) {
         // Update topsoil area if slab area changed
         const topsoilVolume = calculateVolume(
@@ -286,7 +408,8 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
       topsoilItem &&
       groundFloorSlab &&
       topsoilItem.area &&
-      topsoilItem.area !== groundFloorSlab.slabArea?.toString() &&
+      String(topsoilItem.area) !==
+        String(groundFloorSlab.slabArea?.toString() ?? "") &&
       setQuote
     ) {
       setQuote((prev: any) => ({
@@ -507,6 +630,10 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
         </h3>
         <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
           Configure excavation, backfilling and site preparation
+        </p>
+        <p className="text-xs text-gray-500 dark:text-[#7f8a97] -mt-2 mb-4">
+          Rate: KES {earthworkRate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/m³
+          ({earthworkRateSource} — set an Earthworks rate in Variables to override)
         </p>
 
         {/* Earthworks List */}
@@ -738,7 +865,6 @@ const EarthworksForm: React.FC<EarthworksFormProps> = ({
                         step="0.01"
                         min="0"
                         value={earthwork.depth}
-                        key={earthwork.depth}
                         onChange={(e) =>
                           updateEarthwork(earthwork.id, "depth", e.target.value)
                         }

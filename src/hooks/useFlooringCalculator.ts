@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { FinishElement } from "@/hooks/useUniversalFinishesCalculator";
+import { standardFloorRate } from "@/utils/materialCatalog";
 
 export interface FlooringCalculation {
   id: string;
@@ -89,7 +90,7 @@ function getFlooringRate(finish: FinishElement, prices: any[]): number {
   if (!material || !Array.isArray(material.type)) return 0;
 
   const firstType = material.type[0];
-  return firstType?.price_kes || 0;
+  return firstType?.price_kes || standardFloorRate(finish.material);
 }
 
 // ===== PHASE 2: Skirting Calculation Functions =====

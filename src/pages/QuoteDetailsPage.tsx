@@ -1,11 +1,12 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,17 +16,17 @@ import {
   Pen,
   FileText,
   TrendingUp,
-  Building2,
-  MapPin,
-  Calendar,
   Trash2,
+  Lock,
+  Timer,
+  CreditCard,
+  RotateCcw,
 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -38,9 +39,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import ProjectProgress from "@/components/ProjectProgress";
 import { QuoteExportDialog } from "@/components/QuoteExportDialog";
+import BOQCustomizerSidebar from "@/components/BOQCustomizerSidebar";
+import {
+  BOQCustomization,
+  BOQClientEdit,
+  BOQCustomPage,
+  DEFAULT_BOQ_CUSTOMIZATION,
+} from "@/types/boqCustomization";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { motion } from "framer-motion";
+import BOQDocumentPreview from "@/components/BOQDocumentPreview";
 
 const QuoteDetailsPage = () => {
   const { quoteId } = useParams<{ quoteId: string }>();
@@ -52,11 +70,216 @@ const QuoteDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
+  // ---- BOQ Studio state (left customizer sidebar) ----
+  const [customization, setCustomization] = useState<BOQCustomization>(
+    DEFAULT_BOQ_CUSTOMIZATION,
+  );
+  const [clientInfo, setClientInfo] = useState<BOQClientEdit>({
+    title: "",
+    clientName: "",
+    clientEmail: "",
+    location: "",
+    projectType: "",
+    houseType: "",
+    region: "",
+    date: "",
+    boqReference: "",
+    drawingReference: "",
+  });
+  const [studioLoaded, setStudioLoaded] = useState(false);
+  const [savingClient, setSavingClient] = useState(false);
+  const [mobileStudioOpen, setMobileStudioOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const quoteInitRef = useRef(false);
+  const [newPageTitle, setNewPageTitle] = useState('');
+  const [newPageContent, setNewPageContent] = useState('');
+  const [newPageEnabled, setNewPageEnabled] = useState(false);
+
+  // 2-minute view window: every time an unpaid viewer opens a quote they
+  // get 2:00 of view-only access, then the page locks until payment.
+  // Editing (Edit Quote, saving client info) and exports (Generate BOQ)
+  // always require a completed payment.
+  // TEMP DEV BYPASS — set to true to disable the preview lock while testing.
+  const DEV_ALLOW_FULL_VIEW = false;
+  const PREVIEW_MS = 2 * 60 * 1000;
+  const [payChecked, setPayChecked] = useState(false);
+  const [isPaid, setIsPaid] = useState(false);
+  const [msLeft, setMsLeft] = useState<number | null>(null);
+  const [checkingPay, setCheckingPay] = useState(false);
+  const locked =
+    !DEV_ALLOW_FULL_VIEW &&
+    payChecked &&
+    !isPaid &&
+    msLeft !== null &&
+    msLeft <= 0;
+  // Editing + exporting always need a completed payment (never free,
+  // not even inside the 2-minute view window).
+  const hasFullAccess = DEV_ALLOW_FULL_VIEW || (payChecked && isPaid);
+
+  // True export preview: the exact PDF document the paid download
+  // generates (same component + data, minus the AI material schedule).
+
+  // Load per-quote studio settings
+  useEffect(() => {
+    quoteInitRef.current = false;
+    if (!quoteId) return;
+    try {
+      const raw = localStorage.getItem(`boq_studio_${quoteId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setCustomization({ ...DEFAULT_BOQ_CUSTOMIZATION, ...parsed });
+      } else {
+        setCustomization(DEFAULT_BOQ_CUSTOMIZATION);
+      }
+    } catch {
+      setCustomization(DEFAULT_BOQ_CUSTOMIZATION);
+    }
+    setStudioLoaded(true);
+  }, [quoteId]);
+
+  // Persist studio settings per quote
+  useEffect(() => {
+    if (!quoteId || !studioLoaded) return;
+    try {
+      localStorage.setItem(
+        `boq_studio_${quoteId}`,
+        JSON.stringify(customization),
+      );
+    } catch {
+      // storage full / unavailable — preview still works
+    }
+  }, [customization, quoteId, studioLoaded]);
+
+  // Effective project info: sidebar client edits win, quote is the fallback.
+  // Branding (logo / company / consultant / contractor) comes from the studio.
+  const projectInfo = useMemo(
+    () => ({
+      title: clientInfo.title || quote?.title || "Quote",
+      companyName:
+        customization.branding.companyName || profile?.company || "",
+      clientName: clientInfo.clientName || quote?.client_name || "",
+      clientEmail: clientInfo.clientEmail || quote?.client_email || "",
+      location: clientInfo.location || quote?.location || "",
+      projectType: clientInfo.projectType || quote?.project_type || "",
+      houseType: clientInfo.houseType || quote?.house_type || "",
+      region: clientInfo.region || quote?.region || "",
+      floors: quote?.floors || 1,
+      date:
+        clientInfo.date ||
+        (quote?.updated_at
+          ? new Date(quote.updated_at).toLocaleDateString()
+          : new Date().toLocaleDateString()),
+      logoUrl:
+        customization.branding.logoUrl || profile?.avatar_url || "",
+      companyTagline: customization.branding.companyTagline || "",
+      consultant: customization.branding.consultant || "",
+      contractor: customization.branding.contractor || "",
+      drawingReference: clientInfo.drawingReference || "",
+      boqReference: clientInfo.boqReference || "",
+    }),
+    [clientInfo, quote, customization.branding, profile?.company, profile?.avatar_url],
+  );
+
+  const checkPayment = async () => {
+    if (!quoteId) return false;
+    setCheckingPay(true);
+    try {
+      const { quotePaymentService } = await import(
+        "@/services/quotePaymentService"
+      );
+      const payment = await quotePaymentService.getQuotePaymentStatus(quoteId);
+      const paid = payment?.payment_status === "completed";
+      setIsPaid(paid);
+      return paid;
+    } catch {
+      return false;
+    } finally {
+      setCheckingPay(false);
+      setPayChecked(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!quoteId || !profile?.id) return;
+    let cancelled = false;
+    // Every click on "view" starts a brand-new 2-minute window.
+    setMsLeft(null);
+    checkPayment().then((paid) => {
+      if (cancelled || paid) return;
+      try {
+        const key = `jtech_preview_${profile.id}_${quoteId}`;
+        const expiresAt = Date.now() + PREVIEW_MS;
+        localStorage.setItem(key, String(expiresAt));
+        if (!cancelled) setMsLeft(PREVIEW_MS);
+      } catch {
+        if (!cancelled) setMsLeft(PREVIEW_MS);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quoteId, profile?.id]);
+
+  useEffect(() => {
+    if (payChecked && !isPaid && msLeft !== null && msLeft > 0) {
+      const t = setTimeout(() => setMsLeft((v) => (v === null ? v : v - 1000)), 1000);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [payChecked, isPaid, msLeft]);
+
+  const previewLabel =
+    msLeft === null
+      ? ""
+      : `${Math.floor(msLeft / 60000)}:${String(
+          Math.floor((msLeft % 60000) / 1000),
+        ).padStart(2, "0")}`;
+
+  const goToPayment = () => {
+    navigate("/payments/quote", {
+      state: {
+        quoteId: quote?.id || quoteId,
+        quoteTitle: quote?.title || "Quote",
+        amount: 200,
+      },
+    });
+  };
+
   useEffect(() => {
     if (quoteId) {
       fetchQuoteDetails();
     }
   }, [quoteId]);
+
+  // Seed the studio sidebar from the loaded quote + profile (once per quote).
+  useEffect(() => {
+    if (!quote || quoteInitRef.current) return;
+    quoteInitRef.current = true;
+    setClientInfo({
+      title: quote.title || "",
+      clientName: quote.client_name || "",
+      clientEmail: quote.client_email || "",
+      location: quote.location || "",
+      projectType: quote.project_type || "",
+      houseType: quote.house_type || "",
+      region: quote.region || "",
+      date: quote.updated_at
+        ? new Date(quote.updated_at).toLocaleDateString()
+        : new Date().toLocaleDateString(),
+      boqReference: "",
+      drawingReference: "",
+    });
+    setCustomization((prev) => ({
+      ...prev,
+      branding: {
+        ...prev.branding,
+        companyName: prev.branding.companyName || profile?.company || "",
+        logoUrl: prev.branding.logoUrl || profile?.avatar_url || "",
+      },
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote]);
 
   const fetchQuoteDetails = async () => {
     try {
@@ -93,6 +316,89 @@ const QuoteDetailsPage = () => {
     }
   };
 
+  const handleSaveClient = async () => {
+    if (!quoteId || !quote) return;
+    if (!hasFullAccess) {
+      toast({
+        variant: "destructive",
+        title: "Payment required",
+        description: "Pay 200 KSH to unlock editing before saving changes.",
+      });
+      return;
+    }
+    setSavingClient(true);
+    try {
+      const { error } = await supabase
+        .from("quotes")
+        .update({
+          title: clientInfo.title,
+          client_name: clientInfo.clientName,
+          client_email: clientInfo.clientEmail,
+          location: clientInfo.location,
+          project_type: clientInfo.projectType,
+          house_type: clientInfo.houseType,
+          region: clientInfo.region,
+        })
+        .eq("id", quoteId);
+    if (error) throw error;
+    setQuote((prev: any) => ({
+      ...prev,
+      title: clientInfo.title,
+      client_name: clientInfo.clientName,
+      client_email: clientInfo.clientEmail,
+      location: clientInfo.location,
+      project_type: clientInfo.projectType,
+      house_type: clientInfo.houseType,
+      region: clientInfo.region,
+    }));
+    toast({
+      title: "Client info saved",
+      description: "The quote was updated with the new details.",
+    });
+  } catch (error) {
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description:
+        error instanceof Error ? error.message : "Failed to save client info",
+    });
+  } finally {
+    setSavingClient(false);
+  }
+  };
+
+  const handleAddNewPage = () => {
+    if (!newPageTitle.trim()) return;
+    const newPage: BOQCustomPage = {
+      id: `custom-${Date.now()}`,
+      title: newPageTitle,
+      content: newPageContent,
+    };
+    setCustomization((prev) => ({
+      ...prev,
+      customPages: [...prev.customPages, newPage],
+    }));
+    // reset fields
+    setNewPageTitle('');
+    setNewPageContent('');
+    setNewPageEnabled(false);
+  };
+
+  const handleResetStudio = () => {
+    setCustomization({
+      ...DEFAULT_BOQ_CUSTOMIZATION,
+      branding: {
+        ...DEFAULT_BOQ_CUSTOMIZATION.branding,
+        companyName: profile?.company || "",
+        logoUrl: profile?.avatar_url || "",
+      },
+    });
+    toast({
+      title: "Studio reset",
+      description: "All BOQ styling was restored to defaults.",
+    });
+  };
+
   const handleDeleteQuote = async () => {
     setDeleting(true);
     try {
@@ -101,21 +407,21 @@ const QuoteDetailsPage = () => {
         .delete()
         .eq("id", quoteId);
 
-      if (error) throw error;
+    if (error) throw error;
 
-      toast({
-        title: "Quote Deleted",
-        description: `"${quote.title}" has been deleted successfully.`,
-      });
-      navigate("/quotes/all");
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description:
-          error instanceof Error ? error.message : "Failed to delete quote",
-      });
-      setDeleting(false);
+    toast({
+      title: "Quote Deleted",
+      description: `"${quote.title}" has been deleted successfully.`,
+    });
+    navigate("/quotes/all");
+  } catch (error) {
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description:
+        error instanceof Error ? error.message : "Failed to delete quote",
+    });
+    setDeleting(false);
     }
   };
 
@@ -138,16 +444,6 @@ const QuoteDetailsPage = () => {
     }
   };
 
-  const formatCurrency = (value: number) => {
-    if (value >= 1000000) {
-      return `${(value / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
-    }
-    if (value >= 1000) {
-      return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}K`;
-    }
-    return value.toString();
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -167,7 +463,7 @@ const QuoteDetailsPage = () => {
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
-        <Card>
+        <Card className="rounded-none">
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground text-lg">Quote not found</p>
           </CardContent>
@@ -184,361 +480,213 @@ const QuoteDetailsPage = () => {
     year: "numeric",
   });
 
+  const docPages: { key: string; label: string; on: boolean }[] = [
+    { key: "cover", label: "Cover page", on: customization.sections.coverPage },
+    {
+      key: "prelims",
+      label: "Preliminaries",
+      on: customization.sections.preliminaries,
+    },
+    {
+      key: "boq",
+      label: `BOQ tables (${(quote.boq_data || []).length} sections)`,
+      on: customization.sections.boqTables,
+    },
+    {
+      key: "materials",
+      label: "Material schedule",
+      on: customization.sections.materialSchedule,
+    },
+    {
+      key: "equipment",
+      label: "Equipment",
+      on: customization.sections.equipment,
+    },
+    {
+      key: "services"
+      ,
+      label: "Services",
+      on: customization.sections.services,
+    },
+    {
+      key: "subs",
+      label: "Subcontractors",
+      on: customization.sections.subcontractors,
+    },
+    {
+      key: "addons",
+      label: "Additional items",
+      on: customization.sections.addons,
+    },
+    {
+      key: "summary",
+      label: "Cost summary",
+      on: customization.sections.costSummary,
+    },
+  ];
+
+  const timerProps = {
+    msLeft,
+    locked,
+    payChecked,
+    isPaid,
+    DEV_ALLOW_FULL_VIEW,
+    onGoToPayment: goToPayment,
+    onCheckPayment: checkPayment,
+    checkingPay,
+  };
+
+  const studioSidebar = (
+    <BOQCustomizerSidebar
+      customization={customization}
+      onChange={setCustomization}
+      clientInfo={clientInfo}
+      onClientChange={setClientInfo}
+      onSaveClient={handleSaveClient}
+      savingClient={savingClient}
+      onReset={handleResetStudio}
+      timer={timerProps}
+    />
+  );
+
   return (
-    <div className="min-h-screen animate-fade-in">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 py-8">
-        <div className="mb-8">
-          <Button
-            variant="outline"
-            onClick={() => navigate("/quotes/all")}
-            className="mb-6"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Quotes
-          </Button>
+    <div className="min-h-screen animate-fade-in transition-colors duration-500 bg-white dark:bg-[#08090b]">
+      <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+        {/* Left sidebar — BOQ Studio tools (Quote Builder steps style) */}
+        <aside className="w-80 flex-shrink-0 hidden lg:block h-full overflow-y-auto mr-2 p-4">
+          {studioSidebar}
+        </aside>
 
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-              <div>
-                <h1 className="text-2xl md:text-3xl  flex items-center gap-3 ">
-                  <Building2 className="w-7 h-7 text-primary dark:text-white" />
-                  {quote.title}
-                </h1>
-                <p className="text-sm md:text-base text-muted-foreground mt-2">
-                  Last updated: {formattedDate}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge className={getStatusColor(quote.status)}>
-                  {quote.status.charAt(0).toUpperCase() +
-                    quote.status.slice(1).replace("_", " ")}
-                </Badge>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-
-        <div className="grid gap-6">
-          {/* Quote Info Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle>Quote Information</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Client</p>
-                    <p className="font-medium">{quote.client_name}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Client Email
-                    </p>
-                    <p className="font-medium">
-                      {quote.client_email || "Not provided"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Location</p>
-                      <p className="font-medium">{quote.location}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Region</p>
-                    <p className="font-medium">{quote.region}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Project Type
-                    </p>
-                    <p className="capitalize  font-medium">
-                      {quote.project_type}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Created</p>
-                      <p className="font-medium">
-                        {new Date(quote.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Cost Breakdown */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-          >
-            <Card>
-              <CardHeader>
-                <CardTitle>Cost Breakdown</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                  <div className="p-4 rounded-lg bg-muted">
-                    <p className="text-sm text-muted-foreground mb-1">
-                      Materials
-                    </p>
-                    <p className="text-lg ">
-                      KSh{" "}
-                      {formatCurrency(quote.materials_cost).toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-muted">
-                    <p className="text-sm text-muted-foreground mb-1">Labor</p>
-                    <p className="text-lg ">
-                      KSh {formatCurrency(quote.labor_cost).toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-muted">
-                    <p className="text-sm text-muted-foreground mb-1">
-                      Add-ons
-                    </p>
-                    <p className="text-lg ">
-                      KSh{" "}
-                      {formatCurrency(
-                        quote.additional_services_cost,
-                      ).toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 border-t pt-4">
-                  {quote.equipment_costs > 0 && (
-                    <div className="flex justify-between">
-                      <span>Equipment Costs</span>
-                      <span className="">
-                        KSh{" "}
-                        {formatCurrency(quote.equipment_costs).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.transport_costs > 0 && (
-                    <div className="flex justify-between">
-                      <span>Transport Costs</span>
-                      <span className="">
-                        KSh{" "}
-                        {formatCurrency(quote.transport_costs).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.permit_cost > 0 && (
-                    <div className="flex justify-between">
-                      <span>Permit Costs</span>
-                      <span className="">
-                        KSh {formatCurrency(quote.permit_cost).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.overhead_amount > 0 && (
-                    <div className="flex justify-between">
-                      <span>Overhead Amount</span>
-                      <span className="">
-                        KSh{" "}
-                        {formatCurrency(quote.overhead_amount).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.contingency_amount > 0 && (
-                    <div className="flex justify-between">
-                      <span>Contingency</span>
-                      <span className="">
-                        KSh{" "}
-                        {formatCurrency(
-                          quote.contingency_amount,
-                        ).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.addons_cost > 0 && (
-                    <div className="flex justify-between">
-                      <span>Subcontractor Costs</span>
-                      <span className="">
-                        KSh {formatCurrency(quote.addons_cost).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {quote.profit_amount > 0 && (
-                    <div className="flex justify-between">
-                      <span>Profit</span>
-                      <span className="">
-                        KSh{" "}
-                        {formatCurrency(quote.profit_amount).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-lg border-t pt-2 mt-2">
-                    <span className="font-bold">Total</span>
-                    <span className="font-bold text-primary">
-                      KSh {formatCurrency(quote.total_amount).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Custom Specs */}
-          {quote.custom_specs && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.3 }}
-            >
-              <Card>
-                <CardHeader>
-                  <CardTitle>Custom Specifications</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground whitespace-pre-wrap">
-                    {quote.custom_specs}
-                  </p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
-
-          {/* Materials List */}
-          {quote.masonry_materials && quote.masonry_materials.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.4 }}
-            >
-              <Card>
-                <CardHeader>
-                  <CardTitle>Materials</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    {quote.masonry_materials.map(
-                      (material: any, index: number) => (
-                        <div
-                          key={index}
-                          className="flex justify-between items-center p-3 rounded-lg bg-muted"
-                        >
-                          <div>
-                            <p className="font-medium">{material.name}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {material.quantity} {material.unit}
-                            </p>
-                          </div>
-                          <p className="">
-                            KSh{" "}
-                            {formatCurrency(
-                              material.total_price || 0,
-                            ).toLocaleString()}
-                          </p>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
-
-{/* Actions */}
-           <motion.div
-             initial={{ opacity: 0, y: 20 }}
-             animate={{ opacity: 1, y: 0 }}
-             transition={{ duration: 0.4, delay: 0.5 }}
-             className="flex flex-wrap gap-3"
+        {/* Main preview column — just the BOQ */}
+        <main className="flex-1 overflow-y-auto">
+         <div className="max-w-[210mm] mx-auto px-4 sm:px-6 py-8">
+           <div
+             className={`grid gap-6 ${locked ? "blur-md pointer-events-none select-none" : ""}`}
            >
-             <Dialog>
-               <DialogTrigger asChild>
-                 <Button variant="outline">
-                   <TrendingUp className="w-4 h-4 mr-2" />
-                   View Progress
-                 </Button>
-               </DialogTrigger>
-               <DialogContent className="max-w-2xl">
-                 <DialogTitle></DialogTitle>
-                 <ProjectProgress
-                   quoteId={quote.id}
-                   quoteName={quote.title}
-                   onQuoteUpdated={() => fetchQuoteDetails()}
-                 />
-               </DialogContent>
-             </Dialog>
+ {/* Centered BOQ document preview */}
+            <BOQDocumentPreview
+              quote={quote}
+              projectInfo={projectInfo}
+              customization={customization}
+            />
+            </div>
+          </div>
+        </main>
 
-             <Dialog>
-               <DialogTrigger asChild>
-                 <Button className="text-white hover:from-primary/40 hover:to-primary/90">
-                   <FileText className="w-4 h-4 mr-2" />
-                   Generate BOQ
-                 </Button>
-               </DialogTrigger>
-               <DialogContent
-                 onPointerDownOutside={(e) => e.preventDefault()}
-               >
-                 <QuoteExportDialog
-                   open={true}
-                   onOpenChange={() => {}}
-                   quote={quote}
-                   contractorName={profile?.name || ""}
-                   companyName={profile?.company || ""}
-                   logoUrl={profile?.avatar_url || ""}
-                 />
-               </DialogContent>
-             </Dialog>
-
-             <Button
-               onClick={() => navigate("/quotes/new", { state: { quote } })}
-               className="text-white bg-gradient-to-r from-green-800 to-green-600 hover:from-green-900 hover:to-green-700"
-             >
-               <Pen className="w-4 h-4 mr-2" />
-               Edit Quote
-             </Button>
-
-             <AlertDialog>
-               <AlertDialogTrigger asChild>
-                 <Button
-                   variant="outline"
-                   className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                   disabled={deleting}
+        {/* Right sidebar — document outline + quick styling (xl screens) */}
+        <aside className="w-72 flex-shrink-0 hidden xl:block h-full overflow-y-auto ml-2 p-4">
+             <div className="flex flex-col h-full py-2 space-y-4">
+               <div className="flex items-center gap-3 px-1">
+                 <div
+                   className="flex h-10 w-10 items-center justify-center rounded-xl"
+                   style={{ backgroundColor: customization.secondary }}
                  >
-                   <Trash2 className="w-4 h-4 mr-2" />
-                   {deleting ? "Deleting..." : "Delete"}
-                 </Button>
-               </AlertDialogTrigger>
-               <AlertDialogContent>
-                 <AlertDialogHeader>
-                   <AlertDialogTitle>Delete Quote</AlertDialogTitle>
-                   <AlertDialogDescription>
-                     Are you sure you want to delete "{quote.title}"? This action
-                     cannot be undone.
-                   </AlertDialogDescription>
-                 </AlertDialogHeader>
-                 <AlertDialogFooter>
-                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                   <AlertDialogAction
-                     onClick={handleDeleteQuote}
-                     className="bg-red-600 hover:bg-red-200 hover:text-red-800 text-white"
+                   <FileText className="h-5 w-5 text-white" />
+                 </div>
+                 <div className="min-w-0">
+                   <h3 className="truncate text-base font-bold tracking-tight text-gray-900 dark:text-white">
+                     Document
+                   </h3>
+                   <p className="text-xs font-medium text-gray-500 dark:text-[#7f8a97]">
+                     {docPages.filter((p) => p.on).length} of {docPages.length} pages
+                   </p>
+                 </div>
+               </div>
+
+               <div className="mx-1 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
+                 <div
+                   className="h-full rounded-full transition-all duration-500"
+                   style={{
+                     width: `${(docPages.filter((p) => p.on).length / docPages.length) * 100}%`,
+                     backgroundColor: customization.secondary,
+                   }}
+                 />
+               </div>
+
+               <div className="flex-1 space-y-1 overflow-y-auto pr-1">
+                 {docPages.map((p, idx) => (
+                   <div
+                     key={p.key}
+                     className="flex w-full items-center gap-3 rounded-none px-3 py-2 text-left"
                    >
-                     Delete
-                   </AlertDialogAction>
-                 </AlertDialogFooter>
-               </AlertDialogContent>
-             </AlertDialog>
-           </motion.div>
-        </div>
+                     <span className="w-5 text-center font-medium">{idx + 1}.</span>
+                     <span className="min-w-0 flex-1">
+                       <span
+                         className={`block truncate text-sm leading-tight ${p.on ? "font-medium text-gray-900 dark:text-white" : "font-medium text-gray-400 dark:text-white dark:opacity-35 line-through"}`}
+                       >
+                         {p.label}
+                       </span>
+                     </span>
+                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{p.on ? "On" : "Off"}</span>
+                   </div>
+                 ))}
+                  {customization.customPages.map((p, idx) => (
+                    <div
+                      key={p.id}
+                      className="flex w-full items-center gap-3 rounded-none px-3 py-2 text-left"
+                    >
+                      <span className="w-5 text-center font-medium">{docPages.length + idx + 1}.</span>
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className="block truncate text-sm leading-tight font-medium text-gray-900 dark:text-white"
+                        >
+                          {p.title}
+                        </span>
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">On</span>
+                    </div>
+                  ))}
+               </div>
+
+               {/* Page customization tools */}
+               <div className="mt-4 p-3 rounded-lg border bg-gray-50 dark:bg-gray-900/20">
+                 <div className="mb-3">
+                   <Label htmlFor="new-page-title">Page Title</Label>
+                   <Input
+                     id="new-page-title"
+                     value={newPageTitle}
+                     onChange={(e) => setNewPageTitle(e.target.value)}
+                     placeholder="Enter page title"
+                   />
+                 </div>
+                 <div className="mb-3">
+                   <Label htmlFor="new-page-content">Page Content (optional)</Label>
+                   <Textarea
+                     id="new-page-content"
+                     value={newPageContent}
+                     onChange={(e) => setNewPageContent(e.target.value)}
+                     placeholder="Enter page content"
+                     className="h-20"
+                   />
+                 </div>
+                 <div className="flex items-center space-x-3">
+                   <Switch
+                     checked={newPageEnabled}
+                     onCheckedChange={setNewPageEnabled}
+                     className="ml-2"
+                   />
+                   <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Enabled</span>
+                 </div>
+                 <div className="mt-3">
+                   <Button onClick={handleAddNewPage} className="w-full">
+                     Add Page
+                   </Button>
+                 </div>
+               </div>
+              </div>
+        </aside>
       </div>
+
+      <Sheet open={mobileStudioOpen} onOpenChange={setMobileStudioOpen}>
+        <SheetContent side="left" className="w-[85vw] sm:max-w-sm overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>BOQ Studio</SheetTitle>
+          </SheetHeader>
+          <div className="mt-4 h-[calc(100vh-8rem)] overflow-y-auto">
+            {studioSidebar}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };

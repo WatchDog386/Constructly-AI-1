@@ -396,6 +396,29 @@ export interface ExtractedPlan {
     }>;
   };
 
+  // Room schedule (drives finishes auto-fill)
+  rooms?: Array<{
+    name: string;
+    lengthM: number;
+    widthM: number;
+    floor?: string;
+    floorFinish?: string;
+    wallFinish?: string;
+    ceilingFinish?: string;
+  }>;
+
+  // Earthworks (drives earthworks auto-fill)
+  earthworks?: Array<{
+    id: string;
+    type: string;
+    lengthM?: number;
+    widthM?: number;
+    depthM?: number;
+    areaM2?: number;
+    volumeM3?: number;
+    material?: string;
+  }>;
+
   // Bar Bending Schedule (BBS)
   bar_schedule?: Array<{
     bar_type: string; // D6, D8, D10, D12, D14, D16, D18, D20, D22, D25, D28, D32, D36, D40, D50

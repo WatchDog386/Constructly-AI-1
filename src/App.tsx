@@ -19,6 +19,7 @@ import QuoteBuilder from "./pages/QuoteBuilder";
 import ViewAllQuotes from "./pages/ViewAllQuotes";
 import AdminDashboard from "./pages/AdminDashboard";
 import Variables from "./pages/Variables";
+import Marketplace from "./pages/Marketplace";
 import NotFound from "./pages/NotFound";
 import UploadPlan from "./pages/UploadPage";
 import UpdatePassword from "./pages/auth/update-password";
@@ -128,6 +129,14 @@ return (
           element={
             <ProtectedRoute>
               <AppLayout><Profile /></AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/marketplace"
+          element={
+            <ProtectedRoute>
+              <AppLayout><Marketplace /></AppLayout>
             </ProtectedRoute>
           }
         />

@@ -1,7 +1,7 @@
 // © 2025 Jeff. All rights reserved.
 // Unauthorized copying, distribution, or modification of this file is strictly prohibited.
 
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import {
   Table,
   TableBody,
@@ -85,19 +85,34 @@ export default function RoofingCalculatorUI({
     setQuoteData,
   );
 
-  // State for building inputs
+  // State for building inputs — prefill from plan-extracted roof inputs
+  // (extraction shape only; a calculated breakdown is not inputs).
+  const numOr = (v: unknown, fallback: number): number => {
+    const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const extractedInputs = (() => {
+    const rs = quote?.roof_structures;
+    if (!rs || Array.isArray(rs)) return null;
+    if (typeof rs !== "object" || !("footprintAreaM2" in rs)) return null;
+    if ("timbers" in rs || "covering" in rs) return null; // a breakdown, not inputs
+    return rs as any;
+  })();
   const [inputs, setInputs] = useState<BuildingInputs>({
-    footprintAreaM2: 0,
-    externalPerimeterM: 0,
-    roofTrussTypeKingPost: true,
-    purlinSpacingM: 1.2,
-    roofingSheetEffectiveCoverWidthM: 1.0,
-    roofingSheetLengthM: 3.0,
-    roofType: "gable",
-    pitchDegrees: 25,
-    eaveWidthM: 0.8,
-    rasterSpacingMm: 600,
-    trussSpacingMm: 600,
+    footprintAreaM2: numOr(extractedInputs?.footprintAreaM2, 0),
+    externalPerimeterM: numOr(extractedInputs?.externalPerimeterM, 0),
+    roofTrussTypeKingPost: extractedInputs?.roofTrussTypeKingPost ?? true,
+    purlinSpacingM: numOr(extractedInputs?.purlinSpacingM, 1.2),
+    roofingSheetEffectiveCoverWidthM: numOr(
+      extractedInputs?.roofingSheetEffectiveCoverWidthM,
+      1.0,
+    ),
+    roofingSheetLengthM: numOr(extractedInputs?.roofingSheetLengthM, 3.0),
+    roofType: extractedInputs?.roofType || "gable",
+    pitchDegrees: numOr(extractedInputs?.pitchDegrees, 25),
+    eaveWidthM: numOr(extractedInputs?.eaveWidthM, 0.8),
+    rasterSpacingMm: numOr(extractedInputs?.rasterSpacingMm, 600),
+    trussSpacingMm: numOr(extractedInputs?.trussSpacingMm, 600),
   });
 
   const [breakdown, setBreakdown] = useState<RoofMaterialBreakdown | null>(
@@ -115,7 +130,8 @@ export default function RoofingCalculatorUI({
   const [syncedFromSlab, setSyncedFromSlab] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  // Auto-sync roofing geometry from slab
+  // Auto-sync roofing geometry from slab — fills only empty fields so
+  // plan-extracted or user-entered values are never overwritten.
   useEffect(() => {
     if (quote?.concrete_rows && quote?.wallDimensions) {
       const slabRow = quote.concrete_rows.find(
@@ -129,15 +145,24 @@ export default function RoofingCalculatorUI({
 
       if (slabArea > 0 && externalPerimeter > 0) {
         const synced = syncRoofingFromSlabGeometry(slabArea, externalPerimeter);
-        setInputs((prev) => ({
-          ...prev,
-          footprintAreaM2: synced.roofingAreaM2,
-          externalPerimeterM: synced.roofingPerimeterM,
-        }));
-        setIsSynced(true);
-        setSyncedFromSlab(true);
+        const needFootprint = !(inputs.footprintAreaM2 > 0);
+        const needPerimeter = !(inputs.externalPerimeterM > 0);
+        if (needFootprint || needPerimeter) {
+          setInputs((prev) => ({
+            ...prev,
+            footprintAreaM2: needFootprint
+              ? synced.roofingAreaM2
+              : prev.footprintAreaM2,
+            externalPerimeterM: needPerimeter
+              ? synced.roofingPerimeterM
+              : prev.externalPerimeterM,
+          }));
+          setIsSynced(true);
+          setSyncedFromSlab(true);
+        }
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote?.concrete_rows, quote?.wallDimensions]);
 
   const handleInputChange = useCallback(
@@ -197,6 +222,17 @@ export default function RoofingCalculatorUI({
     setQuoteData,
     validateInputs,
   ]);
+
+  // Auto-calculate once when inputs arrive pre-filled (plan extraction or
+  // slab sync) so click-through quotes get a breakdown without manual steps.
+  const autoCalculated = useRef(false);
+  useEffect(() => {
+    if (autoCalculated.current || readonly || breakdown) return;
+    if (inputs.footprintAreaM2 > 0 && inputs.externalPerimeterM > 0) {
+      autoCalculated.current = true;
+      handleCalculate();
+    }
+  }, [inputs, readonly, breakdown, handleCalculate]);
 
   const toggleSection = useCallback((section: string) => {
     setExpandedSections((prev) => ({ ...prev, [section]: !prev[section] }));

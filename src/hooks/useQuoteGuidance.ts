@@ -18,8 +18,8 @@ export const guidanceData = {
     "Project Location":
       "Specific address or site location where work will be performed",
     Region: "Geographic region - affects cost adjustments and logistics",
-    "Distance from site (KM)":
-      "Distance in kilometers from your base - affects transport costs",
+    Country:
+      "Country where the project is located - transport applies the regional base rate",
     "Upload Plan":
       "Optional: Upload construction plans for automatic room and measurement detection",
   },
@@ -484,11 +484,236 @@ export const guidanceData = {
 };
 
 export interface GuidanceSection {
-  [key: string]: string;
+  terms: Record<string, string>;
+  method?: StepMethod;
 }
 
+/**
+ * QS reasoning per step: how each page measures (basis), which standard
+ * figures are applied, and what arrives prefilled. Shown in the guide
+ * dialog so the user sees the exact logic — edit any value to override it.
+ */
+export interface StepMethod {
+  basis: string[];
+  standards: string[];
+  autoFill: string[];
+}
+
+export const methodData: Record<string, StepMethod> = {
+  projectDetails: {
+    basis: [
+      "Region drives material price multipliers and the transport base rate.",
+      "Full Contract prices materials + labor; Labor Only prices labor while materials stay client-supplied.",
+    ],
+    standards: ["Transport = regional base rate (no distance input needed)."],
+    autoFill: [
+      "Plan import fills project name, client, location and project type — verify and edit freely.",
+    ],
+  },
+  qsSettings: {
+    basis: [
+      "Wastage % is added on finished quantity: order qty = measured × (1 + wastage%).",
+      "Labor, overhead, profit and contingency apply as % of costs (or fixed amounts).",
+    ],
+    standards: [
+      "Concrete 5%, reinforcement 4%, masonry 3%, roofing 7%, finishes 8–10%, electrical 2%, plumbing 3%.",
+      "Concrete 1:2:4 (C25), mortar 1:4, plaster 1:4, mortar joints 10mm, water-cement ratio 0.5.",
+    ],
+    autoFill: [
+      "Standard QS set is saved on first visit and applies to every page; any change propagates instantly.",
+    ],
+  },
+  preliminaries: {
+    basis: [
+      "Site clearance = area × rate; sign board, hoarding and safety items are lump sums.",
+    ],
+    standards: [
+      "Clearance area defaults to 3× build area at KES 1,000/m²; sign board KES 15,000.",
+      "Hoarding/safety auto-suit low-rise vs high-rise projects.",
+    ],
+    autoFill: [
+      "Standard options arrive pre-ticked (editable); selections flow into the step-8 Preliminaries Builder automatically.",
+    ],
+  },
+  earthworks: {
+    basis: [
+      "Volume = length × width × depth; minimum depths enforced: topsoil 0.15m, oversite 0.2m, foundation 0.65m.",
+      "Trench width = footing width + 0.3m working space.",
+    ],
+    standards: [
+      "Bungalow/strip-footing: internal + external trenches plus topsoil over the slab area.",
+      "Excavation prices at the Variables earthwork rate, or the standard KES 350/m³ when none is set.",
+    ],
+    autoFill: [
+      "Trench items generate from wall dimensions and foundation type; topsoil tracks the ground slab area.",
+    ],
+  },
+  concrete: {
+    basis: [
+      "Volume = length × width × height × count; cement/sand/ballast split by mix ratio with wastage.",
+    ],
+    standards: [
+      "Strip footing 3× wall-thickness wide × 0.2m thick, C25 (1:2:4); ground slab 150mm C25.",
+    ],
+    autoFill: [
+      "Footing + slab rows generate from wall dimensions for strip-footing projects; raft rows generate from foundation details.",
+      "Typical bungalow/mansionette starter fills both once the house type is set (no plan needed).",
+    ],
+  },
+  foundationWalling: {
+    basis: [
+      "Wall area = length × height; blocks = net area ÷ block face area; mortar by ratio with wastage.",
+    ],
+    standards: ["Mortar 1:4; standard 200×200×200 external, 150mm internal blocks."],
+    autoFill: ["Wall rows generate from external/internal perimeters when the tab opens."],
+  },
+  rebar: {
+    basis: [
+      "NORMAL mode: steel kg = concrete m³ × intensity; DETAILED mode: bar-by-bar from lengths, counts and spacings.",
+      "Uploaded bar schedules price exact bar weights directly.",
+    ],
+    standards: ["Main bars D12, distribution D10, stirrups D8 at 200mm unless scheduled."],
+    autoFill: ["Concrete volumes flow in for intensity mode; BBS files map to rows automatically."],
+  },
+  doorsWindows: {
+    basis: [
+      "Openings schedule by wall type; opening areas are deducted from walling quantities.",
+      "Frames, architraves, ironmongery and glazing priced per door/window.",
+    ],
+    standards: ["Standard doors 0.9×2.1m / 1.0×2.1m / 1.2×2.4m; windows 1.2×1.2m / 1.5×1.2m / 2.0×1.5m."],
+    autoFill: [
+      "Plan import fills sections, sizes, counts and frames — confirm or adjust.",
+      "Without a plan, a standard door/window set seeds from the typical starter once the house type is set.",
+    ],
+  },
+  masonry: {
+    basis: [
+      "Net wall area = (perimeters × heights) − door/window openings; blocks = net area ÷ unit face + wastage.",
+      "Plaster, lintels, ring beams and hoop iron derive from the same geometry.",
+    ],
+    standards: ["Mortar 1:4, 10mm joints, masonry wastage 3%; ring beam 200×150 with 8-D12 + D8 stirrups @200."],
+    autoFill: ["Dimensions from plan import land here and drive finishes, roofing and earthworks downstream."],
+  },
+  plumbing: {
+    basis: [
+      "Pipes by material × diameter × length; fixtures by type × count × quality (standard/premium/luxury).",
+    ],
+    standards: ["230V-style defaults don't apply — water: PPR/PVC-U supply, 110mm soil stacks; 3% wastage."],
+    autoFill: [
+      "Plan import fills systems, pipes and fixtures; add rows only for what the plan missed.",
+      "Standard fixture sets seed from room names (WC + basin per wet room, sink per kitchen).",
+    ],
+  },
+  electrical: {
+    basis: [
+      "Cables by type × size × length × circuit; outlets by rating/gang; lighting by wattage; boards by ways.",
+    ],
+    standards: ["230V concealed installation; 2.5mm² power, 1.5mm² lighting; 2% wastage."],
+    autoFill: [
+      "Plan import fills systems, cable runs, outlets and fittings.",
+      "Standard light/power points seed per room from the room schedule.",
+    ],
+  },
+  roofing: {
+    basis: [
+      "Sloped area from footprint, pitch and eaves; timber from spacings; sheets = area ÷ cover width ÷ length.",
+    ],
+    standards: [
+      "Gable 25° pitch, 0.8m eaves, king-post trusses, purlins 1.5m, rafters/trusses @600mm.",
+    ],
+    autoFill: [
+      "Footprint and perimeter sync from the slab; full plan inputs prefill; breakdown auto-calculates.",
+    ],
+  },
+  flooring: {
+    basis: [
+      "Floor area per room; screed 50mm cement/sand; skirting length from wall perimeters; tiles + adhesive + grout by tile size.",
+    ],
+    standards: ["Ceramic default, 10% flooring wastage, skirting 100–150mm high."],
+    autoFill: [
+      "Ground-slab rooms seed ceramic flooring; prices come from Variables.",
+      "Typical-starter rooms do the same when no plan exists.",
+    ],
+  },
+  internalFinishes: {
+    basis: [
+      "Paint from net internal wall area (gross − openings) across skimming, undercoat and finish coats by coverage rates.",
+      "Wet-area tiling = perimeter × height plus adhesive, grout and corner strips.",
+    ],
+    standards: ["Emulsion finish, 8% walls wastage; tiling 1.8m high with 300×300 ceramic default."],
+    autoFill: ["Painting surfaces initialize from wall areas; kitchen/bath toggles add tiling automatically."],
+  },
+  externalFinishes: {
+    basis: [
+      "Keying/pointing at 5mm or plaster at set thickness: cement bags = volume share ÷ 0.035m³, sand = volume share.",
+      "Cladding measured net of openings; painting only when a Painting finish exists.",
+    ],
+    standards: ["Plaster 25mm (10–100mm range) at the QS plaster ratio; pointing 5mm."],
+    autoFill: ["Pointing quantities derive from external wall area; plaster auto-adds in plaster mode."],
+  },
+  ceiling: {
+    basis: [
+      "Boards = slab area ÷ 2.88m² + 25%; battens = area × 3.36 × 1.15; channels, studs, screws and tape pro-rata.",
+      "Cornice length = internal perimeter × 2 + external perimeter.",
+    ],
+    standards: ["Gypsum default with full accessories; painting ceilings use 1-coat skim + emulsion."],
+    autoFill: ["Ceiling package builds itself from the slab area on first visit."],
+  },
+  kitchenWardrobe: {
+    basis: [
+      "Lump-sum (fixed price) or detailed (qty × unit price); countertop area = length × width with corner strips.",
+    ],
+    standards: ["Granite 1500×600×20 default; corner strips ≈ (L+W)×2×0.25."],
+    autoFill: ["Nothing invented — add what the project has; all three flow into BOQ Bill 7."],
+  },
+  paintDoors: {
+    basis: [
+      "Area = door leaf areas × 2 faces; litres = ceil(area ÷ 11 m²/L); cost = litres × Variables price.",
+    ],
+    standards: ["Enamel eggshell default at 11 m² per litre coverage."],
+    autoFill: ["One paint item seeds from door openings on first visit."],
+  },
+  otherFinishes: {
+    basis: ["Custom items price exactly as keyed: quantity × your unit price."],
+    standards: ["No assumptions — this is the free-form finishes allowance."],
+    autoFill: ["Nothing prefilled; used for anything the standard schedules miss."],
+  },
+  equipment: {
+    basis: ["Cost = duration × rate × count; custom equipment priced from Variables."],
+    standards: ["Day/week rates per equipment class from your rates table."],
+    autoFill: ["Plan-noted equipment (e.g. excavator days) arrives with usage quantities."],
+  },
+  services: {
+    basis: ["Services price by days × team × rate or lump sum; flow into BOQ preliminaries."],
+    standards: ["Supervision, testing and approvals per your service rates."],
+    autoFill: ["Nothing prefilled — add project-specific services."],
+  },
+  subcontractors: {
+    basis: ["Subcontractor totals feed the grand total directly (daily rate × days or fixed total)."],
+    standards: ["Nominated works priced as quoted by the subcontractor."],
+    autoFill: ["Rate cards load from your subcontractor table."],
+  },
+  boq: {
+    basis: [
+      "Bills 1–7 build deterministically: preliminaries, substructure, superstructure, finishes, openings, services, joinery.",
+      "Totals = BOQ materials + labor % + overhead + profit + contingency.",
+    ],
+    standards: ["Unpriced items are skipped, never zero-filled; rates from Variables by exact material name."],
+    autoFill: ["BOQ regenerates whenever upstream data changes; your step-9 edits are kept otherwise."],
+  },
+  review: {
+    basis: [
+      "Grand total = materials (BOQ) + labor + preliminaries + overhead + profit + contingency + transport.",
+    ],
+    standards: ["Kenya-standard BOQ layout with section summaries for client approval."],
+    autoFill: ["Everything computed — save, then export PDF/Excel/Word."],
+  },
+};
+
 export const useQuoteGuidance = (step: string): GuidanceSection | null => {
-  return guidanceData[step as keyof typeof guidanceData] || null;
+  const terms = guidanceData[step as keyof typeof guidanceData];
+  if (!terms) return null;
+  return { terms, method: methodData[step] };
 };
 
 export default useQuoteGuidance;

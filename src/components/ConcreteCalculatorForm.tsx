@@ -273,6 +273,89 @@ export default function ConcreteCalculatorForm({
     return () => clearTimeout(timer);
   }, [quote?.concrete_rows, quote?.foundationDetails, addFoundationRow]);
 
+  // Auto-seed standard strip footing + ground slab from wall dimensions
+  // (QS standard takeoff: footing 3x wall thickness wide, 200mm thick C25;
+  // slab 150mm C25). Runs once on empty data; deleting all rows afterwards
+  // respects the user's intent and never re-seeds.
+  const seededStandardConcrete = useRef(false);
+  useEffect(() => {
+    if (seededStandardConcrete.current) return;
+    if (rows.length > 0 || (quote?.concrete_rows?.length ?? 0) > 0) return;
+    const dims = quote?.wallDimensions;
+    const extP = parseFloat(dims?.externalWallPerimiter) || 0;
+    const intP = parseFloat(dims?.internalWallPerimiter) || 0;
+    if (!(extP > 0) || !(intP > 0)) return;
+    const fType =
+      quote?.foundationDetails?.[0]?.foundationType ||
+      (quote?.house_type?.toLowerCase() === "bungalow"
+        ? "strip-footing"
+        : "");
+    if (!fType || fType !== "strip-footing") return;
+    seededStandardConcrete.current = true;
+    const mix = quote?.concrete_mix_ratio || "1:2:4";
+    const extT = parseFloat(quote?.wallProperties?.thickness) || 0.2;
+    const base = {
+      mix,
+      category: "substructure" as const,
+      number: "1",
+      foundationType: "strip-footing",
+      isSteppedFoundation: false,
+      foundationSteps: [],
+      waterproofing: {
+        includesDPC: false,
+        includesPolythene: false,
+        includesWaterproofing: false,
+      },
+      slabArea: "",
+      verandahArea: "",
+    };
+    const next: ConcreteRow[] = [
+      {
+        ...base,
+        id: `concrete-footing-ext-${Date.now()}`,
+        name: "Strip Footing (External)",
+        element: "strip-footing",
+        length: String(extP),
+        width: (extT * 3).toFixed(2),
+        height: "0.2",
+      },
+      {
+        ...base,
+        id: `concrete-footing-int-${Date.now()}`,
+        name: "Strip Footing (Internal)",
+        element: "strip-footing",
+        length: String(intP),
+        width: (0.15 * 3).toFixed(2),
+        height: "0.2",
+      },
+    ];
+    const L = parseFloat(dims?.length) || 0;
+    const W = parseFloat(dims?.width) || 0;
+    if (L > 0 && W > 0) {
+      next.push({
+        ...base,
+        id: `concrete-slab-ground-${Date.now()}`,
+        name: "Ground Floor Slab",
+        element: "slab",
+        length: String(L),
+        width: String(W),
+        height: "0.15",
+        slabArea: String(L * W),
+      });
+    }
+    setRows(next);
+    setQuote((qPrev: any) => ({ ...qPrev, concrete_rows: next }));
+  }, [
+    rows.length,
+    quote?.concrete_rows?.length,
+    quote?.wallDimensions,
+    quote?.foundationDetails,
+    quote?.house_type,
+    quote?.concrete_mix_ratio,
+    quote?.wallProperties,
+    setQuote,
+  ]);
+
   const removeRow = useCallback(
     (id: string) => {
       setRows((prev) => {

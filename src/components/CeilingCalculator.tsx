@@ -35,6 +35,7 @@ import useUniversalFinishesCalculator, {
 } from "@/hooks/useUniversalFinishesCalculator";
 import usePaintingCalculator from "@/hooks/usePaintingCalculator";
 import PaintingLayerConfig from "@/components/PaintingLayerConfig";
+import { standardCeilingRate } from "@/utils/materialCatalog";
 
 // Material lists
 const GYPSUM_MATERIALS = ["Gypsum Board 1.2x2.4m"];
@@ -148,12 +149,14 @@ export default function CeilingCalculator({
       const materials = ceilingMaterial.type?.materials;
       if (!materials || typeof materials !== "object") return 0;
       const material = materials[materialName];
-      if (material) return material.price || 0;
+      if (material) return material.price || standardCeilingRate(materialName);
       // fallback case-insensitive
       const key = Object.keys(materials).find(
         (k) => k.toLowerCase() === materialName.toLowerCase(),
       );
-      return key ? materials[key]?.price || 0 : 0;
+      return key
+        ? materials[key]?.price || standardCeilingRate(materialName)
+        : standardCeilingRate(materialName);
     },
     [materialPrices],
   );
@@ -606,85 +609,68 @@ export default function CeilingCalculator({
     <div className="space-y-6">
       {/* Ceiling Type Selection */}
       <div>
-        
           <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Ceiling Type</h3>
           <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
             Select the type of ceiling configuration
           </p>
-        
-        <div>
-          <RadioGroup
-            value={ceilingType}
-            onValueChange={(value) =>
-              handleCeilingTypeChange(value as "gypsum" | "painting" | "other")
-            }
-          >
-            <div className="flex items-center space-x-2 mb-4">
-              <RadioGroupItem value="gypsum" id="gypsum" />
-              <Label htmlFor="gypsum" className="cursor-pointer font-medium">
-                Gypsum Ceiling
-              </Label>
-              <span className="text-sm text-gray-500">
-                (With automatic support components)
-              </span>
-            </div>
-            <div className="flex items-center space-x-2 mb-4">
-              <RadioGroupItem value="painting" id="painting" />
-              <Label htmlFor="painting" className="cursor-pointer font-medium">
-                Painting Ceiling
-              </Label>
-              <span className="text-sm text-gray-500">
-                (Paint, skimming, optional cornice)
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="other" id="other" />
-              <Label htmlFor="other" className="cursor-pointer font-medium">
-                Other Ceiling Types
-              </Label>
-              <span className="text-sm text-gray-500">
-                (PVC, Acoustic Tiles, etc.)
-              </span>
-            </div>
-          </RadioGroup>
-        </div>
+        <RadioGroup
+          value={ceilingType}
+          onValueChange={(value) =>
+            handleCeilingTypeChange(value as "gypsum" | "painting" | "other")
+          }
+        >
+          <div className="flex items-center space-x-2 mb-4">
+            <RadioGroupItem value="gypsum" id="gypsum" />
+            <Label htmlFor="gypsum" className="cursor-pointer font-medium">
+              Gypsum Ceiling
+            </Label>
+            <span className="text-sm text-gray-500">
+              (With automatic support components)
+            </span>
+          </div>
+          <div className="flex items-center space-x-2 mb-4">
+            <RadioGroupItem value="painting" id="painting" />
+            <Label htmlFor="painting" className="cursor-pointer font-medium">
+              Painting Ceiling
+            </Label>
+            <span className="text-sm text-gray-500">
+              (Paint, skimming, optional cornice)
+            </span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="other" id="other" />
+            <Label htmlFor="other" className="cursor-pointer font-medium">
+              Other Ceiling Types
+            </Label>
+            <span className="text-sm text-gray-500">
+              (PVC, Acoustic Tiles, etc.)
+            </span>
+          </div>
+        </RadioGroup>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Area</h3>
-          
-          <div>
-            <div className="text-2xl">{totals.totalArea.toFixed(2)} m²</div>
-          </div>
+          <div className="text-2xl">{totals.totalArea.toFixed(2)} m²</div>
         </div>
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Material Cost</h3>
-          
-          <div>
-            <div className="text-2xl">
-              {formatCurrency(totals.totalMaterialCostWithWastage)}
-            </div>
+          <div className="text-2xl">
+            {formatCurrency(totals.totalMaterialCostWithWastage)}
           </div>
         </div>
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Total Cost</h3>
-          
-          <div>
-            <div className="text-2xl text-green-600">
-              {formatCurrency(totals.totalCostWithWastage)}
-            </div>
+          <div className="text-2xl text-green-600">
+            {formatCurrency(totals.totalCostWithWastage)}
           </div>
         </div>
       </div>
 
       {/* Main Table Card */}
       <div>
-        
           <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
@@ -715,269 +701,262 @@ export default function CeilingCalculator({
               </Button>
             </div>
           </div>
-        
-        <div>
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <Label htmlFor="search" className="sr-only">
-                Search
-              </Label>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  placeholder="Search materials..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="flex-1">
+            <Label htmlFor="search" className="sr-only">
+              Search
+            </Label>
+            <div className="relative">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="search"
+                placeholder="Search materials..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8"
+              />
             </div>
           </div>
+        </div>
 
-          {/* Edit Form */}
-          {editingId && editForm && (
-            <div>
-              
-                <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Ceiling Item</h3>
-              
+        {/* Edit Form */}
+        {editingId && editForm && (
+          <div>
+              <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">Edit Ceiling Item</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="edit-material">Material</Label>
-                    <Select
-                      value={editForm.material}
-                      onValueChange={(value) =>
-                        handleEditFormChange("material", value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ceilingType === "gypsum" && (
-                          <>
-                            <SelectGroup>
-                              <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
-                                Main Materials
-                              </SelectLabel>
-                              {GYPSUM_MATERIALS.map((material) => (
-                                <SelectItem key={material} value={material}>
-                                  {material}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                            <SelectGroup>
-                              <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
-                                Supplementary Materials
-                              </SelectLabel>
-                              {GYPSUM_SUPPLEMENTARY_MATERIALS.map(
-                                (material) => (
-                                  <SelectItem key={material} value={material}>
-                                    {material}
-                                  </SelectItem>
-                                ),
-                              )}
-                            </SelectGroup>
-                          </>
-                        )}
-                        {ceilingType === "painting" && (
-                          <SelectGroup>
-                            <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
-                              Supplementary Materials
-                            </SelectLabel>
-                            {PAINTING_SUPPLEMENTARY_MATERIALS.map(
-                              (material) => (
-                                <SelectItem key={material} value={material}>
-                                  {material}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectGroup>
-                        )}
-                        {ceilingType === "other" && (
-                          <SelectGroup>
-                            <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
-                              Ceiling Types
-                            </SelectLabel>
-                            {OTHER_CEILING_MATERIALS.map((material) => (
+                <Label htmlFor="edit-material">Material</Label>
+                <Select
+                  value={editForm.material}
+                  onValueChange={(value) =>
+                    handleEditFormChange("material", value)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ceilingType === "gypsum" && (
+                      <>
+                        <SelectGroup>
+                          <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
+                            Main Materials
+                          </SelectLabel>
+                          {GYPSUM_MATERIALS.map((material) => (
+                            <SelectItem key={material} value={material}>
+                              {material}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                        <SelectGroup>
+                          <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
+                            Supplementary Materials
+                          </SelectLabel>
+                          {GYPSUM_SUPPLEMENTARY_MATERIALS.map(
+                            (material) => (
                               <SelectItem key={material} value={material}>
                                 {material}
                               </SelectItem>
-                            ))}
-                          </SelectGroup>
+                            ),
+                          )}
+                        </SelectGroup>
+                      </>
+                    )}
+                    {ceilingType === "painting" && (
+                      <SelectGroup>
+                        <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
+                          Supplementary Materials
+                        </SelectLabel>
+                        {PAINTING_SUPPLEMENTARY_MATERIALS.map(
+                          (material) => (
+                            <SelectItem key={material} value={material}>
+                              {material}
+                            </SelectItem>
+                          ),
                         )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-location">Location (Optional)</Label>
-                    <Input
-                      id="edit-location"
-                      value={editForm.location || ""}
-                      onChange={(e) =>
-                        handleEditFormChange("location", e.target.value)
-                      }
-                      placeholder="e.g., Living Room, Master Bedroom"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-quantity">Quantity</Label>
-                    <Input
-                      id="edit-quantity"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={editForm.quantity}
-                      onChange={(e) =>
-                        handleEditFormChange(
-                          "quantity",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="edit-unit">Unit</Label>
-                    <Select
-                      value={editForm.unit}
-                      onValueChange={(value) =>
-                        handleEditFormChange("unit", value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="m²">m² (Square Meters)</SelectItem>
-                        <SelectItem value="m">m (Linear Meters)</SelectItem>
-                        <SelectItem value="m³">m³ (Cubic Meters)</SelectItem>
-                        <SelectItem value="pcs">pcs (Pieces)</SelectItem>
-                        <SelectItem value="kg">kg (Kilograms)</SelectItem>
-                        <SelectItem value="bag">bag (Bags)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="flex gap-2 justify-end">
-                  <Button onClick={handleCancelEdit} variant="outline">
-                    Cancel
-                  </Button>
-                  <Button onClick={handleSaveEdit}>Save Changes</Button>
-                </div>
+                      </SelectGroup>
+                    )}
+                    {ceilingType === "other" && (
+                      <SelectGroup>
+                        <SelectLabel className="font-semibold bg-gray-100 dark:bg-primary rounded-3xl">
+                          Ceiling Types
+                        </SelectLabel>
+                        {OTHER_CEILING_MATERIALS.map((material) => (
+                          <SelectItem key={material} value={material}>
+                            {material}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="edit-location">Location (Optional)</Label>
+                <Input
+                  id="edit-location"
+                  value={editForm.location || ""}
+                  onChange={(e) =>
+                    handleEditFormChange("location", e.target.value)
+                  }
+                  placeholder="e.g., Living Room, Master Bedroom"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-quantity">Quantity</Label>
+                <Input
+                  id="edit-quantity"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.quantity}
+                  onChange={(e) =>
+                    handleEditFormChange(
+                      "quantity",
+                      parseFloat(e.target.value) || 0,
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-unit">Unit</Label>
+                <Select
+                  value={editForm.unit}
+                  onValueChange={(value) =>
+                    handleEditFormChange("unit", value)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="m²">m² (Square Meters)</SelectItem>
+                    <SelectItem value="m">m (Linear Meters)</SelectItem>
+                    <SelectItem value="m³">m³ (Cubic Meters)</SelectItem>
+                    <SelectItem value="pcs">pcs (Pieces)</SelectItem>
+                    <SelectItem value="kg">kg (Kilograms)</SelectItem>
+                    <SelectItem value="bag">bag (Bags)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          )}
-
-          {/* Table */}
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Material</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Quantity</TableHead>
-                  <TableHead className="text-right">Unit Rate</TableHead>
-                  <TableHead className="text-right">Total Cost</TableHead>
-                  <TableHead className="text-right">
-                    Total (w/ Wastage)
-                  </TableHead>
-                  {!readonly && (
-                    <TableHead className="text-right">Actions</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCalculations.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={readonly ? 6 : 7}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No ceiling items found.{" "}
-                      {!readonly &&
-                        "Add your first ceiling item to get started."}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredCalculations.map((calc) => {
-                    const finish = ceilingFinishes.find(
-                      (f) => f.id === calc.id,
-                    );
-                    return (
-                      <TableRow key={calc.id}>
-                        <TableCell className="font-medium">
-                          {calc.material}
-                        </TableCell>
-                        <TableCell>{finish?.location || "-"}</TableCell>
-                        <TableCell className="text-right">
-                          {calc.quantity.toFixed(2)} {calc.unit}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.unitRate)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.totalCost)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {formatCurrency(calc.totalCostWithWastage)}
-                        </TableCell>
-                        {!readonly && (
-                          <TableCell className="text-right">
-                            <div className="flex gap-2 justify-end">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() =>
-                                  finish && handleEditFinish(finish)
-                                }
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDeleteFinish(calc.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+            <div className="flex gap-2 justify-end">
+              <Button onClick={handleCancelEdit} variant="outline">
+                Cancel
+              </Button>
+              <Button onClick={handleSaveEdit}>Save Changes</Button>
+            </div>
           </div>
+        )}
 
-          {/* Totals Summary */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-muted">
-            <div>
-              <div className="text-xs">Total Quantity</div>
-              <div className="text-lg">{totals.totalArea.toFixed(2)} m²</div>
-            </div>
-            <div>
-              <div className="text-xs">Base Cost</div>
-              <div className="text-lg">
-                {formatCurrency(totals.totalMaterialCost)}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs">Wastage ({wastagePercentage}%)</div>
-              <div className="text-lg">
-                {formatCurrency(
-                  totals.totalMaterialCostWithWastage -
-                    totals.totalMaterialCost,
+        {/* Table */}
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Material</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Unit Rate</TableHead>
+                <TableHead className="text-right">Total Cost</TableHead>
+                <TableHead className="text-right">
+                  Total (w/ Wastage)
+                </TableHead>
+                {!readonly && (
+                  <TableHead className="text-right">Actions</TableHead>
                 )}
-              </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredCalculations.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={readonly ? 6 : 7}
+                    className="text-center py-8 text-muted-foreground"
+                  >
+                    No ceiling items found.{" "}
+                    {!readonly &&
+                      "Add your first ceiling item to get started."}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredCalculations.map((calc) => {
+                  const finish = ceilingFinishes.find(
+                    (f) => f.id === calc.id,
+                  );
+                  return (
+                    <TableRow key={calc.id}>
+                      <TableCell className="font-medium">
+                        {calc.material}
+                      </TableCell>
+                      <TableCell>{finish?.location || "-"}</TableCell>
+                      <TableCell className="text-right">
+                        {calc.quantity.toFixed(2)} {calc.unit}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.unitRate)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.totalCost)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(calc.totalCostWithWastage)}
+                      </TableCell>
+                      {!readonly && (
+                        <TableCell className="text-right">
+                          <div className="flex gap-2 justify-end">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                finish && handleEditFinish(finish)
+                              }
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteFinish(calc.id)}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Totals Summary */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 p-4 rounded-lg bg-muted">
+          <div>
+            <div className="text-xs">Total Quantity</div>
+            <div className="text-lg">{totals.totalArea.toFixed(2)} m²</div>
+          </div>
+          <div>
+            <div className="text-xs">Base Cost</div>
+            <div className="text-lg">
+              {formatCurrency(totals.totalMaterialCost)}
             </div>
-            <div>
-              <div className="text-xs">Total with Wastage</div>
-              <div className="text-lg text-green-600">
-                {formatCurrency(totals.totalMaterialCostWithWastage)}
-              </div>
+          </div>
+          <div>
+            <div className="text-xs">Wastage ({wastagePercentage}%)</div>
+            <div className="text-lg">
+              {formatCurrency(
+                totals.totalMaterialCostWithWastage -
+                  totals.totalMaterialCost,
+              )}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs">Total with Wastage</div>
+            <div className="text-lg text-green-600">
+              {formatCurrency(totals.totalMaterialCostWithWastage)}
             </div>
           </div>
         </div>
@@ -986,81 +965,77 @@ export default function CeilingCalculator({
       {/* Painting Layers */}
       {ceilingType === "painting" && (
         <div>
-          
             <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
               Ceiling Painting Specifications
             </h3>
             <p className="mt-0.5 mb-4 text-xs text-gray-500 dark:text-[#7f8a97]">
               Simplified painting with skimming and emulsion paint (1 coat each)
             </p>
-          
-          <div>
-            {paintingList.length > 0 &&
-              paintingList.map((painting) => (
-                <PaintingLayerConfig
-                  key={painting.id}
-                  painting={painting}
-                  onUpdate={(updates) => updatePainting(painting.id, updates)}
-                  onDelete={() => deletePainting(painting.id)}
-                  wallDimensions={{
-                    internalWallPerimiter: 0,
-                    internalWallHeight: 0,
-                  }}
-                />
-              ))}
-            {!readonly && paintingList.length === 0 && (
-              <Button
-                onClick={() => addPainting(slabArea, "Ceiling")}
-                className="w-full bg-primary hover:bg-primary/30 text-white shadow-md"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Ceiling Painting
-              </Button>
-            )}
-            {paintingTotals && paintingTotals.totalArea > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Total Area</div>
-                  <div className="text-lg font-bold">
-                    {paintingTotals.totalArea.toFixed(2)} m²
-                  </div>
-                </div>
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Skimming Bags</div>
-                  <div className="text-lg font-bold">
-                    {paintingTotals.skimmingBags}
-                  </div>
-                </div>
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Emulsion Paint</div>
-                  <div className="text-lg font-bold">
-                    {paintingTotals.finishingLitres.toFixed(1)} L
-                  </div>
-                </div>
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Skimming Cost</div>
-                  <div className="text-lg font-bold text-green-600">
-                    {formatCurrency(paintingTotals.skimmingCost)}
-                  </div>
-                </div>
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Paint Cost</div>
-                  <div className="text-lg font-bold text-green-600">
-                    {formatCurrency(paintingTotals.finishingCost)}
-                  </div>
-                </div>
-                <div className="p-3 rounded-3xl">
-                  <div className="text-xs font-bold">Total Paint Cost</div>
-                  <div className="text-lg font-bold text-green-700">
-                    {formatCurrency(
-                      paintingTotals.skimmingCost +
-                        paintingTotals.finishingCost,
-                    )}
-                  </div>
+          {paintingList.length > 0 &&
+            paintingList.map((painting) => (
+              <PaintingLayerConfig
+                key={painting.id}
+                painting={painting}
+                onUpdate={(updates) => updatePainting(painting.id, updates)}
+                onDelete={() => deletePainting(painting.id)}
+                wallDimensions={{
+                  internalWallPerimiter: 0,
+                  internalWallHeight: 0,
+                }}
+              />
+            ))}
+          {!readonly && paintingList.length === 0 && (
+            <Button
+              onClick={() => addPainting(slabArea, "Ceiling")}
+              className="w-full bg-primary hover:bg-primary/30 text-white shadow-md"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Ceiling Painting
+            </Button>
+          )}
+          {paintingTotals && paintingTotals.totalArea > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 p-4 rounded-lg bg-muted">
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Total Area</div>
+                <div className="text-lg font-bold">
+                  {paintingTotals.totalArea.toFixed(2)} m²
                 </div>
               </div>
-            )}
-          </div>
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Skimming Bags</div>
+                <div className="text-lg font-bold">
+                  {paintingTotals.skimmingBags}
+                </div>
+              </div>
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Emulsion Paint</div>
+                <div className="text-lg font-bold">
+                  {paintingTotals.finishingLitres.toFixed(1)} L
+                </div>
+              </div>
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Skimming Cost</div>
+                <div className="text-lg font-bold text-green-600">
+                  {formatCurrency(paintingTotals.skimmingCost)}
+                </div>
+              </div>
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Paint Cost</div>
+                <div className="text-lg font-bold text-green-600">
+                  {formatCurrency(paintingTotals.finishingCost)}
+                </div>
+              </div>
+              <div className="p-3 rounded-3xl">
+                <div className="text-xs font-bold">Total Paint Cost</div>
+                <div className="text-lg font-bold text-green-700">
+                  {formatCurrency(
+                    paintingTotals.skimmingCost +
+                      paintingTotals.finishingCost,
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

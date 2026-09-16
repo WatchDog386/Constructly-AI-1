@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { FinishElement } from "@/hooks/useUniversalFinishesCalculator";
+import { catalogArray, standardWallRate } from "@/utils/materialCatalog";
 
 const EXTERNAL_PLASTER_THICKNESS_MM = 25; // HARDCODED - Do not change
 
@@ -52,8 +53,8 @@ function getWallingRate(finish: FinishElement, prices: any[]): number {
   if (!wallingCategory) return 0;
 
   const allMaterials = [
-    ...(wallingCategory.type?.externalWallingMaterials || []),
-    ...(wallingCategory.type?.tilingMaterials || []),
+    ...catalogArray(wallingCategory.type?.externalWallingMaterials),
+    ...catalogArray(wallingCategory.type?.tilingMaterials),
   ];
 
   let material = allMaterials.find((m: any) =>
@@ -69,7 +70,7 @@ function getWallingRate(finish: FinishElement, prices: any[]): number {
   if (!material || !Array.isArray(material.type)) return 0;
 
   const firstType = material.type[0];
-  return firstType?.price_kes || 0;
+  return firstType?.price_kes || standardWallRate(finish.material);
 }
 
 export default function useExternalFinishesCalculator(

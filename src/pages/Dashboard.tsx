@@ -285,7 +285,11 @@ const Dashboard = () => {
                 </span>
               </div>
 <h2 className="text-2xl tracking-tight text-gray-900 dark:text-white">
-              Welcome back <span className="text-[#D85C2C]">Abraham Ooro</span> <span className="inline-block animate-wave text-xl">👋</span>
+              Welcome back{" "}
+              <span className="text-[#D85C2C]">
+                {profile?.name || user?.email?.split("@")[0] || "User"}
+              </span>{" "}
+              <span className="inline-block animate-wave text-xl">👋</span>
             </h2>
             <p className="mt-1 text-xs text-gray-500 dark:text-[#7f8a97]">
               Here's what's happening with your construction business today.

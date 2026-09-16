@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { Mail, Phone, Building2, User, MessageSquare, ArrowRight } from "lucide-react";
 
 const GlobalStyles = () => (
@@ -9,6 +10,7 @@ const GlobalStyles = () => (
 );
 
 const BecomeTeamSection = () => {
+  const navigate = useNavigate();
   return (
     <section className="py-10 md:py-16 bg-white relative overflow-hidden font-display">
       <GlobalStyles />

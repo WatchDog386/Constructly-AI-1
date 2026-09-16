@@ -23,7 +23,11 @@ import {
 import { RoofStructure } from "@/hooks/useRoofingCalculator";
 import { FinishElement } from "@/hooks/useUniversalFinishesCalculator";
 import { EarthworkItem } from "@/components/EarthWorksForm";
-import { WardrobeItem } from "@/components/KitchenAndWardrobesCalculator";
+import {
+  WardrobeItem,
+  KitchenCabinet,
+  Countertop,
+} from "@/components/KitchenAndWardrobesCalculator";
 import { BOQSection, PrelimSection } from "@/types/boq";
 import { QuoteGeometry, DEFAULT_GEOMETRY } from "@/types/geometry";
 import {
@@ -37,12 +41,21 @@ import {
 import { Material } from "@/hooks/useQuoteCalculations";
 import { RebarSize } from "./useRebarCalculator";
 import { generateProfessionalBOQ } from "@/utils/boqMappers";
+import { getTypicalStarter } from "@/utils/typicalProject";
+import {
+  getStepErrors,
+  StepValidationError,
+} from "@/utils/quoteStepValidation";
+import {
+  standardDoorPrice,
+  standardWindowPrice,
+} from "@/utils/materialCatalog";
 
 // Helper functions to enrich doors/windows (originally inside component)
 const enrichDoorWithDefaults = (door: any, wallThickness: number = 0.2) => ({
   sizeType: door.sizeType || "standard",
   standardSize: door.standardSize || "0.9 × 2.1 m",
-  price: door.price || 0,
+  price: door.price || standardDoorPrice(door.type || "Panel"),
   custom: {
     height: door.custom?.height || "2.1",
     width: door.custom?.width || "0.9",
@@ -123,7 +136,7 @@ const enrichWindowWithDefaults = (
 ) => ({
   sizeType: window.sizeType || "standard",
   standardSize: window.standardSize || "1.2 × 1.2 m",
-  price: window.price || 0,
+  price: window.price || standardWindowPrice(window.frame?.type || "Steel"),
   custom: {
     height: window.custom?.height || "1.2",
     width: window.custom?.width || "1.2",
@@ -202,8 +215,56 @@ const enrichWindowWithDefaults = (
   },
 });
 
-export const useQuoteBuilder = () => {
-  const location = useLocation();
+/**
+ * Fingerprint of the upstream data a BOQ is generated from. Used to decide
+ * whether the BOQ must be regenerated (inputs changed) or kept as-is
+ * (preserves BOQ Builder edits).
+ */
+const quoteFingerprint = (q: any): string => {
+  try {
+    const pick = {
+      finishes: q.finishes,
+      plumbing: q.plumbing_systems,
+      electrical: q.electrical_systems,
+      earthwork: q.earthwork,
+      wardrobes: q.wardrobes_cabinets,
+      cabinets: q.kitchen_cabinets,
+      countertops: q.countertops,
+      paints: q.doorWindowPaints,
+      prelims: q.preliminaries,
+      prelimOpts: q.preliminaryOptions,
+      concrete: q.concrete_rows,
+      rebar: q.rebar_rows,
+      barSchedule: q.bar_schedule,
+      walls: q.wallSections,
+      dims: q.wallDimensions,
+      masonry: q.masonry_materials,
+      concreteMats: q.concrete_materials,
+      rebarCalc: q.rebar_calculations,
+      plumbingCalc: q.plumbing_calculations,
+      electricalCalc: q.electrical_calculations,
+      roofingCalc: q.roofing_calculations,
+      roofingBreakdown: q.roofing_breakdown,
+      finishesCalc: q.finishes_calculations,
+      paintings: q.paintings_specifications,
+      equipment: q.equipment,
+      services: q.services,
+      subcontractors: q.subcontractors,
+      region: q.region,
+      transport: q.transport_costs,
+    };
+    const s = JSON.stringify(pick);
+    let h = 0;
+    for (let i = 0; i < s.length; i++) {
+      h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+    }
+    return String(h);
+  } catch {
+    return String(Date.now());
+  }
+};
+
+export const useQuoteBuilder = () => {  const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const quote = location.state?.quote;
@@ -236,7 +297,7 @@ export const useQuoteBuilder = () => {
     loading: calculationLoading,
   } = useQuoteCalculations();
 
-  const { extractedPlan } = usePlan();
+  const { extractedPlan, setExtractedPlan } = usePlan();
   const {
     customEquipment,
     customMaterials,
@@ -276,6 +337,8 @@ export const useQuoteBuilder = () => {
   >([]);
   const [finishes, setFinishes] = useState<FinishElement[]>([]);
   const [wardrobes, setWardrobes] = useState<WardrobeItem[]>([]);
+  const [kitchenCabinets, setKitchenCabinets] = useState<KitchenCabinet[]>([]);
+  const [countertops, setCountertops] = useState<Countertop[]>([]);
   const [transportRates, setTransportRates] = useState<UserTransportRate[]>([]);
 
   // Main quote data (large object)
@@ -330,6 +393,7 @@ export const useQuoteBuilder = () => {
     distance_km: 0,
     contract_type: "full_contract" as "full_contract" | "labor_only",
     region: "",
+    country: "Kenya",
     show_profit_to_client: false,
     equipment_costs: 0,
     transport_costs: 0,
@@ -371,6 +435,106 @@ export const useQuoteBuilder = () => {
   });
 
   const [direction, setDirection] = useState<"left" | "right">("right");
+
+  // Validation errors for the current step. Shown only after the user
+  // attempts to continue (or jump) while the step is invalid; the list
+  // itself recomputes live so highlights clear as issues are fixed.
+  const [showStepErrors, setShowStepErrors] = useState(false);
+
+  // Tabs viewed per step ("4:earthworks", "6:walling:internalFinishes"...).
+  // Next is blocked until every tab of a tabbed step has been viewed, so
+  // auto-seeds and totals on each page always run before continuing.
+  const [visitedTabs, setVisitedTabs] = useState<Record<string, boolean>>({});
+
+  const markTabVisited = useCallback((key: string) => {
+    setVisitedTabs((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, []);
+
+  // Tabs that must be viewed before leaving a tabbed step.
+  const REQUIRED_TABS: Record<
+    number,
+    { key: string; tab?: string; subTab?: string; label: string }[]
+  > = {
+    4: [
+      { key: "4:earthworks", tab: "earthworks", label: "Earthworks" },
+      { key: "4:concrete", tab: "concrete", label: "Concrete" },
+      {
+        key: "4:foundation-walling",
+        tab: "foundation-walling",
+        label: "Foundation walling",
+      },
+      { key: "4:rebar", tab: "rebar", label: "Reinforcement" },
+    ],
+    5: [
+      { key: "5:doors-windows", tab: "doors-windows", label: "Doors & windows" },
+      { key: "5:masonry", tab: "masonry", label: "Masonry" },
+      { key: "5:plumbing", tab: "plumbing", label: "Plumbing" },
+      { key: "5:electrical", tab: "electrical", label: "Electrical" },
+      { key: "5:roofing", tab: "roofing", label: "Roofing" },
+    ],
+    6: [
+      { key: "6:flooring", tab: "flooring", label: "Flooring" },
+      {
+        key: "6:walling:internalFinishes",
+        tab: "walling",
+        subTab: "internalFinishes",
+        label: "Internal walling",
+      },
+      {
+        key: "6:walling:externalFinishes",
+        tab: "walling",
+        subTab: "externalFinishes",
+        label: "External walling",
+      },
+      { key: "6:ceiling", tab: "ceiling", label: "Ceiling" },
+      {
+        key: "6:others:kitchen-wardrobes",
+        tab: "others",
+        subTab: "kitchen-wardrobes",
+        label: "Wardrobes & cabinets",
+      },
+      {
+        key: "6:others:door-paint",
+        tab: "others",
+        subTab: "door-paint",
+        label: "Wood/metal paint",
+      },
+      {
+        key: "6:others:otherFinishes",
+        tab: "others",
+        subTab: "otherFinishes",
+        label: "Other finishes",
+      },
+    ],
+    7: [
+      { key: "7:equipment", tab: "equipment", label: "Equipment" },
+      { key: "7:services", tab: "services", label: "Services" },
+      { key: "7:subcontractors", tab: "subcontractors", label: "Subcontractors" },
+    ],
+  };
+
+  const getUnvisitedTabs = useCallback(
+    (step: number) =>
+      (REQUIRED_TABS[step] || []).filter((t) => !visitedTabs[t.key]),
+    [visitedTabs],
+  );
+
+  // Next tab in a tabbed step (REQUIRED_TABS order), or step-end when the
+  // given tab is the last one. Drives the per-tab Next buttons.
+  const getNextTab = useCallback(
+    (step: number, tab?: string, subTab?: string) => {
+      const list = REQUIRED_TABS[step] || [];
+      if (list.length === 0) return null;
+      const idx = list.findIndex(
+        (t) => t.tab === tab && (t.subTab ?? null) === (subTab ?? null),
+      );
+      if (idx < 0) return null;
+      if (idx >= list.length - 1)
+        return { key: "", tab: undefined, subTab: undefined, label: "", isStepEnd: true } as const;
+      return { ...list[idx + 1], isStepEnd: false } as const;
+    },
+    [],
+  );
 
   // ---------- Effects: Data fetching ----------
   const fetchRates = useCallback(async () => {
@@ -504,6 +668,7 @@ export const useQuoteBuilder = () => {
   // Load quote from location state
   useEffect(() => {
     if (quote) {
+      const addons = (quote as any).addons || {};
       setQuoteData((prev) => ({
         ...prev,
         ...quote,
@@ -512,7 +677,62 @@ export const useQuoteBuilder = () => {
         wallProperties: quote.wallProperties || prev.wallProperties,
         selected_equipment: quote.selected_equipment || [],
         selected_services: quote.selected_services || [],
+        country:
+          (quote as any).country ||
+          addons.country ||
+          (prev as any).country ||
+          "Kenya",
+        rooms: (quote as any).rooms || addons.rooms || [],
+        ring_beams: (quote as any).ring_beams || addons.ring_beams || [],
+        doorWindowPaints:
+          quote.doorWindowPaints || addons.doorWindowPaints || [],
+        preliminaryOptions:
+          quote.preliminaryOptions || addons.preliminaryOptions || [],
+        kitchen_cabinets:
+          quote.kitchen_cabinets || addons.kitchen_cabinets || [],
+        countertops: quote.countertops || addons.countertops || [],
       }));
+      // Rehydrate calculator states so reopened quotes show saved data
+      // (calculators read states, not the quoteData copies).
+      if (Array.isArray(quote.finishes) && quote.finishes.length > 0)
+        setFinishes(quote.finishes);
+      if (
+        Array.isArray(quote.plumbing_systems) &&
+        quote.plumbing_systems.length > 0
+      )
+        setPlumbingSystems(quote.plumbing_systems);
+      if (
+        Array.isArray(quote.electrical_systems) &&
+        quote.electrical_systems.length > 0
+      )
+        setElectricalSystems(quote.electrical_systems);
+      const savedEarth =
+        (Array.isArray((quote as any).earthwork) &&
+        (quote as any).earthwork.length > 0
+          ? (quote as any).earthwork
+          : null) ||
+        (Array.isArray(quote.earthwork_items) &&
+        quote.earthwork_items.length > 0
+          ? quote.earthwork_items
+          : null) ||
+        (Array.isArray(addons.earthwork) && addons.earthwork.length > 0
+          ? addons.earthwork
+          : null);
+      if (savedEarth) setEarthWorks(savedEarth);
+      if (
+        Array.isArray(quote.wardrobes_cabinets) &&
+        quote.wardrobes_cabinets.length > 0
+      )
+        setWardrobes(quote.wardrobes_cabinets);
+      const savedCabinets =
+        quote.kitchen_cabinets || addons.kitchen_cabinets || [];
+      if (Array.isArray(savedCabinets) && savedCabinets.length > 0)
+        setKitchenCabinets(savedCabinets);
+      const savedTops = quote.countertops || addons.countertops || [];
+      if (Array.isArray(savedTops) && savedTops.length > 0)
+        setCountertops(savedTops);
+      if (Array.isArray(quote.preliminaries) && quote.preliminaries.length > 0)
+        setPreliminaries(quote.preliminaries);
     }
   }, [quote]);
 
@@ -599,21 +819,636 @@ export const useQuoteBuilder = () => {
     saveQuoteToStorage(quoteData);
   }, [quoteData, saveQuoteToStorage]);
 
+  // ---------- Typical-project starter ----------
+  // No plan uploaded + common house type + no geometry yet: feed a QS
+  // typical starter through the normal plan pipeline so every downstream
+  // auto-seed (concrete, finishes, MEP, openings, equipment) reacts to it
+  // uniformly. Runs only while geometry is empty — user edits are safe.
+  useEffect(() => {
+    if (extractedPlan) return;
+    const ht = (quoteData.house_type || "").toLowerCase();
+    if (ht !== "bungalow" && ht !== "mansionette" && ht !== "mansionate") {
+      return;
+    }
+    const dims = quoteData.wallDimensions || {};
+    const dimsEmpty =
+      !((dims as any).externalWallPerimiter > 0) &&
+      !((dims as any).internalWallPerimiter > 0);
+    const sectionsEmpty =
+      !Array.isArray(quoteData.wallSections) ||
+      quoteData.wallSections.length === 0;
+    if (!dimsEmpty || !sectionsEmpty) return;
+    const starter = getTypicalStarter(ht);
+    if (starter) setExtractedPlan(starter);
+  }, [
+    extractedPlan,
+    quoteData.house_type,
+    quoteData.wallDimensions,
+    quoteData.wallSections,
+    setExtractedPlan,
+  ]);
+
   // ---------- Sync from extracted plan ----------
   useEffect(() => {
     if (!extractedPlan) return;
+
+    const numOr = (v: unknown, fallback = 0): number => {
+      const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+      return Number.isFinite(n) ? n : fallback;
+    };
+
+    // ---------- QS standard seeds from rooms (only fill what extraction missed) ----------
+    // Standard budget-quote assumptions, all editable downstream:
+    // one panel door per room + main entrance, one window per room,
+    // sanitary fixtures per wet room, light/power points per room,
+    // site plant sized from measured volumes.
+    const planRooms: any[] = Array.isArray(extractedPlan.rooms)
+      ? extractedPlan.rooms
+      : [];
+    const roomPerimeter = (r: any): number => {
+      const l = numOr(r?.lengthM);
+      const w = numOr(r?.widthM);
+      return l > 0 && w > 0 ? 2 * (l + w) : 0;
+    };
+    const isWetRoom = (r: any): boolean =>
+      /bath|toilet|\bwc\b|lavatory|shower|washroom/i.test(
+        String(r?.name || ""),
+      );
+    const isKitchen = (r: any): boolean =>
+      /kitchen/i.test(String(r?.name || ""));
+
+    // Wall sections: one internal door per room, main entrance + one
+    // window per room externally.
+    const planWallSections: any[] =
+      Array.isArray(extractedPlan.wallSections) &&
+      extractedPlan.wallSections.length > 0
+        ? extractedPlan.wallSections
+        : planRooms.length > 0
+          ? [
+              {
+                type: "internal",
+                blockType: "Standard Block",
+                thickness: 0.15,
+                plaster: "Both Sides",
+                doors: [
+                  {
+                    sizeType: "standard",
+                    standardSize: "0.9 × 2.1 m",
+                    type: "Panel",
+                    count: planRooms.length,
+                  },
+                ],
+                windows: [],
+              },
+              {
+                type: "external",
+                blockType: "Standard Block",
+                thickness: 0.2,
+                plaster: "Both Sides",
+                doors: [
+                  {
+                    sizeType: "standard",
+                    standardSize: "1.2 × 2.4 m",
+                    type: "Panel",
+                    count: 1,
+                  },
+                ],
+                windows: [
+                  {
+                    sizeType: "standard",
+                    standardSize: "1.5 × 1.2 m",
+                    type: "Clear",
+                    count: planRooms.length,
+                    glassType: "Clear",
+                    glassThickness: 3,
+                  },
+                ],
+              },
+            ]
+          : [];
+
+    // Plumbing: WC + lavatory per wet room (+ shower for bathrooms),
+    // kitchen sink per kitchen; PPR supply + PVC-u soil runs by perimeter.
+    const wetRooms = planRooms.filter(isWetRoom);
+    const kitchenRooms = planRooms.filter(isKitchen);
+    const planPlumbing: any[] =
+      Array.isArray(extractedPlan.plumbing) &&
+      extractedPlan.plumbing.length > 0
+        ? extractedPlan.plumbing
+        : wetRooms.length + kitchenRooms.length > 0
+          ? [
+              {
+                id: "plan-plumbing-supply",
+                name: "Water Supply System",
+                system: "water-supply",
+                pipes: [...wetRooms, ...kitchenRooms].map(
+                  (r: any, i: number) => ({
+                    id: `plan-pipe-supply-${i}`,
+                    material: "PPR",
+                    diameter: "20",
+                    length: String(roomPerimeter(r) * 1.5 || 0),
+                  }),
+                ),
+                fixtures: [
+                  ...wetRooms.flatMap((r: any, i: number) => [
+                    {
+                      id: `plan-wc-${i}`,
+                      type: "water-closet",
+                      count: 1,
+                      location: String(r?.name || `Bathroom ${i + 1}`),
+                    },
+                    {
+                      id: `plan-lav-${i}`,
+                      type: "lavatory",
+                      count: 1,
+                      location: String(r?.name || `Bathroom ${i + 1}`),
+                    },
+                    ...(/bath|shower/i.test(String(r?.name || ""))
+                      ? [
+                          {
+                            id: `plan-shw-${i}`,
+                            type: "shower",
+                            count: 1,
+                            location: String(r?.name || `Bathroom ${i + 1}`),
+                          },
+                        ]
+                      : []),
+                  ]),
+                  ...kitchenRooms.map((r: any, i: number) => ({
+                    id: `plan-sink-${i}`,
+                    type: "kitchen-sink",
+                    count: 1,
+                    location: String(r?.name || `Kitchen ${i + 1}`),
+                  })),
+                ],
+                tanks: [],
+                pumps: [],
+                fittings: [],
+              },
+              {
+                id: "plan-plumbing-drainage",
+                name: "Drainage System",
+                system: "drainage",
+                pipes: wetRooms.map((r: any, i: number) => ({
+                  id: `plan-pipe-soil-${i}`,
+                  material: "PVC-u",
+                  diameter: "110",
+                  length: String(roomPerimeter(r) || 0),
+                })),
+                fixtures: [],
+                tanks: [],
+                pumps: [],
+                fittings: [],
+              },
+            ]
+          : [];
+
+    // Electrical: LED points + switches and double sockets per room,
+    // cable runs by perimeter, one main board.
+    const planElectrical: any[] =
+      Array.isArray(extractedPlan.electrical) &&
+      extractedPlan.electrical.length > 0
+        ? extractedPlan.electrical
+        : planRooms.length > 0
+          ? [
+              {
+                id: "plan-electrical-lighting",
+                name: "Lighting System",
+                system: "lighting",
+                cables: planRooms.map((r: any, i: number) => ({
+                  id: `plan-cable-light-${i}`,
+                  type: "NYM-J",
+                  size: "1.5",
+                  length: String(roomPerimeter(r) * 2 || 0),
+                  circuit: "Lighting Circuit",
+                  installationMethod: "concealed",
+                })),
+                outlets: planRooms.map((r: any, i: number) => ({
+                  id: `plan-switch-${i}`,
+                  type: "light-switch",
+                  count: 1,
+                  location: String(r?.name || `Room ${i + 1}`),
+                  circuit: "Lighting Circuit",
+                  rating: "6",
+                  gang: 1,
+                  mounting: "flush",
+                })),
+                lighting: planRooms.map((r: any, i: number) => ({
+                  id: `plan-light-${i}`,
+                  type: "led-downlight",
+                  count:
+                    numOr(r?.lengthM) * numOr(r?.widthM) > 20 ? 4 : 2,
+                  location: String(r?.name || `Room ${i + 1}`),
+                  circuit: "Lighting Circuit",
+                  wattage: "12",
+                  controlType: "switch",
+                  emergency: false,
+                })),
+                panels: [
+                  {
+                    id: "plan-db-main",
+                    type: "main-distribution",
+                    circuits: 12,
+                    rating: "100",
+                    accessories: [],
+                  },
+                ],
+                protectionDevices: [],
+                voltage: 230,
+              },
+              {
+                id: "plan-electrical-power",
+                name: "Power System",
+                system: "power",
+                cables: planRooms.map((r: any, i: number) => ({
+                  id: `plan-cable-power-${i}`,
+                  type: "NYM-J",
+                  size: "2.5",
+                  length: String(roomPerimeter(r) * 2 || 0),
+                  circuit: "Power Circuit",
+                  installationMethod: "concealed",
+                })),
+                outlets: planRooms.map((r: any, i: number) => ({
+                  id: `plan-socket-${i}`,
+                  type: "power-socket",
+                  count: 2,
+                  location: String(r?.name || `Room ${i + 1}`),
+                  circuit: "Power Circuit",
+                  rating: "13",
+                  gang: 2,
+                  mounting: "flush",
+                })),
+                lighting: [],
+                panels: [],
+                protectionDevices: [],
+                voltage: 230,
+              },
+            ]
+          : [];
+
+    // Site plant: standard set sized from measured volumes.
+    const excavVol = (
+      Array.isArray(extractedPlan.earthworks) ? extractedPlan.earthworks : []
+    ).reduce((s: number, w: any) => s + numOr(w?.volumeM3), 0);
+    const concVol = (
+      Array.isArray(extractedPlan.concreteStructures)
+        ? extractedPlan.concreteStructures
+        : []
+    ).reduce(
+      (s: number, c: any) =>
+        s + numOr(c?.length) * numOr(c?.width) * numOr(c?.height),
+      0,
+    );
+    const planEquipmentStandard: any[] =
+      (extractedPlan.equipment?.equipmentData?.standardEquipment || [])
+        .length > 0
+        ? extractedPlan.equipment.equipmentData.standardEquipment
+        : excavVol > 0 || concVol > 0
+          ? [
+              ...(excavVol > 0
+                ? [
+                    {
+                      id: "ef8d17ca-581d-4703-b200-17395bbe1c51",
+                      name: "Excavator",
+                      description: "Trench and bulk excavation",
+                      usage_unit: "day",
+                      usage_quantity: Math.max(
+                        1,
+                        Math.ceil(excavVol / 40),
+                      ),
+                      category: "earthmoving",
+                    },
+                    {
+                      id: "eb80f645-6450-4026-b007-064b5f15a72a",
+                      name: "Compactor",
+                      description: "Backfill and hardcore compaction",
+                      usage_unit: "day",
+                      usage_quantity: 2,
+                      category: "earthmoving",
+                    },
+                    {
+                      id: "598ca378-6eb3-451f-89ea-f45aa6ecece8",
+                      name: "Water Pump",
+                      description: "De-watering excavations",
+                      usage_unit: "day",
+                      usage_quantity: 1,
+                      category: "site",
+                    },
+                  ]
+                : []),
+              ...(concVol > 0
+                ? [
+                    {
+                      id: "3203526d-fa51-4878-911b-477b2b909db5",
+                      name: "Concrete Mixer",
+                      description: "Site-mixed concrete",
+                      usage_unit: "day",
+                      usage_quantity: Math.max(1, Math.ceil(concVol / 7)),
+                      category: "concreting",
+                    },
+                  ]
+                : []),
+              {
+                id: "32c2ea0f-be58-47f0-bdcd-3027099eac4b",
+                name: "Generator",
+                description: "Site power backup",
+                usage_unit: "day",
+                usage_quantity: 3,
+                category: "site",
+              },
+            ]
+          : [];
+
+
+    // Mapped once, stored into quoteData AND the calculator states below
+    // (states only fill when empty, so user edits are never overwritten).
+    const mappedPlumbingSystems =
+      planPlumbing.length > 0
+        ? planPlumbing.map(
+      (system: any, index: number) => ({
+        id: system.id || `plumbing-${index}`,
+        name: system.name || `Plumbing System ${index + 1}`,
+        systemType: system.system || "water-supply",
+        pipes:
+          system.pipes?.map((pipe: any, pipeIndex: number) => ({
+            id: pipe.id || `pipe-${index}-${pipeIndex}`,
+            material: pipe.material || "PVC-u",
+            diameter: parseFloat(pipe.diameter) || 25,
+            length: parseFloat(pipe.length) || 0,
+            quantity: 1,
+            pressureRating: pipe.pressureRating,
+            insulation: pipe.insulation,
+            trenchDetails: pipe.trenchDetails,
+          })) || [],
+        fixtures:
+          system.fixtures?.map((fixture: any, fixtureIndex: number) => ({
+            id: fixture.id || `fixture-${index}-${fixtureIndex}`,
+            type: fixture.type?.toLowerCase() || "water-closet",
+            count: fixture.count || 1,
+            location: fixture.location || "Unknown",
+            quality: "standard" as const,
+            waterConsumption: fixture.waterConsumption,
+            connections: {
+              waterSupply: true,
+              drainage: true,
+              vent: true,
+            },
+          })) || [],
+        tanks: system.tanks || [],
+        pumps: system.pumps || [],
+        fittings: system.fittings || [],
+        isLumpsum: false,
+      }),
+        )
+        : undefined;
+
+    const mappedElectricalSystems =
+      planElectrical.length > 0
+        ? planElectrical.map(
+      (system: any, index: number) => ({
+        id: system.id || `electrical-${index}`,
+        name: system.name || `Electrical System ${index + 1}`,
+        systemType: system.system || "power",
+        cables:
+          system.cables?.map((cable: any, cableIndex: number) => ({
+            id: cable.id || `cable-${index}-${cableIndex}`,
+            type: (cable.type as CableType) || "NYM-J",
+            size: parseFloat(cable.size) || 2.5,
+            length: parseFloat(cable.length) || 0,
+            quantity: 1,
+            circuit: cable.circuit || "Circuit 1",
+            protection: cable.protection,
+            installationMethod:
+              (cable.installationMethod as InstallationMethod) || "concealed",
+          })) || [],
+        outlets:
+          system.outlets?.map((outlet: any, outletIndex: number) => ({
+            id: outlet.id || `outlet-${index}-${outletIndex}`,
+            type: outlet.type || "power-socket",
+            count: outlet.count || 1,
+            location: outlet.location || "Unknown",
+            circuit: outlet.circuit || "Circuit 1",
+            rating: parseFloat(outlet.rating) || 16,
+            gang: outlet.gang || 1,
+            mounting: outlet.mounting || "flush",
+          })) || [],
+        lighting:
+          system.lighting?.map((light: any, lightIndex: number) => ({
+            id: light.id || `light-${index}-${lightIndex}`,
+            type: light.type || "led-downlight",
+            count: light.count || 1,
+            location: light.location || "Unknown",
+            circuit: light.circuit || "Lighting Circuit",
+            wattage: parseFloat(light.wattage) || 12,
+            controlType: light.controlType || "switch",
+            emergency: light.emergency || false,
+          })) || [],
+        distributionBoards:
+          system.panels?.map((panel: any, panelIndex: number) => ({
+            id: panel.id || `db-${index}-${panelIndex}`,
+            type:
+              panel.type === "main-distribution"
+                ? ("main" as const)
+                : ("sub" as const),
+            circuits: panel.circuits || 12,
+            rating: parseFloat(panel.rating) || 100,
+            mounting: "flush" as const,
+            accessories: panel.accessories || [],
+          })) || [],
+        protectionDevices: system.protectionDevices || [],
+        voltage: parseFloat(system.voltage) || 230,
+        isLumpsum: false,
+      }),
+        )
+        : undefined;
+
+    // Finishes mapped to calculator categories (wall-finishes split by location).
+    // Names are normalized to the Variables price-book so extracted items
+    // price correctly; paint-like wall finishes are skipped (painting is
+    // auto-measured from net wall areas by the calculators).
+    const normalizeFinishMaterial = (
+      raw: unknown,
+      category: FinishElement["category"],
+    ): string | null => {
+      const name = String(raw || "").trim();
+      const lower = name.toLowerCase();
+      if (!lower) return null;
+      if (category === "flooring") {
+        if (/porcelain|vitrified/.test(lower)) return "Ceramic Tiles";
+        if (/ceramic|tile/.test(lower)) return "Ceramic Tiles";
+        if (/granite tile/.test(lower)) return "Granite Tiles";
+        if (/granite|marble/.test(lower)) return "Granite";
+        if (/hardwood|timber|laminate|parquet|wood/.test(lower))
+          return "Hardwood Wooden Panels";
+        if (/niro|screed|polished concrete|cement/.test(lower))
+          return "Cement paste (Niro finish)";
+        if (/pvc|vinyl/.test(lower)) return "PVC vinyl flooring";
+        if (/epoxy/.test(lower)) return "Epoxy flooring";
+        if (/terrazzo/.test(lower)) return "Terrazzo";
+        if (/\bspc\b/.test(lower)) return "SPC flooring";
+        return name;
+      }
+      if (category === "ceiling") {
+        if (/gypsum/.test(lower)) return "Gypsum Board 1.2x2.4m";
+        if (/pvc/.test(lower)) return "PVC";
+        if (/acoustic/.test(lower)) return "Acoustic Tiles";
+        if (/wood|timber/.test(lower)) return "Wood Panels";
+        if (/concrete|exposed/.test(lower)) return "Exposed Concrete";
+        return name;
+      }
+      if (
+        category === "internal-walling" ||
+        category === "external-walling"
+      ) {
+        if (/emulsion|vinyl|paint|weatherguard|weather guard/.test(lower))
+          return null;
+        if (/marble/.test(lower)) return "Marble";
+        if (/limestone/.test(lower)) return "Limestone";
+        if (/marzella/.test(lower)) return "Marzella";
+        if (/wall master/.test(lower)) return "Wall Master";
+        if (/stone/.test(lower)) return "Stone Cladding";
+        if (/tile|ceramic|porcelain/.test(lower)) return "Tile Cladding";
+        if (/wood|timber|panel|fluted/.test(lower))
+          return /fluted/.test(lower) ? "Fluted panels" : "Wood Paneling";
+        if (/stucco|plaster|render/.test(lower)) return "Smooth Stucco";
+        if (/cladding/.test(lower)) return "Cladding";
+        if (/gypsum|drywall|partition/.test(lower)) return "Gypsum Board";
+        return name;
+      }
+      return name;
+    };
+    const mappedFinishes: FinishElement[] = [];
+    const pushFinishItems = (
+      items: any[] | undefined,
+      category: FinishElement["category"],
+    ) => {
+      (Array.isArray(items) ? items : []).forEach((item: any, i: number) => {
+        const area = numOr(item?.area);
+        const quantity = numOr(item?.quantity, area);
+        if (!(area > 0) && !(quantity > 0)) return;
+        const material = normalizeFinishMaterial(item?.material, category);
+        if (!material) return;
+        const unit = ["m²", "m", "m³", "pcs", "kg", "bag"].includes(item?.unit)
+          ? item.unit
+          : "m²";
+        mappedFinishes.push({
+          id: String(item?.id || `plan-${category}-${i}`),
+          category,
+          material,
+          area,
+          quantity,
+          unit,
+          location: String(item?.location || ""),
+        });
+      });
+    };
+    const fc = extractedPlan.finishes_calculations;
+    if (fc) {
+      pushFinishItems(fc.flooring as any[], "flooring");
+      pushFinishItems(fc.ceiling as any[], "ceiling");
+      pushFinishItems(fc.joinery as any[], "joinery");
+      pushFinishItems(fc.external as any[], "external-walling");
+      (Array.isArray((fc as any)["wall-finishes"])
+        ? (fc as any)["wall-finishes"]
+        : []
+      ).forEach((item: any) => {
+        const loc = String(item?.location || "").toLowerCase();
+        pushFinishItems(
+          [item],
+          /exterior|external|facade|facia|outside/.test(loc)
+            ? "external-walling"
+            : "internal-walling",
+        );
+      });
+    }
+
+    // Rooms fallback: when the model returns rooms but no finishes schedule,
+    // derive flooring + ceiling per room so room areas still reach the BOQ.
+    if (
+      mappedFinishes.length === 0 &&
+      Array.isArray(extractedPlan.rooms) &&
+      extractedPlan.rooms.length > 0
+    ) {
+      extractedPlan.rooms.forEach((room: any, i: number) => {
+        const l = numOr(room?.lengthM);
+        const w = numOr(room?.widthM);
+        const area = l > 0 && w > 0 ? l * w : 0;
+        if (!(area > 0)) return;
+        const name = String(room?.name || `Room ${i + 1}`);
+        pushFinishItems(
+          [
+            {
+              id: `plan-room-floor-${i}`,
+              material: room?.floorFinish || "Ceramic Tiles",
+              area,
+              quantity: area,
+              unit: "m²",
+              location: name,
+            },
+          ],
+          "flooring",
+        );
+        pushFinishItems(
+          [
+            {
+              id: `plan-room-ceil-${i}`,
+              material: room?.ceilingFinish || "Gypsum Board 1.2x2.4m",
+              area,
+              quantity: area,
+              unit: "m²",
+              location: name,
+            },
+          ],
+          "ceiling",
+        );
+      });
+    }
+
+    // Earthworks mapped to the form's item shape.
+    const mappedEarthwork: EarthworkItem[] = (
+      Array.isArray(extractedPlan.earthworks) ? extractedPlan.earthworks : []
+    ).map((w: any, i: number) => {
+      const l = numOr(w?.lengthM);
+      const wd = numOr(w?.widthM);
+      const d = numOr(w?.depthM);
+      const area = numOr(w?.areaM2, l > 0 && wd > 0 ? l * wd : 0);
+      const vol = numOr(w?.volumeM3, area > 0 && d > 0 ? area * d : 0);
+      return {
+        id: String(w?.id || `plan-earth-${i}`),
+        type: String(w?.type || "foundation-excavation"),
+        length: l > 0 ? String(l) : "",
+        width: wd > 0 ? String(wd) : "",
+        depth: d > 0 ? String(d) : "",
+        volume: vol > 0 ? vol.toFixed(3) : "0",
+        material: String(w?.material || ""),
+        areaSelectionMode:
+          area > 0 && !(l > 0 && wd > 0) ? "DIRECT_AREA" : "LENGTH_WIDTH",
+        area: area > 0 ? String(area) : "",
+      };
+    });
 
     setQuoteData((prev) => ({
       ...prev,
       floors: extractedPlan.floors || prev.floors,
       house_type: extractedPlan.houseType || prev.house_type,
-      project_type: extractedPlan.projectType || "",
-      location: extractedPlan.projectLocation || "",
-      title: extractedPlan.projectName || "",
-      client_name: extractedPlan.clientName || "",
+      project_type: extractedPlan.projectType || prev.project_type,
+      location: extractedPlan.projectLocation || prev.location,
+      title: extractedPlan.projectName || prev.title,
+      client_name: extractedPlan.clientName || prev.client_name,
       total_area: extractedPlan.projectInfo.totalArea,
       plan_file_url: extractedPlan.file_url || "",
       bbs_file_url: extractedPlan.bbs_file_url || "",
+      // Room schedule (as extracted, verbatim names) for traceability.
+      rooms:
+        Array.isArray(extractedPlan.rooms) && extractedPlan.rooms.length > 0
+          ? extractedPlan.rooms
+          : (prev as any).rooms,
+      // Stash ring beams for QS Settings to pick up on mount.
+      ring_beams:
+        Array.isArray(extractedPlan.ringBeams) &&
+        extractedPlan.ringBeams.length > 0
+          ? extractedPlan.ringBeams
+          : (prev as any).ring_beams,
 
       // Wall dimensions and properties (new structure)
       wallDimensions: extractedPlan.wallDimensions || {
@@ -624,19 +1459,21 @@ export const useQuoteBuilder = () => {
         length: 0,
         width: 0,
       },
-      wallSections:
-        extractedPlan.wallSections?.map((section: any) => ({
-          type: section.type || "external",
-          blockType: section.blockType,
-          thickness: section.thickness,
-          plaster: section.plaster,
-          doors: (section.doors || []).map((door: any) =>
-            enrichDoorWithDefaults(door, section.thickness || 0.2),
-          ),
-          windows: (section.windows || []).map((window: any) =>
-            enrichWindowWithDefaults(window, section.thickness || 0.2),
-          ),
-        })) || [],
+      wallSections: planWallSections.map((section: any) => ({
+        type: section.type || "external",
+        blockType: section.blockType,
+        thickness: section.thickness,
+        plaster: section.plaster,
+        doors: (section.doors || []).map((door: any) =>
+          enrichDoorWithDefaults(door, section.thickness || 0.2),
+        ),
+        windows: (section.windows || []).map((window: any) =>
+          enrichWindowWithDefaults(window, section.thickness || 0.2),
+        ),
+      })),
+      wallProperties: extractedPlan.wallProperties
+        ? { ...prev.wallProperties, ...extractedPlan.wallProperties }
+        : prev.wallProperties,
 
       // Foundation Details
       foundationDetails:
@@ -667,6 +1504,7 @@ export const useQuoteBuilder = () => {
           return {
             id: wall.id || `fwall-${index}`,
             type: wall.type || "external",
+            blockType: wall.blockType || "Standard Block",
             blockDimensions: wall.blockDimensions || "0.2x0.2x0.2",
             blockThickness: wall.blockThickness || "200",
             wallLength:
@@ -782,22 +1620,40 @@ export const useQuoteBuilder = () => {
           },
         ) || prev.concrete_rows,
 
-      equipment:
-        extractedPlan.equipment?.equipmentData?.standardEquipment?.map(
-          (item: any, index: number) => ({
-            id: item.id || `equipment-${index}`,
-            name: item.name || "Unnamed Equipment",
-            description: item.description || "",
-            usage_unit: item.usage_unit || "day",
-            category: item.category || "other",
-            total_cost: 0,
-            equipment_type_id: item.id,
-            rate_per_unit:
-              equipmentRates.find((eq) => eq.id === item.id)?.rate_per_unit ||
-              0,
-            usage_quantity: item.usage_quantity || 1,
-          }),
-        ) || prev.equipment,
+      equipment: (planEquipmentStandard.length > 0 ||
+      (extractedPlan.equipment?.equipmentData?.customEquipment || []).length >
+        0)
+        ? [
+            ...planEquipmentStandard.map(
+              (item: any, index: number) => ({
+                id: item.id || `equipment-${index}`,
+                name: item.name || "Unnamed Equipment",
+                description: item.description || "",
+                usage_unit: item.usage_unit || "day",
+                category: item.category || "other",
+                total_cost: 0,
+                equipment_type_id: item.id,
+                rate_per_unit:
+                  equipmentRates.find((eq) => eq.id === item.id)
+                    ?.rate_per_unit || 0,
+                usage_quantity: item.usage_quantity || 1,
+              }),
+            ),
+            ...(extractedPlan.equipment?.equipmentData?.customEquipment || []).map(
+              (item: any, index: number) => ({
+                id: item.equipment_type_id || item.id || `custom-equipment-${index}`,
+                name: item.name || "Custom Equipment",
+                description: item.desc || item.description || "",
+                usage_unit: item.usage_unit || "day",
+                category: "custom",
+                total_cost: 0,
+                equipment_type_id: item.equipment_type_id || item.id,
+                rate_per_unit: 0,
+                usage_quantity: item.usage_quantity || 1,
+              }),
+            ),
+          ]
+        : prev.equipment,
 
       // Ring Beams - Merge into QS Settings (map over array)
       qsSettings: Array.isArray(prev?.qsSettings)
@@ -1088,100 +1944,49 @@ export const useQuoteBuilder = () => {
           },
 
       // Plumbing Systems
-      plumbing_systems:
-        extractedPlan.plumbing?.map((system: any, index: number) => ({
-          id: system.id || `plumbing-${index}`,
-          name: system.name || `Plumbing System ${index + 1}`,
-          systemType: system.system || "water-supply",
-          pipes:
-            system.pipes?.map((pipe: any, pipeIndex: number) => ({
-              id: pipe.id || `pipe-${index}-${pipeIndex}`,
-              material: pipe.material || "PVC-u",
-              diameter: parseFloat(pipe.diameter) || 25,
-              length: parseFloat(pipe.length) || 0,
-              quantity: 1,
-              pressureRating: pipe.pressureRating,
-              insulation: pipe.insulation,
-              trenchDetails: pipe.trenchDetails,
-            })) || [],
-          fixtures:
-            system.fixtures?.map((fixture: any, fixtureIndex: number) => ({
-              id: fixture.id || `fixture-${index}-${fixtureIndex}`,
-              type: fixture.type?.toLowerCase() || "water-closet",
-              count: fixture.count || 1,
-              location: fixture.location || "Unknown",
-              quality: "standard" as const,
-              waterConsumption: fixture.waterConsumption,
-              connections: {
-                waterSupply: true,
-                drainage: true,
-                vent: true,
-              },
-            })) || [],
-          tanks: system.tanks || [],
-          pumps: system.pumps || [],
-          fittings: system.fittings || [],
-          isLumpsum: false,
-        })) || prev.plumbing_systems,
+      plumbing_systems: mappedPlumbingSystems || prev.plumbing_systems,
 
       // Electrical Systems
-      electrical_systems:
-        extractedPlan.electrical?.map((system: any, index: number) => ({
-          id: system.id || `electrical-${index}`,
-          name: system.name || `Electrical System ${index + 1}`,
-          systemType: system.system || "power",
-          cables:
-            system.cables?.map((cable: any, cableIndex: number) => ({
-              id: cable.id || `cable-${index}-${cableIndex}`,
-              type: (cable.type as CableType) || "NYM-J",
-              size: parseFloat(cable.size) || 2.5,
-              length: parseFloat(cable.length) || 0,
-              quantity: 1,
-              circuit: cable.circuit || "Circuit 1",
-              protection: cable.protection,
-              installationMethod:
-                (cable.installationMethod as InstallationMethod) || "concealed",
-            })) || [],
-          outlets:
-            system.outlets?.map((outlet: any, outletIndex: number) => ({
-              id: outlet.id || `outlet-${index}-${outletIndex}`,
-              type: outlet.type || "power-socket",
-              count: outlet.count || 1,
-              location: outlet.location || "Unknown",
-              circuit: outlet.circuit || "Circuit 1",
-              rating: parseFloat(outlet.rating) || 16,
-              gang: outlet.gang || 1,
-              mounting: outlet.mounting || "flush",
-            })) || [],
-          lighting:
-            system.lighting?.map((light: any, lightIndex: number) => ({
-              id: light.id || `light-${index}-${lightIndex}`,
-              type: light.type || "led-downlight",
-              count: light.count || 1,
-              location: light.location || "Unknown",
-              circuit: light.circuit || "Lighting Circuit",
-              wattage: parseFloat(light.wattage) || 12,
-              controlType: light.controlType || "switch",
-              emergency: light.emergency || false,
-            })) || [],
-          distributionBoards:
-            system.panels?.map((panel: any, panelIndex: number) => ({
-              id: panel.id || `db-${index}-${panelIndex}`,
-              type:
-                panel.type === "main-distribution"
-                  ? ("main" as const)
-                  : ("sub" as const),
-              circuits: panel.circuits || 12,
-              rating: parseFloat(panel.rating) || 100,
-              mounting: "flush" as const,
-              accessories: panel.accessories || [],
-            })) || [],
-          protectionDevices: system.protectionDevices || [],
-          voltage: parseFloat(system.voltage) || 230,
-          isLumpsum: false,
-        })) || prev.electrical_systems,
+      electrical_systems: mappedElectricalSystems || prev.electrical_systems,
     }));
+
+    // Push extraction into the calculator states as well (the calculators
+    // read these states, not the quoteData copies above). Fill empties
+    // only, so anything the user already entered is never overwritten.
+    if (mappedPlumbingSystems && mappedPlumbingSystems.length > 0) {
+      const systems = mappedPlumbingSystems as unknown as PlumbingSystem[];
+      setPlumbingSystems((prev) => (prev.length > 0 ? prev : systems));
+    }
+    if (mappedElectricalSystems && mappedElectricalSystems.length > 0) {
+      const systems = mappedElectricalSystems as unknown as ElectricalSystem[];
+      setElectricalSystems((prev) => (prev.length > 0 ? prev : systems));
+    }
+    if (mappedFinishes.length > 0) {
+      setFinishes((prev) => (prev.length > 0 ? prev : mappedFinishes));
+    }
+    if (mappedEarthwork.length > 0) {
+      setEarthWorks((prev) => (prev.length > 0 ? prev : mappedEarthwork));
+    }
   }, [extractedPlan]);
+
+  // ---------- Sync wardrobes family into quoteData ----------
+  useEffect(() => {
+    setQuoteData((prev: any) => {
+      if (
+        prev.wardrobes_cabinets === wardrobes &&
+        prev.kitchen_cabinets === kitchenCabinets &&
+        prev.countertops === countertops
+      ) {
+        return prev;
+      }
+      return {
+        ...prev,
+        wardrobes_cabinets: wardrobes,
+        kitchen_cabinets: kitchenCabinets,
+        countertops,
+      };
+    });
+  }, [wardrobes, kitchenCabinets, countertops]);
 
   // ---------- Update handlers ----------
   const handleFinishesUpdate = useCallback(
@@ -1341,15 +2146,93 @@ export const useQuoteBuilder = () => {
   );
 
   // ---------- Navigation and calculation ----------
+  const getErrorsForStep = useCallback(
+    (step: number): StepValidationError[] =>
+      getStepErrors(step, {
+        quoteData,
+        finishes,
+        wardrobes,
+        plumbingSystems,
+        electricalSystems,
+        earthwork,
+        roofStructure,
+        preliminaries,
+      }),
+    [
+      quoteData,
+      finishes,
+      wardrobes,
+      plumbingSystems,
+      electricalSystems,
+      earthwork,
+      roofStructure,
+      preliminaries,
+    ],
+  );
+
+  const stepErrors = useMemo(
+    () => getErrorsForStep(currentStep),
+    [getErrorsForStep, currentStep],
+  );
+
+  const goToTab = useCallback(
+    (step: number, tab?: string, subTab?: string) => {
+      if (step === 4 && tab) setSubstructureTab(tab);
+      else if (step === 5 && tab) setSuperstructureTab(tab);
+      else if (step === 6 && tab) {
+        setFinishesTab(tab);
+        if (tab === "walling" && subTab) setWallingFinishesTab(subTab);
+        if (tab === "others" && subTab) setOtherFinishesTab(subTab);
+      } else if (step === 7 && tab) setExtrasTab(tab);
+    },
+    [],
+  );
+
+  // Switch to the tab containing the error (if any) then scroll to and
+  // highlight the exact area that caused it.
+  const focusStepError = useCallback(
+    (error: StepValidationError) => {
+      if (error.tab) {
+        goToTab(error.step, error.tab, error.subTab);
+        markTabVisited(
+          `${error.step}:${error.tab}${error.subTab ? `:${error.subTab}` : ""}`,
+        );
+      }
+      // Wait a tick so tab content mounts before scrolling.
+      setTimeout(() => {
+        document
+          .getElementById(error.sectionId)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+    },
+    [goToTab, markTabVisited],
+  );
+
   const nextStep = useCallback(() => {
-    if (!validateStep(currentStep)) {
+    const errors = getErrorsForStep(currentStep);
+    if (errors.length > 0) {
+      setShowStepErrors(true);
+      focusStepError(errors[0]);
       toast({
-        title: "Input invalid",
-        description: "Please fill in all required fields",
+        title: `${errors.length === 1 ? "1 issue needs" : `${errors.length} issues need`} attention`,
+        description: `${errors[0].sectionLabel}: ${errors[0].message}`,
         variant: "destructive",
       });
       return;
     }
+    const unvisited = getUnvisitedTabs(currentStep);
+    if (unvisited.length > 0) {
+      const first = unvisited[0];
+      goToTab(currentStep, first.tab, first.subTab);
+      markTabVisited(first.key);
+      toast({
+        title: "View all pages first",
+        description: `Please review the ${first.label} tab — ${unvisited.length} tab(s) left on this step.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    setShowStepErrors(false);
     if (currentStep < 10) {
       setDirection("right");
       setCurrentStep(currentStep + 1);
@@ -1357,38 +2240,26 @@ export const useQuoteBuilder = () => {
         handleCalculate();
       }
     }
-  }, [currentStep]);
+  }, [currentStep, getErrorsForStep, focusStepError, getUnvisitedTabs, goToTab, markTabVisited]);
 
   const prevStep = useCallback(() => {
     if (currentStep > 1) {
+      setShowStepErrors(false);
       setDirection("left");
       setCurrentStep(currentStep - 1);
     }
   }, [currentStep]);
 
   const validateStep = (step: number): boolean => {
-    switch (step) {
-      case 1:
-        return (
-          !!quoteData.title &&
-          !!quoteData.client_name &&
-          !!quoteData.client_email &&
-          !!quoteData.location &&
-          !!quoteData.project_type &&
-          !!quoteData.region &&
-          !!quoteData.contract_type
-        );
-      case 2:
-        return !!quoteData.house_type;
-      default:
-        return true;
-    }
+    return getErrorsForStep(step).length === 0;
   };
 
-  // A step is unlocked only when every previous step validates - no skipping.
+  // A step is unlocked only when every previous step validates and all
+  // its tabs have been viewed - no skipping.
   const isStepUnlocked = (step: number): boolean => {
     for (let s = 1; s < step; s++) {
       if (!validateStep(s)) return false;
+      if (getUnvisitedTabs(s).length > 0) return false;
     }
     return true;
   };
@@ -1397,6 +2268,18 @@ export const useQuoteBuilder = () => {
   const goToStep = (step: number): boolean => {
     if (step < 1 || step > 10) return false;
     if (!isStepUnlocked(step)) {
+      // Surface the exact areas blocking navigation when they are on the
+      // step the user is currently viewing.
+      for (let s = 1; s < step; s++) {
+        const errors = getErrorsForStep(s);
+        if (errors.length > 0) {
+          if (s === currentStep) {
+            setShowStepErrors(true);
+            focusStepError(errors[0]);
+          }
+          break;
+        }
+      }
       toast({
         title: "Step locked",
         description:
@@ -1405,6 +2288,7 @@ export const useQuoteBuilder = () => {
       });
       return false;
     }
+    setShowStepErrors(false);
     setDirection(step > currentStep ? "right" : "left");
     setCurrentStep(step);
     if (step === 10) {
@@ -1413,15 +2297,47 @@ export const useQuoteBuilder = () => {
     return true;
   };
 
+  // Fingerprint of upstream data for BOQ regeneration decisions.
+  const [boqSourceHash, setBoqSourceHash] = useState<string | null>(null);
+
+  const buildSyncedQuoteData = useCallback(() => {
+    return {
+      ...quoteData,
+      finishes,
+      plumbing_systems: plumbingSystems,
+      electrical_systems: electricalSystems,
+      earthwork,
+      wardrobes_cabinets: wardrobes,
+      kitchen_cabinets: kitchenCabinets,
+      countertops,
+    };
+  }, [
+    quoteData,
+    finishes,
+    plumbingSystems,
+    electricalSystems,
+    earthwork,
+    wardrobes,
+    kitchenCabinets,
+    countertops,
+  ]);
+
   const handleCalculate = useCallback(async () => {
     try {
-      // Auto-generate BOQ if empty
+      // Merge hook states over quoteData so totals + BOQ always see the
+      // latest calculator values (single synchronization point).
+      const synced = buildSyncedQuoteData();
+      // Regenerate the BOQ when upstream data changed; otherwise keep the
+      // existing BOQ (preserves step-9 BOQ Builder edits).
+      const hash = quoteFingerprint(synced);
       let activeBoqData = boqData;
-      if (!activeBoqData || activeBoqData.length === 0) {
-        const generated = generateProfessionalBOQ(quoteData);
+      if (!activeBoqData || activeBoqData.length === 0 || boqSourceHash !== hash) {
+        const generated = generateProfessionalBOQ(synced);
         if (generated.length > 0) {
           activeBoqData = generated;
           setBoqData(generated);
+          setBoqSourceHash(hash);
+          synced.boq_data = generated;
           setQuoteData((prev) => ({ ...prev, boq_data: generated }));
         }
       }
@@ -1436,7 +2352,7 @@ export const useQuoteBuilder = () => {
         status: quoteData.status,
         custom_specs: quoteData.custom_specs,
         qsSettings: quoteData.qsSettings,
-        boq_data: quoteData.boq_data,
+        boq_data: activeBoqData,
         foundationDetails: quoteData.foundationDetails,
         foundationWalls: quoteData.foundationWalls,
         floors: quoteData.floors,
@@ -1449,11 +2365,11 @@ export const useQuoteBuilder = () => {
           parseFloat(quoteData.plaster_thickness.toString()) || 0.012,
         include_wastage: quoteData.include_wastage,
         equipment: quoteData.equipment,
-        electrical_systems: electricalSystems,
-        plumbing_systems: plumbingSystems,
-        finishes,
+        electrical_systems: synced.electrical_systems,
+        plumbing_systems: synced.plumbing_systems,
+        finishes: synced.finishes,
         roof_structures: roofStructure,
-        earthwork,
+        earthwork: synced.earthwork,
         services: quoteData.services,
         distance_km: parseFloat(quoteData.distance_km.toString()) || 0,
         contract_type: quoteData.contract_type,
@@ -1512,10 +2428,12 @@ export const useQuoteBuilder = () => {
     roofStructure,
     earthwork,
     boqData,
+    boqSourceHash,
     preliminaries,
     transportCost,
     calculateQuote,
     toast,
+    buildSyncedQuoteData,
   ]);
 
   const handleSaveQuote = useCallback(async () => {
@@ -1554,9 +2472,21 @@ export const useQuoteBuilder = () => {
           total_area: quoteData.total_area,
           rebar_calculations: quoteData.rebar_calculations,
           labor_cost: Math.round(calculation.labor_cost),
-          electrical_systems: quoteData.electrical_systems,
-          plumbing_systems: quoteData.plumbing_systems,
-          finishes: quoteData.finishes,
+          electrical_systems: electricalSystems,
+          plumbing_systems: plumbingSystems,
+          finishes,
+          wardrobes_cabinets: wardrobes,
+          // Non-column extras ride in the addons JSON (unknown keys break PostgREST).
+          addons: {
+            kitchen_cabinets: kitchenCabinets,
+            countertops,
+            doorWindowPaints: quoteData.doorWindowPaints,
+            preliminaryOptions: quoteData.preliminaryOptions,
+            earthwork,
+            rooms: (quoteData as any).rooms || [],
+            ring_beams: (quoteData as any).ring_beams || [],
+            country: quoteData.country || "Kenya",
+          },
           roof_structures: quoteData.roof_structures,
           electrical_calculations: quoteData.electrical_calculations,
           roofing_calculations: quoteData.roofing_calculations,
@@ -1638,8 +2568,19 @@ export const useQuoteBuilder = () => {
           bbs_file_url: quoteData.bbs_file_url,
           plumbing_systems: plumbingSystems,
           finishes,
+          wardrobes_cabinets: wardrobes,
+          // Non-column extras ride in the addons JSON (unknown keys break PostgREST).
+          addons: {
+            kitchen_cabinets: kitchenCabinets,
+            countertops,
+            doorWindowPaints: quoteData.doorWindowPaints,
+            preliminaryOptions: quoteData.preliminaryOptions,
+            earthwork,
+            rooms: (quoteData as any).rooms || [],
+            ring_beams: (quoteData as any).ring_beams || [],
+            country: quoteData.country || "Kenya",
+          },
           roof_structures: roofStructure,
-          earthwork,
           additional_services_cost: Math.round(
             calculation.selected_services_cost,
           ),
@@ -1704,6 +2645,9 @@ export const useQuoteBuilder = () => {
     finishes,
     roofStructure,
     earthwork,
+    wardrobes,
+    kitchenCabinets,
+    countertops,
     boqData,
     preliminaries,
     materials,
@@ -1751,6 +2695,10 @@ export const useQuoteBuilder = () => {
     setEarthWorks,
     wardrobes,
     setWardrobes,
+    kitchenCabinets,
+    setKitchenCabinets,
+    countertops,
+    setCountertops,
     calculation,
     boqData,
     setBoqData,
@@ -1785,5 +2733,13 @@ export const useQuoteBuilder = () => {
     validateStep,
     isStepUnlocked,
     goToStep,
+    stepErrors,
+    showStepErrors,
+    focusStepError,
+    getErrorsForStep,
+    markTabVisited,
+    getUnvisitedTabs,
+    goToTab,
+    getNextTab,
   };
 };

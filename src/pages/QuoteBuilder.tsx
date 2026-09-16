@@ -53,7 +53,6 @@ import {
   Pickaxe,
   Users,
   MapPin,
-  Truck,
   HardHat,
   Loader,
   Paintbrush,
@@ -92,6 +91,8 @@ import ServicesSelector from "@/components/ServicesSelector";
 import SubcontractorsSelector from "@/components/SubcontractorsSelector";
 import PreliminariesBuilder from "@/components/PreliminariesBuilder";
 import BOQBuilder from "@/components/BOQBuilder";
+import StepErrorSummary from "@/components/StepErrorSummary";
+import CalculatingModal from "@/components/CalculatingModal";
 
 export function Stepper({
   steps,
@@ -441,6 +442,18 @@ const projects = [
   { value: "institutional", label: "Institutional" },
 ];
 
+const countries = [
+  { value: "Kenya", label: "Kenya" },
+  { value: "Uganda", label: "Uganda" },
+  { value: "Tanzania", label: "Tanzania" },
+  { value: "Rwanda", label: "Rwanda" },
+  { value: "Burundi", label: "Burundi" },
+  { value: "Ethiopia", label: "Ethiopia" },
+  { value: "Somalia", label: "Somalia" },
+  { value: "South Sudan", label: "South Sudan" },
+  { value: "DR Congo", label: "DR Congo" },
+];
+
 export default function QuoteBuilderPage() {
   const {
     currentStep,
@@ -475,6 +488,10 @@ export default function QuoteBuilderPage() {
     setEarthWorks,
     wardrobes,
     setWardrobes,
+    kitchenCabinets,
+    setKitchenCabinets,
+    countertops,
+    setCountertops,
     calculation,
     boqData,
     setBoqData,
@@ -505,9 +522,194 @@ export default function QuoteBuilderPage() {
     validateStep,
     isStepUnlocked,
     goToStep,
+    stepErrors,
+    showStepErrors,
+    focusStepError,
+    markTabVisited,
+    goToTab,
+    getNextTab,
   } = useQuoteBuilder();
 
   const navigate = useNavigate();
+
+  // Mark the currently visible tabs as viewed (Next is blocked until all
+  // tabs of a tabbed step have been seen, so every page's auto-seeding
+  // and totals run before continuing).
+  useEffect(() => {
+    markVisibleTabs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep]);
+
+  // Per-tab Next button (below each tab's prices): walks the step's tabs
+  // in order. On the last tab there is no button — the bottom nav Next
+  // (outside the page) takes you to the next step.
+  const renderTabNext = (step: number, tab?: string, subTab?: string) => {
+    const next = getNextTab(step, tab, subTab);
+    if (!next || next.isStepEnd) return null;
+    return (
+      <div className="flex justify-end pt-2">
+        <Button
+          onClick={() => {
+            goToTab(step, next.tab, next.subTab);
+            markTabVisited(next.key);
+          }}
+          variant="outline"
+          className="rounded-full px-6 bg-background shadow-md hover:shadow-lg"
+        >
+          Next: {next.label}
+          <ArrowRight className="w-4 h-4 ml-2" />
+        </Button>
+      </div>
+    );
+  };
+
+  const markVisibleTabs = () => {
+    if (currentStep === 4) markTabVisited(`4:${substructureTab}`);
+    else if (currentStep === 5) markTabVisited(`5:${superstructureTab}`);
+    else if (currentStep === 6) {
+      markTabVisited(`6:${finishesTab}`);
+      if (finishesTab === "walling")
+        markTabVisited(`6:walling:${wallingFinishesTab}`);
+      if (finishesTab === "others")
+        markTabVisited(`6:others:${otherFinishesTab}`);
+    } else if (currentStep === 7) markTabVisited(`7:${extrasTab}`);
+  };
+
+  // "Calculating" wait popup: shown when newly opened tab still has no
+  // data (its auto-seeding and totals are running), plus during quote calc.
+  const [prepTabLabel, setPrepTabLabel] = useState<string | null>(null);
+  const tabPrepInfo = (): { empty: boolean; label: string } => {
+    const q: any = quoteData;
+    const rows = (a: any) => (Array.isArray(a) ? a : []);
+    const dims = q.wallDimensions || {};
+    const intOk =
+      (dims.internalWallPerimiter || 0) > 0 &&
+      (dims.internalWallHeight || 0) > 0;
+    const extOk =
+      (dims.externalWallPerimiter || 0) > 0 &&
+      (dims.externalWallHeight || 0) > 0;
+    const catCount = (c: string) =>
+      finishes.filter((f) => f.category === c).length;
+    const interiorPainted = rows(q.paintings_specifications).some(
+      (p: any) => p?.location === "Interior Walls",
+    );
+    const slabRows = rows(q.concrete_rows).filter(
+      (r: any) =>
+        String(r?.element).toLowerCase() === "slab" &&
+        String(r?.name || "").toLowerCase().includes("ground"),
+    );
+    const slabArea = slabRows.reduce(
+      (s: number, r: any) => s + (parseFloat(r?.slabArea) || 0),
+      0,
+    );
+    if (currentStep === 4) {
+      if (substructureTab === "earthworks")
+        return { empty: earthwork.length === 0, label: "Earthworks" };
+      if (substructureTab === "concrete")
+        return {
+          empty: rows(q.concrete_rows).length === 0,
+          label: "Concrete",
+        };
+      if (substructureTab === "foundation-walling")
+        return {
+          empty: rows(q.foundationWalls).length === 0,
+          label: "Foundation walling",
+        };
+      return {
+        empty:
+          rows(q.rebar_rows).length === 0 &&
+          rows(q.bar_schedule).length === 0,
+        label: "Reinforcement",
+      };
+    }
+    if (currentStep === 5) {
+      if (superstructureTab === "doors-windows")
+        return {
+          empty: rows(q.wallSections).length === 0,
+          label: "Doors & windows",
+        };
+      if (superstructureTab === "masonry")
+        return { empty: !(intOk && extOk), label: "Masonry" };
+      if (superstructureTab === "plumbing")
+        return { empty: plumbingSystems.length === 0, label: "Plumbing" };
+      if (superstructureTab === "electrical")
+        return {
+          empty: electricalSystems.length === 0,
+          label: "Electrical",
+        };
+      return { empty: !q.roofing_breakdown, label: "Roofing" };
+    }
+    if (currentStep === 6) {
+      if (finishesTab === "flooring")
+        return { empty: catCount("flooring") === 0, label: "Flooring" };
+      if (finishesTab === "walling") {
+        if (wallingFinishesTab === "internalFinishes")
+          return {
+            empty:
+              !interiorPainted &&
+              catCount("internal-walling") === 0 &&
+              !intOk,
+            label: "Internal walling",
+          };
+        return {
+          empty: catCount("external-walling") === 0 && !extOk,
+          label: "External walling",
+        };
+      }
+      if (finishesTab === "ceiling")
+        return {
+          empty: catCount("ceiling") === 0 && !(slabArea > 0),
+          label: "Ceiling",
+        };
+      if (otherFinishesTab === "door-paint")
+        return {
+          empty:
+            rows(q.doorWindowPaints).length === 0 &&
+            rows(q.wallSections).length > 0,
+          label: "Wood/metal paint",
+        };
+      return { empty: false, label: "" };
+    }
+    if (currentStep === 7 && extrasTab === "equipment")
+      return {
+        empty:
+          rows(q.equipment).length === 0 &&
+          rows(q.concrete_rows).length + rows(q.earthwork_items).length > 0,
+        label: "Equipment",
+      };
+    return { empty: false, label: "" };
+  };
+  useEffect(() => {
+    if (![4, 5, 6, 7].includes(currentStep)) return;
+    const info = tabPrepInfo();
+    if (!info.empty) return;
+    setPrepTabLabel(info.label);
+    const t = setTimeout(() => setPrepTabLabel(null), 1100);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    currentStep,
+    substructureTab,
+    superstructureTab,
+    finishesTab,
+    wallingFinishesTab,
+    otherFinishesTab,
+    extrasTab,
+  ]);
+
+  // Errors currently surfaced for this step (only after a blocked
+  // navigation attempt) and the set of highlighted section anchors.
+  const visibleErrors = showStepErrors ? stepErrors : [];
+  const errorSectionIds = new Set(visibleErrors.map((e) => e.sectionId));
+  const hasSectionError = (sectionId: string) => errorSectionIds.has(sectionId);
+  const sectionClass = (sectionId: string) =>
+    hasSectionError(sectionId)
+      ? "scroll-mt-24 rounded-lg ring-2 ring-destructive ring-offset-2 ring-offset-background"
+      : "scroll-mt-24";
+  const fieldErrorClass = (sectionId: string) =>
+    hasSectionError(sectionId) ? "border-destructive ring-1 ring-destructive" : "";
+  const labelErrorClass = (sectionId: string) =>
+    hasSectionError(sectionId) ? "text-destructive" : "";
 
   // Local storage quote recovery
   const { loadQuoteFromStorage, deleteQuoteFromStorage, hasSavedQuote } =
@@ -598,10 +800,10 @@ export default function QuoteBuilderPage() {
           >
             <div className="grid grid-cols-1 md:grid-cols-2 mx-2 gap-6">
               <div className="space-y-4">
-                <div>
+                <div id="project-basics" className={sectionClass("project-basics")}>
                   <Label
                     htmlFor="projectName"
-                    className="flex items-center gap-2 mb-2"
+                    className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-basics")}`}
                   >
                     <Pickaxe className="w-4 h-4 text-amber-600" />
                     Project Name
@@ -617,13 +819,15 @@ export default function QuoteBuilderPage() {
                         title: e.target.value,
                       }))
                     }
+                    className={fieldErrorClass("project-basics")}
                   />
                 </div>
+                <div id="project-client" className={sectionClass("project-client")}>
                 <div className="grid grid-cols-1 gap-4">
                   <div>
                     <Label
                       htmlFor="clientName"
-                      className="flex items-center gap-2 mb-2"
+                      className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-client")}`}
                     >
                       <Users className="w-4 h-4 text-blue-600" />
                       Client Name
@@ -639,12 +843,13 @@ export default function QuoteBuilderPage() {
                           client_name: e.target.value,
                         }))
                       }
+                      className={fieldErrorClass("project-client")}
                     />
                   </div>
                   <div>
                     <Label
                       htmlFor="clientEmail"
-                      className="flex items-center gap-2 mb-2"
+                      className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-client")}`}
                     >
                       <Mailbox className="w-4 h-4 text-rose-500" />
                       Client Email
@@ -661,10 +866,12 @@ export default function QuoteBuilderPage() {
                           client_email: e.target.value,
                         }))
                       }
+                      className={fieldErrorClass("project-client")}
                     />
                   </div>
                 </div>
-                <div>
+                </div>
+                <div id="project-contract" className={sectionClass("project-contract")}>
                   <Label className="flex items-center gap-2 mb-2">
                     <ClipboardList className="w-4 h-4 text-purple-600" />
                     Contract Type
@@ -693,10 +900,10 @@ export default function QuoteBuilderPage() {
                 </div>
               </div>
               <div className="space-y-4">
-                <div>
+                <div className={sectionClass("project-contract")}>
                   <Label
                     htmlFor="projectType"
-                    className="flex items-center gap-2 mb-2"
+                    className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-contract")}`}
                   >
                     <Building className="w-4 h-4 text-emerald-600" />
                     Project Type
@@ -707,7 +914,7 @@ export default function QuoteBuilderPage() {
                       setQuoteData((prev) => ({ ...prev, project_type: value }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={fieldErrorClass("project-contract")}>
                       <SelectValue placeholder="Select project type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -719,10 +926,11 @@ export default function QuoteBuilderPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                <div id="project-location" className={sectionClass("project-location")}>
                 <div>
                   <Label
                     htmlFor="location"
-                    className="flex items-center gap-2 mb-2"
+                    className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-location")}`}
                   >
                     <MapPin className="w-4 h-4 text-red-500" />
                     Project Location
@@ -738,12 +946,13 @@ export default function QuoteBuilderPage() {
                         location: e.target.value,
                       }))
                     }
+                    className={fieldErrorClass("project-location")}
                   />
                 </div>
                 <div>
                   <Label
                     htmlFor="region"
-                    className="flex items-center gap-2 mb-2"
+                    className={`flex items-center gap-2 mb-2 ${labelErrorClass("project-location")}`}
                   >
                     <MapPin className="w-4 h-4 text-red-500" />
                     Region
@@ -754,7 +963,7 @@ export default function QuoteBuilderPage() {
                       setQuoteData((prev) => ({ ...prev, region: value }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className={fieldErrorClass("project-location")}>
                       <SelectValue placeholder="Select region" />
                     </SelectTrigger>
                     <SelectContent>
@@ -766,30 +975,34 @@ export default function QuoteBuilderPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                </div>
                 <div>
                   <Label
-                    htmlFor="distanceKm"
+                    htmlFor="country"
                     className="flex items-center gap-2 mb-2"
                   >
-                    <Truck className="w-4 h-4 text-orange-500" />
-                    Distance from site (KM)
+                    <MapPin className="w-4 h-4 text-red-500" />
+                    Country
                   </Label>
-                  <Input
-                    id="distanceKm"
-                    type="number"
-                    min="0"
-                    required
-                    placeholder="Distance"
-                    value={quoteData.distance_km}
-                    onChange={(e) =>
-                      setQuoteData((prev) => ({
-                        ...prev,
-                        distance_km: parseFloat(e.target.value) || 0,
-                      }))
+                  <Select
+                    value={quoteData.country || "Kenya"}
+                    onValueChange={(value) =>
+                      setQuoteData((prev) => ({ ...prev, country: value }))
                     }
-                  />
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select country" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {countries.map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          {c.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
-                    Transport cost: KES {transportCost.toLocaleString()}
+                    Transport cost: KES {transportCost.toLocaleString()} (regional base rate)
                   </p>
                 </div>
               </div>
@@ -837,11 +1050,14 @@ export default function QuoteBuilderPage() {
             guidanceData={qsSettingsGuidance}
             title="QS Settings Guide"
           >
+            <div id="qs-house-type" className={sectionClass("qs-house-type")}>
             <QSSettings
               quoteData={quoteData}
               setQuoteData={setQuoteData}
               updatePercentageField={updatePercentageField}
+              houseTypeError={hasSectionError("qs-house-type")}
             />
+            </div>
           </QuoteGuidanceSidebar>
         );
       case 3:
@@ -850,6 +1066,7 @@ export default function QuoteBuilderPage() {
             guidanceData={preliminariesGuidance}
             title="Preliminaries Guide"
           >
+            <div id="prelim-options" className={sectionClass("prelim-options")}>
             <PreliminariesOptionsPage
               quoteData={quoteData}
               onPreliminaryUpdate={(options) =>
@@ -859,6 +1076,7 @@ export default function QuoteBuilderPage() {
                 }))
               }
             />
+            </div>
           </QuoteGuidanceSidebar>
         );
       case 4:
@@ -876,7 +1094,7 @@ export default function QuoteBuilderPage() {
             title={`${substructureTab.charAt(0).toUpperCase() + substructureTab.slice(1).replace("-", " ")} Guide`}
           >
             <div className="space-y-6">
-              <Tabs value={substructureTab} onValueChange={setSubstructureTab}>
+              <Tabs value={substructureTab} onValueChange={(v) => { markTabVisited(`4:${v}`); setSubstructureTab(v); }}>
                 <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="earthworks">Earthworks</TabsTrigger>
                   <TabsTrigger value="concrete">Concrete</TabsTrigger>
@@ -885,7 +1103,7 @@ export default function QuoteBuilderPage() {
                   </TabsTrigger>
                   <TabsTrigger value="rebar">Reinforcement</TabsTrigger>
                 </TabsList>
-                <TabsContent value="earthworks">
+                <TabsContent value="earthworks" id="sub-earthworks" className={sectionClass("sub-earthworks")}>
                   <EarthworksForm
                     earthworks={earthwork}
                     excavationRates={materials}
@@ -895,7 +1113,7 @@ export default function QuoteBuilderPage() {
                     quote={quoteData}
                   />
                 </TabsContent>
-                <TabsContent value="concrete">
+                <TabsContent value="concrete" id="sub-concrete" className={sectionClass("sub-concrete")}>
                   <ConcreteCalculatorForm
                     quote={quoteData}
                     setQuote={setQuoteData}
@@ -904,7 +1122,7 @@ export default function QuoteBuilderPage() {
                     getEffectiveMaterialPrice={getEffectiveMaterialPrice}
                   />
                 </TabsContent>
-                <TabsContent value="foundation-walling">
+                <TabsContent value="foundation-walling" id="sub-foundation" className={sectionClass("sub-foundation")}>
                   <FoundationWallingCalculator
                     quote={quoteData}
                     onUpdate={(walls) =>
@@ -917,7 +1135,7 @@ export default function QuoteBuilderPage() {
                     materials={materials}
                   />
                 </TabsContent>
-                <TabsContent value="rebar">
+                <TabsContent value="rebar" id="sub-rebar" className={sectionClass("sub-rebar")}>
                   <h3 className="text-2xl mb-3">Reinforcement Calculator</h3>
                   <RebarCalculatorForm
                     quote={quoteData}
@@ -926,6 +1144,7 @@ export default function QuoteBuilderPage() {
                   />
                 </TabsContent>
               </Tabs>
+              {renderTabNext(4, substructureTab)}
             </div>
           </QuoteGuidanceSidebar>
         );
@@ -948,7 +1167,7 @@ export default function QuoteBuilderPage() {
             <div className="space-y-6">
               <Tabs
                 value={superstructureTab}
-                onValueChange={setSuperstructureTab}
+                onValueChange={(v) => { markTabVisited(`5:${v}`); setSuperstructureTab(v); }}
               >
                 <TabsList className="grid w-full grid-cols-5 mb-3">
                   <TabsTrigger value="doors-windows">
@@ -959,7 +1178,7 @@ export default function QuoteBuilderPage() {
                   <TabsTrigger value="electrical">Electrical</TabsTrigger>
                   <TabsTrigger value="roofing">Roofing</TabsTrigger>
                 </TabsList>
-                <TabsContent value="doors-windows">
+                <TabsContent value="doors-windows" id="sup-doors" className={sectionClass("sup-doors")}>
                   <DoorsWindowsEditor
                     wallSections={quoteData.wallSections || []}
                     onUpdate={(sections) =>
@@ -971,7 +1190,7 @@ export default function QuoteBuilderPage() {
                     materialData={materials}
                   />
                 </TabsContent>
-                <TabsContent value="masonry">
+                <TabsContent value="masonry" id="sup-masonry" className={sectionClass("sup-masonry")}>
                   <MasonryCalculatorForm
                     quote={quoteData}
                     setQuote={setQuoteData}
@@ -982,7 +1201,7 @@ export default function QuoteBuilderPage() {
                     getEffectiveMaterialPrice={getEffectiveMaterialPrice}
                   />
                 </TabsContent>
-                <TabsContent value="plumbing">
+                <TabsContent value="plumbing" id="sup-plumbing" className={sectionClass("sup-plumbing")}>
                   <PlumbingCalculator
                     plumbingSystems={plumbingSystems}
                     onPlumbingSystemsUpdate={setPlumbingSystems}
@@ -991,7 +1210,7 @@ export default function QuoteBuilderPage() {
                     quote={quoteData}
                   />
                 </TabsContent>
-                <TabsContent value="roofing">
+                <TabsContent value="roofing" id="sup-roofing" className={sectionClass("sup-roofing")}>
                   <RoofingCalculator
                     materialPrices={materials}
                     onCalculationResult={(result) =>
@@ -1004,7 +1223,7 @@ export default function QuoteBuilderPage() {
                     quote={quoteData}
                   />
                 </TabsContent>
-                <TabsContent value="electrical">
+                <TabsContent value="electrical" id="sup-electrical" className={sectionClass("sup-electrical")}>
                   <ElectricalCalculator
                     electricalSystems={electricalSystems}
                     materialPrices={materials}
@@ -1014,6 +1233,7 @@ export default function QuoteBuilderPage() {
                   />
                 </TabsContent>
               </Tabs>
+              {renderTabNext(5, superstructureTab)}
             </div>
           </QuoteGuidanceSidebar>
         );
@@ -1038,14 +1258,14 @@ export default function QuoteBuilderPage() {
             title={`${finishesTab.charAt(0).toUpperCase() + finishesTab.slice(1)} Guide`}
           >
             <div className="space-y-6">
-              <Tabs value={finishesTab} onValueChange={setFinishesTab}>
+              <Tabs value={finishesTab} onValueChange={(v) => { markTabVisited(`6:${v}`); if (v === "walling") markTabVisited(`6:walling:${wallingFinishesTab}`); if (v === "others") markTabVisited(`6:others:${otherFinishesTab}`); setFinishesTab(v); }}>
                 <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="flooring">Flooring</TabsTrigger>
                   <TabsTrigger value="walling">Walling</TabsTrigger>
                   <TabsTrigger value="ceiling">Ceiling</TabsTrigger>
                   <TabsTrigger value="others">Extra/Other Finishes</TabsTrigger>
                 </TabsList>
-                <TabsContent value="flooring">
+                <TabsContent value="flooring" id="fin-flooring" className={sectionClass("fin-flooring")}>
                   <FlooringCalculator
                     finishes={finishes}
                     onFinishesUpdate={handleFinishesUpdate}
@@ -1054,10 +1274,10 @@ export default function QuoteBuilderPage() {
                     quote={quoteData}
                   />
                 </TabsContent>
-                <TabsContent value="walling">
+                <TabsContent value="walling" id="fin-walling" className={sectionClass("fin-walling")}>
                   <Tabs
                     value={wallingFinishesTab}
-                    onValueChange={setWallingFinishesTab}
+                    onValueChange={(v) => { markTabVisited(`6:walling:${v}`); setWallingFinishesTab(v); }}
                   >
                     <TabsList className="grid w-full grid-cols-2 mb-3">
                       <TabsTrigger value="internalFinishes">
@@ -1089,7 +1309,7 @@ export default function QuoteBuilderPage() {
                     </TabsContent>
                   </Tabs>
                 </TabsContent>
-                <TabsContent value="ceiling">
+                <TabsContent value="ceiling" id="fin-ceiling" className={sectionClass("fin-ceiling")}>
                   <CeilingCalculator
                     finishes={finishes}
                     onFinishesUpdate={handleFinishesUpdate}
@@ -1098,10 +1318,10 @@ export default function QuoteBuilderPage() {
                     quote={quoteData}
                   />
                 </TabsContent>
-                <TabsContent value="others">
+                <TabsContent value="others" id="fin-others" className={sectionClass("fin-others")}>
                   <Tabs
                     value={otherFinishesTab}
-                    onValueChange={setOtherFinishesTab}
+                    onValueChange={(v) => { markTabVisited(`6:others:${v}`); setOtherFinishesTab(v); }}
                   >
                     <TabsList className="grid w-full grid-cols-3 mb-3">
                       <TabsTrigger value="kitchen-wardrobes">
@@ -1118,6 +1338,10 @@ export default function QuoteBuilderPage() {
                       <KitchenAndWardrobesCalculator
                         wardrobes={wardrobes}
                         setWardrobes={setWardrobes}
+                        kitchenCabinets={kitchenCabinets}
+                        setKitchenCabinets={setKitchenCabinets}
+                        countertops={countertops}
+                        setCountertops={setCountertops}
                         quote={quoteData}
                         materialPrices={materials}
                       />
@@ -1133,6 +1357,7 @@ export default function QuoteBuilderPage() {
                         }
                         materialPrices={materials}
                         readonly={false}
+                        wallSections={quoteData.wallSections || []}
                       />
                     </TabsContent>
                     <TabsContent value="otherFinishes">
@@ -1147,6 +1372,7 @@ export default function QuoteBuilderPage() {
                   </Tabs>
                 </TabsContent>
               </Tabs>
+              {renderTabNext(6, finishesTab, finishesTab === "walling" ? wallingFinishesTab : finishesTab === "others" ? otherFinishesTab : undefined)}
             </div>
           </QuoteGuidanceSidebar>
         );
@@ -1163,7 +1389,7 @@ export default function QuoteBuilderPage() {
             title={`${extrasTab.charAt(0).toUpperCase() + extrasTab.slice(1)} Guide`}
           >
             <div className="space-y-6">
-              <Tabs value={extrasTab} onValueChange={setExtrasTab}>
+              <Tabs value={extrasTab} onValueChange={(v) => { markTabVisited(`7:${v}`); setExtrasTab(v); }}>
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="equipment">Equipment</TabsTrigger>
                   <TabsTrigger value="services">Services & Extras</TabsTrigger>
@@ -1211,6 +1437,7 @@ export default function QuoteBuilderPage() {
                   />
                 </TabsContent>
               </Tabs>
+              {renderTabNext(7, extrasTab)}
             </div>
           </QuoteGuidanceSidebar>
         );
@@ -1220,6 +1447,7 @@ export default function QuoteBuilderPage() {
             guidanceData={preliminariesGuidance}
             title="Preliminaries Builder Guide"
           >
+            <div id="prelim-builder" className={sectionClass("prelim-builder")}>
             <PreliminariesBuilder
               quoteData={quoteData}
               onPreliminariesUpdate={setPreliminaries}
@@ -1227,6 +1455,7 @@ export default function QuoteBuilderPage() {
                 setQuoteData((prev) => ({ ...prev, preliminaries: sections }))
               }
             />
+            </div>
           </QuoteGuidanceSidebar>
         );
       case 9:
@@ -1471,6 +1700,19 @@ export default function QuoteBuilderPage() {
                 </div>
               </div>
 
+              <StepErrorSummary errors={visibleErrors} onSelect={focusStepError} />
+              {prepTabLabel && (
+                <CalculatingModal
+                  title={`Preparing ${prepTabLabel}…`}
+                  detail="Measuring quantities and applying standard rates"
+                />
+              )}
+              {calculationLoading && (
+                <CalculatingModal
+                  title="Calculating quote…"
+                  detail="Building BOQ totals from every step"
+                />
+              )}
               {renderStepContent()}
             </div>
           </div>

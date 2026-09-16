@@ -3,6 +3,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { FinishElement } from "@/hooks/useUniversalFinishesCalculator";
+import { catalogArray } from "@/utils/materialCatalog";
 
 export interface WallingCalculation {
   id: string;
@@ -53,9 +54,9 @@ function getWallingRate(finish: FinishElement, prices: any[]): number {
 
   // Search in all three material subarrays
   const allMaterials = [
-    ...(wallingCategory.type?.internalWallingMaterials || []),
-    ...(wallingCategory.type?.externalWallingMaterials || []),
-    ...(wallingCategory.type?.tilingMaterials || []),
+    ...catalogArray(wallingCategory.type?.internalWallingMaterials),
+    ...catalogArray(wallingCategory.type?.externalWallingMaterials),
+    ...catalogArray(wallingCategory.type?.tilingMaterials),
   ];
 
   // Find material by name

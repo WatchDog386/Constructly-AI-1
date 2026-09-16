@@ -2,7 +2,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { User, LogOut, HelpCircle, Settings2, ChevronDown, } from "lucide-react";
+import { User, LogOut, HelpCircle, Settings2, ChevronDown, Building2, MapPin, } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -19,8 +19,27 @@ const TopNavbar = () => {
     navigate("/");
   };
 
+  const companyName = profile?.company || "";
+  const city = profile?.location || profile?.country || "";
+
   return (
-    <nav className="flex items-center gap-2 ml-auto">
+    <nav className="flex items-center gap-4 ml-auto">
+      {(companyName || city) && (
+        <div className="hidden md:flex items-center gap-4 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300">
+          {companyName && (
+            <span className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-white">
+              <Building2 className="w-3.5 h-3.5 text-[#D85C2C]" />
+              {companyName}
+            </span>
+          )}
+          {city && (
+            <span className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+              <MapPin className="w-3.5 h-3.5" />
+              {city}
+            </span>
+          )}
+        </div>
+      )}
       <ThemeToggle />
 
       {user && (

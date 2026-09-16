@@ -33,6 +33,8 @@ import {
   Plus,
   RefreshCw,
   HardDriveDownload,
+  BedDouble,
+  Layers,
 } from "lucide-react";
 import { ExtractedPlan, usePlan } from "@/contexts/PlanContext";
 import { usePlanUpload } from "@/hooks/usePlanUpload";
@@ -151,7 +153,6 @@ function EditableDoorWindow({
   frameTypes,
 }: EditableDoorWindowProps) {
   return (
-    <div className="p-3 border rounded-none bg-white dark:bg-slate-800/50 space-y-3">
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
         <Select
           value={item.sizeType}
@@ -251,7 +252,6 @@ function EditableDoorWindow({
           <Trash2 className="w-3 h-3" />
         </Button>
       </div>
-    </div>
   );
 }
 
@@ -473,12 +473,11 @@ const WallDimensionsEditor = ({
         <BarChart3 className="w-5 h-5 text-[#D85C2C]" />
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">Wall Structure</h3>
       </div>
-        <div>
-          <h4 className="text-foreground mb-4 flex items-center">
-            <Ruler className="w-4 h-4 mr-2 text-muted-foreground" /> Wall
-            Dimensions
-          </h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <h4 className="text-foreground mb-4 flex items-center">
+          <Ruler className="w-4 h-4 mr-2 text-muted-foreground" /> Wall
+          Dimensions
+        </h4>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               {
                 label: "External Wall Perimeter (m)",
@@ -523,7 +522,6 @@ const WallDimensionsEditor = ({
               </div>
             ))}
           </div>
-        </div>
     </div>
   );
 };
@@ -698,9 +696,7 @@ const DoorWindowSection = ({
       </div>
       <div className="space-y-4">
         {plan.wallSections.map((section, sectionIdx) => (
-          <div
-            key={sectionIdx}
-          >
+          <React.Fragment key={sectionIdx}>
             <h5 className="mb-3 capitalize flex items-center text-sm font-medium text-gray-900 dark:text-white">
               <DoorOpen className="w-4 h-4 mr-2 text-[#D85C2C]" />{" "}
               {section.type} Walls
@@ -789,6 +785,207 @@ const DoorWindowSection = ({
                 </p>
               )}
             </div>
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ========== Rooms Schedule (editable, verbatim plan names) ==========
+const RoomsSection = ({
+  plan,
+  onChange,
+}: {
+  plan: ExtractedPlan;
+  onChange: (updatedPlan: ExtractedPlan) => void;
+}) => {
+  const rooms = plan.rooms || [];
+  const updateRoom = (index: number, field: string, value: any) => {
+    const updated = rooms.map((r, i) => (i === index ? { ...r, [field]: value } : r));
+    onChange({ ...plan, rooms: updated });
+  };
+  const removeRoom = (index: number) => {
+    onChange({ ...plan, rooms: rooms.filter((_, i) => i !== index) });
+  };
+  const addRoom = () => {
+    onChange({
+      ...plan,
+      rooms: [
+        ...rooms,
+        { name: `Room ${rooms.length + 1}`, lengthM: 0, widthM: 0, floor: "ground" },
+      ],
+    });
+  };
+  const totalArea = rooms.reduce(
+    (s, r) => s + (Number(r.lengthM) || 0) * (Number(r.widthM) || 0),
+    0,
+  );
+  return (
+    <div className="mb-8">
+      <div className="flex items-center gap-2 mb-4">
+        <BedDouble className="w-5 h-5 text-[#D85C2C]" />
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+          Rooms Schedule {rooms.length > 0 && (
+            <span className="text-xs font-normal text-muted-foreground ml-2">
+              {rooms.length} spaces · {totalArea.toFixed(2)} m²
+            </span>
+          )}
+        </h3>
+        <Button size="sm" variant="outline" onClick={addRoom} className="ml-auto">
+          <Plus className="w-3 h-3 mr-1" /> Add Room
+        </Button>
+      </div>
+      {rooms.length === 0 ? (
+        <p className="text-xs text-muted-foreground italic">
+          No rooms extracted — add them manually or re-analyze the plan.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {rooms.map((room, i) => {
+            const area = (Number(room.lengthM) || 0) * (Number(room.widthM) || 0);
+            return (
+              <div key={i} className="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+                <div className="col-span-2">
+                  <Label className="text-xs text-muted-foreground">Room name (as on plan)</Label>
+                  <Input
+                    value={room.name || ""}
+                    onChange={(e) => updateRoom(i, "name", e.target.value)}
+                    className="mt-1 h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Length (m)</Label>
+                  <Input
+                    type="number" step="0.01" min="0"
+                    value={room.lengthM ?? ""}
+                    onChange={(e) => updateRoom(i, "lengthM", parseFloat(e.target.value) || 0)}
+                    className="mt-1 h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Width (m)</Label>
+                  <Input
+                    type="number" step="0.01" min="0"
+                    value={room.widthM ?? ""}
+                    onChange={(e) => updateRoom(i, "widthM", parseFloat(e.target.value) || 0)}
+                    className="mt-1 h-8 text-sm"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Area (m²)</Label>
+                  <div className="mt-1 h-8 flex items-center text-sm font-semibold">{area.toFixed(2)}</div>
+                </div>
+                <div className="flex justify-end">
+                  <Button size="sm" variant="ghost" onClick={() => removeRoom(i)} className="h-8 w-8 p-0">
+                    <Trash2 className="w-4 h-4 text-red-500" />
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ========== Full extraction summary (everything the BOQ will use) ==========
+const ExtractionSummary = ({ plan }: { plan: ExtractedPlan }) => {
+  const num = (v: any) => {
+    const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const groups: { title: string; rows: string[] }[] = [];
+
+  const fc = plan.finishes_calculations;
+  if (fc) {
+    const cats: [string, any[] | undefined][] = [
+      ["Flooring", fc.flooring as any[]],
+      ["Ceiling", fc.ceiling as any[]],
+      ["Wall finishes", (fc as any)["wall-finishes"]],
+      ["Joinery", fc.joinery as any[]],
+      ["External", fc.external as any[]],
+    ];
+    const rows = cats
+      .filter(([, items]) => Array.isArray(items) && items.length > 0)
+      .map(([label, items]) => {
+        const area = (items as any[]).reduce((s, it) => s + num(it?.area), 0);
+        return `${label}: ${(items as any[]).length} items · ${area.toFixed(2)} m²`;
+      });
+    if (rows.length > 0) groups.push({ title: "Finishes", rows });
+  }
+
+  if (Array.isArray(plan.earthworks) && plan.earthworks.length > 0) {
+    groups.push({
+      title: "Earthworks",
+      rows: plan.earthworks.map((w: any) => {
+        const vol = num(w?.volumeM3);
+        const area = num(w?.areaM2);
+        return `${w?.type || "item"}${vol > 0 ? ` · ${vol.toFixed(2)} m³` : area > 0 ? ` · ${area.toFixed(2)} m²` : ""}`;
+      }),
+    });
+  }
+
+  if (Array.isArray(plan.concreteStructures) && plan.concreteStructures.length > 0) {
+    const byEl: Record<string, number> = {};
+    plan.concreteStructures.forEach((c: any) => {
+      const k = String(c?.element || "other");
+      byEl[k] = (byEl[k] || 0) + 1;
+    });
+    groups.push({
+      title: "Concrete",
+      rows: Object.entries(byEl).map(([k, v]) => `${k}: ${v}`),
+    });
+  }
+
+  const rebarCount = (plan.reinforcement || []).length + (plan.bar_schedule || []).length;
+  if (rebarCount > 0) groups.push({ title: "Reinforcement", rows: [`${rebarCount} entries${plan.bar_schedule?.length ? " (BBS)" : ""}`] });
+
+  if (plan.roofing) {
+    groups.push({
+      title: "Roofing",
+      rows: [
+        `${plan.roofing.roofType || "roof"} · pitch ${plan.roofing.pitchDegrees ?? "?"}° · footprint ${num(plan.roofing.footprintAreaM2).toFixed(2)} m²`,
+      ],
+    });
+  }
+
+  const plumbCount = (plan.plumbing || []).length;
+  const fixtureCount = (plan.plumbing || []).reduce(
+    (s: number, x: any) => s + (x?.fixtures || []).reduce((a: number, f: any) => a + (Number(f?.count) || 0), 0),
+    0,
+  );
+  if (plumbCount > 0) groups.push({ title: "Plumbing", rows: [`${plumbCount} systems · ${fixtureCount} fixtures`] });
+
+  const elecCount = (plan.electrical || []).length;
+  const pointCount = (plan.electrical || []).reduce((s: number, x: any) => {
+    const cnt = (arr: any[]) => (arr || []).reduce((a: number, o: any) => a + (Number(o?.count) || Number(o?.quantity) || 0), 0);
+    return s + cnt(x?.outlets) + cnt(x?.lighting) + cnt(x?.cables);
+  }, 0);
+  if (elecCount > 0) groups.push({ title: "Electrical", rows: [`${elecCount} systems · ${pointCount} points`] });
+
+  const equipCount =
+    (plan.equipment?.equipmentData?.standardEquipment || []).length +
+    (plan.equipment?.equipmentData?.customEquipment || []).length;
+  if (equipCount > 0) groups.push({ title: "Equipment", rows: [`${equipCount} items`] });
+
+  if (groups.length === 0) return null;
+  return (
+    <div className="mb-8">
+      <div className="flex items-center gap-2 mb-4">
+        <Layers className="w-5 h-5 text-[#D85C2C]" />
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white">Extraction Summary</h3>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {groups.map((g) => (
+          <div key={g.title}>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{g.title}</p>
+            <ul className="text-sm space-y-0.5">
+              {g.rows.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
@@ -1585,6 +1782,11 @@ const UploadPlan = () => {
                         plan={editablePlan}
                         onChange={setEditablePlan}
                       />
+                      <RoomsSection
+                        plan={editablePlan}
+                        onChange={setEditablePlan}
+                      />
+                      <ExtractionSummary plan={editablePlan} />
 
                       <div className="space-y-6 mt-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
