@@ -92,18 +92,20 @@ const Marketplace = () => {
 
   const ranked = useMemo(() => findRealShops(query, category), [query, category]);
   const searching = query.trim().length > 0 || category !== "All";
+  const hasQuery = query.trim().length > 0;
 
   // When idle show every real shop centered; when searching show ranked hits.
+  // Best bet + match % only apply to a text search, not category-only browsing.
   const allAsRanked = useMemo(() => REAL_SHOPS.map((shop) => ({ shop, score: 0 })), []);
   const visible = searching ? ranked : allAsRanked;
-  const spotlight = searching ? ranked[0] : undefined;
+  const spotlight = hasQuery ? ranked[0] : undefined;
   const grid = searching && spotlight ? ranked.slice(1) : visible;
 
   const spotlightScore = spotlight ? Math.round(spotlight.score) : 0;
   const SpotlightIcon = spotlight ? TYPE_META[spotlight.shop.type].Icon : Store;
 
   return (
-    <div className="min-h-screen w-full bg-[#f6f4ef] text-neutral-900 animate-fade-in dark:bg-[#08090b] dark:text-white">
+    <div className="min-h-screen w-full animate-fade-in transition-colors duration-500 bg-white text-neutral-900 dark:bg-[#08090b] dark:text-white">
       <main className="flex w-full flex-col pb-10">
         <div className="flex w-full items-start">
           <MarketplaceSidebarPanel />
@@ -273,7 +275,7 @@ const Marketplace = () => {
 
                       <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
                         <Badge className={meta.chip}>{meta.label}</Badge>
-                        {searching && (
+                        {hasQuery && (
                           <Badge variant="secondary" className="text-[10px] font-black">
                             {Math.round(score)}% match
                           </Badge>

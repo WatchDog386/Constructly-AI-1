@@ -5,7 +5,25 @@
 // Shares query + category via the store.
 
 import { useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import {
+  BrickWall,
+  DoorOpen,
+  Droplets,
+  Factory,
+  Hammer,
+  Home,
+  Layers,
+  LayoutGrid,
+  Mountain,
+  PaintBucket,
+  Plug,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  Store,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -24,6 +42,23 @@ import {
 } from "@/stores/marketplaceSearch";
 
 const POPULAR = ["cement", "mabati", "tiles", "paint", "steel Y12", "water tank"];
+
+// Real identity color per category — bare icons, no container wrap.
+const CATEGORY_STYLE: Record<string, { text: string; icon: typeof Store }> = {
+  All: { text: "text-[#D85C2C]", icon: Store },
+  "Cement & Concrete": { text: "text-stone-500", icon: Layers },
+  "Steel & Rebar": { text: "text-slate-500", icon: Wrench },
+  "Blocks & Bricks": { text: "text-orange-600", icon: BrickWall },
+  "Timber & Plywood": { text: "text-amber-600", icon: Hammer },
+  Roofing: { text: "text-red-500", icon: Home },
+  Electrical: { text: "text-yellow-500", icon: Zap },
+  Plumbing: { text: "text-sky-500", icon: Droplets },
+  "Paint & Finishes": { text: "text-fuchsia-500", icon: PaintBucket },
+  "Floor & Wall Tiles": { text: "text-teal-500", icon: LayoutGrid },
+  "Doors & Windows": { text: "text-indigo-500", icon: DoorOpen },
+  "Hardware & Tools": { text: "text-zinc-500", icon: Plug },
+  "Sand & Aggregates": { text: "text-yellow-600", icon: Mountain },
+};
 
 function countFor(c: string): number {
   if (c === "All") return REAL_SHOPS.length;
@@ -56,9 +91,11 @@ function SearchField() {
 function CategoryList({ onPick }: { onPick?: () => void }) {
   const category = useMarketplaceCategory();
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-1">
       {["All", ...MARKETPLACE_CATEGORIES].map((c) => {
         const active = category === c;
+        const style = CATEGORY_STYLE[c] ?? { text: "text-neutral-500", icon: LayoutGrid };
+        const Icon = style.icon;
         return (
           <button
             key={c}
@@ -66,19 +103,24 @@ function CategoryList({ onPick }: { onPick?: () => void }) {
               setMarketplaceCategory(active ? "All" : c);
               onPick?.();
             }}
-            className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-bold transition-colors ${
+            className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${
               active
-                ? "bg-[#1C2F4A] text-white"
-                : "text-neutral-600 hover:bg-orange-50 hover:text-neutral-900"
+                ? "bg-[#1C2F4A] text-white shadow"
+                : "text-neutral-600 hover:bg-orange-50 hover:text-neutral-900 dark:text-white/70 dark:hover:bg-white/5 dark:hover:text-white"
             }`}
           >
-            <span className="truncate">{c === "All" ? "Everything" : c}</span>
-            <span className="flex shrink-0 items-center gap-1.5">
-              <span className={`text-[10px] font-bold ${active ? "text-white/70" : "text-neutral-400"}`}>
-                {countFor(c)}
-              </span>
-              {active && <span className="text-[10px]">●</span>}
+            <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : style.text}`} />
+            <span className="min-w-0 flex-1 truncate text-[13px] font-bold">
+              {c === "All" ? "Everything" : c}
             </span>
+            <span
+              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-black ${
+                active ? "bg-white/15 text-white" : "bg-neutral-100 text-neutral-500 dark:bg-white/10 dark:text-white/60"
+              }`}
+            >
+              {countFor(c)}
+            </span>
+            {active && <span className="shrink-0 text-[10px]">●</span>}
           </button>
         );
       })}
@@ -90,13 +132,19 @@ function CategoryList({ onPick }: { onPick?: () => void }) {
 const MarketplaceSidebarPanel = () => {
   const category = useMarketplaceCategory();
   const query = useMarketplaceQuery();
-  const marketplace = REAL_SHOPS.filter((s) => s.type === "marketplace").length;
-  const manufacturer = REAL_SHOPS.filter((s) => s.type === "manufacturer").length;
-  const retailer = REAL_SHOPS.filter((s) => s.type === "retailer").length;
+  const isFiltered = category !== "All" || query.trim() !== "";
+  const stats = [
+    { Icon: Store, cls: "text-emerald-600 dark:text-emerald-400", n: REAL_SHOPS.filter((s) => s.type === "marketplace").length, label: "markets" },
+    { Icon: Factory, cls: "text-blue-600 dark:text-blue-400", n: REAL_SHOPS.filter((s) => s.type === "manufacturer").length, label: "brands" },
+    { Icon: ShoppingBag, cls: "text-orange-600 dark:text-orange-400", n: REAL_SHOPS.filter((s) => s.type === "retailer").length, label: "shops" },
+  ];
 
   return (
     <aside className="sticky top-16 mr-2 hidden h-[calc(100vh-4rem)] w-72 flex-shrink-0 overflow-y-auto p-4 lg:block">
-      <div className="mb-2 px-1">
+      <div className="mb-4 px-1">
+        <p className="mb-1.5 text-[10px] font-black uppercase tracking-[1.5px] text-neutral-400">
+          Search shops
+        </p>
         <SearchField />
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
           <span className="font-semibold text-neutral-700">Popular:</span>{" "}
@@ -115,23 +163,31 @@ const MarketplaceSidebarPanel = () => {
           ))}
         </p>
       </div>
-      <div className="mb-3 flex items-center justify-between px-1">
-        <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-neutral-500 dark:text-white/50">
-          <SlidersHorizontal className="h-4 w-4 text-[#D85C2C]" /> Refine results
+      <div className="mb-2 flex items-center justify-between px-1">
+        <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[1.5px] text-neutral-400">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#D85C2C]" /> Category
         </h3>
-        {category !== "All" && (
+        {isFiltered && (
           <button
-            onClick={() => setMarketplaceCategory("All")}
+            onClick={() => {
+              setMarketplaceCategory("All");
+              setMarketplaceQuery("");
+            }}
             className="text-[11px] font-bold text-[#D85C2C] hover:underline"
           >
-            Clear
+            Clear all
           </button>
         )}
       </div>
       <CategoryList />
-      <p className="mt-3 border-t border-neutral-200 px-1 pt-3 text-[11px] font-semibold uppercase tracking-[1.2px] text-neutral-400">
-        {marketplace} markets · {manufacturer} brands · {retailer} shops
-      </p>
+      <div className="mt-3 space-y-1.5 border-t border-neutral-200 px-1 pt-3">
+        {stats.map(({ Icon, cls, n, label }) => (
+          <div key={label} className="flex items-center gap-2 text-[11px] font-semibold text-neutral-500">
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${cls}`} />
+            <span className="font-black text-neutral-700 dark:text-white/80">{n}</span> {label}
+          </div>
+        ))}
+      </div>
     </aside>
   );
 };
