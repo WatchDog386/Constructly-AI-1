@@ -47,7 +47,6 @@ import {
   Lock,
 } from "lucide-react";
 import { QuoteExportDialog } from "@/components/QuoteExportDialog";
-import { quotePaymentService } from "@/services/quotePaymentService";
 import { set } from "date-fns";
 const ViewAllQuotes = () => {
   const { fetchQuotes, quotes, loading, deleteQuote } = useQuotes();
@@ -63,9 +62,6 @@ const ViewAllQuotes = () => {
     useState<any>(null);
   const [deletingQuote, setDeletingQuote] = useState<string | null>(null);
   const [quotesRefreshKey, setQuotesRefreshKey] = useState(0);
-  const [paymentStatuses, setPaymentStatuses] = useState<
-    Record<string, boolean>
-  >({});
 
   useEffect(() => {
     return () => {
@@ -93,28 +89,8 @@ const ViewAllQuotes = () => {
   useEffect(() => {
     if (user && profile !== null && isMountedRef.current) {
       fetchQuotes();
-      // Load payment statuses for all quotes
-      loadPaymentStatuses();
     }
   }, [fetchQuotes, user, profile, quotesRefreshKey, location]);
-
-  const loadPaymentStatuses = async () => {
-    if (!quotes.length) return;
-    const statuses: Record<string, boolean> = {};
-    for (const quote of quotes) {
-      try {
-        const isPaid = await quotePaymentService.isQuotePaid(quote.id);
-        statuses[quote.id] = isPaid;
-      } catch (error) {
-        console.error(
-          `Error checking payment status for quote ${quote.id}:`,
-          error,
-        );
-        statuses[quote.id] = false;
-      }
-    }
-    setPaymentStatuses(statuses);
-  };
 
   const [filteredQuotes, setFilteredQuotes] = useState<any[]>([]);
 
@@ -309,16 +285,6 @@ const ViewAllQuotes = () => {
                           {quote.status.charAt(0).toUpperCase() +
                             quote.status.slice(1).replace("_", " ")}
                         </Badge>
-                        {paymentStatuses[quote.id] ? (
-                          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                            ✓ Paid
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">
-                            <Lock className="w-3 h-3 mr-1" />
-                            Unpaid
-                          </Badge>
-                        )}
                         <div className="text-right">
                           <div className="sm:text-2xl text-lg font-bold text-[hsl(217,46%,20%)] dark:text-white">
                             KSh{" "}

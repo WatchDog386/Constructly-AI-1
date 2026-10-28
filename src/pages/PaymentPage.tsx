@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { PAYMENTS_ENABLED } from "@/config/payments";
 import {
   CreditCard,
   Check,
@@ -18,6 +19,11 @@ import {
 const PaymentPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  if (!PAYMENTS_ENABLED) {
+    navigate("/dashboard");
+    return null;
+  }
 
   if (!user) {
     navigate("/dashboard");

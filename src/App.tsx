@@ -3,12 +3,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HashRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route, useNavigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import UpdateNotifier from "@/components/UpdateNotifier";
+import { PAYMENTS_ENABLED } from "@/config/payments";
 import { useEffect, useState } from "react";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
@@ -41,6 +43,7 @@ const queryClient = new QueryClient();
 const AppContent = () => {
   const [isDark, setIsDark] = useState(false);
   const isOnline = useOnlineStatus();
+  const navigate = useNavigate();
   const isElectron =
     typeof window !== "undefined" && window.electronAPI !== undefined;
 
@@ -158,7 +161,30 @@ return (
           path="/payments/quote"
           element={
             <ProtectedRoute>
-              <AppLayout><QuotePaymentPage /></AppLayout>
+              <AppLayout>
+                {PAYMENTS_ENABLED ? (
+                  <QuotePaymentPage />
+                ) : (
+                  <div className="min-h-screen flex items-center justify-center p-4">
+                    <Card className="w-full max-w-md text-center">
+                      <CardHeader>
+                        <CardTitle>Payments Disabled</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-muted-foreground">
+                          Payment processing is currently disabled. All quotes
+                          are fully accessible without payment.
+                        </p>
+                      </CardContent>
+                      <CardFooter>
+                        <Button onClick={() => navigate("/quotes/all")}>
+                          Back to Quotes
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </div>
+                )}
+              </AppLayout>
             </ProtectedRoute>
           }
         />

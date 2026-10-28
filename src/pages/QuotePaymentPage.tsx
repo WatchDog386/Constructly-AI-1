@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PAYMENTS_ENABLED } from "@/config/payments";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,12 @@ const QuotePaymentPage = () => {
   const location = useLocation();
   const { user } = useAuth();
   const { toast } = useToast();
+
+  if (!PAYMENTS_ENABLED) {
+    navigate("/quotes/all");
+    return null;
+  }
+
   const {
     quoteId,
     quoteTitle,
