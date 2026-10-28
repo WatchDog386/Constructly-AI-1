@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>jtech ai - Splash Screen</title>
+  <style>
+    /* Reset and base layout */
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #09090b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .splash-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ai-orb {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+      box-shadow: 0 0 40px rgba(79, 172, 254, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.4);
+      margin-bottom: 30px;
+      filter: blur(1px);
+      animation: pulseOrb 2s infinite ease-in-out alternate, spinOrb 6s linear infinite;
+    }
+
+    .logo-text {
+      color: #ffffff;
+      font-size: 2.5rem;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      margin: 0;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+      animation-delay: 0.5s;
+    }
+
+    .logo-text span {
+      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    @keyframes pulseOrb {
+      0% { 
+        transform: scale(0.95); 
+        box-shadow: 0 0 20px rgba(79, 172, 254, 0.3); 
+      }
+      100% { 
+        transform: scale(1.05); 
+        box-shadow: 0 0 60px rgba(79, 172, 254, 0.8); 
+      }
+    }
+
+    @keyframes spinOrb {
+      0% { filter: hue-rotate(0deg) blur(1px); }
+      100% { filter: hue-rotate(360deg) blur(1px); }
+    }
+
+    @keyframes fadeInUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="splash-container">
+    <div class="ai-orb"></div>
+    <h1 class="logo-text">jtech <span>ai</span></h1>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,1 @@
+ALTER TABLE public.quote_payments ENABLE ROW LEVEL SECURITY;
