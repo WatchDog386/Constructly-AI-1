@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import UpdateNotifier from "@/components/UpdateNotifier";
 import { PAYMENTS_ENABLED } from "@/config/payments";
 import { useEffect, useState } from "react";
