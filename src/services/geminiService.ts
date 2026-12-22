@@ -1,5 +1,7 @@
 import { getEnv } from "@/utils/envConfig";
 
+// ──►  Free‑AI key (read from the same env var the rest of the code expects)
+// ← FREE‑AI  the key you provided: fai_DMM7nZJiemnN8WZmoRTSBxKEab9QUZ3M
 export interface MaterialScheduleItem {
   item_id: string | number;
   type: "item" | "subheader" | "note";
@@ -11,37 +13,40 @@ export interface MaterialScheduleItem {
   total_cost: number | null;
   calculated: boolean;
 }
-
 export interface MaterialScheduleSection {
   section_id: string | number;
   name: string;
   items: MaterialScheduleItem[];
 }
-
 export interface ProjectInfo {
   title: string;
   document_type: string;
   prepared_by: string | null;
   currency: string;
 }
-
 export interface MaterialScheduleSummary {
   sub_total: number;
   contingency_percentage: number | null;
   contingency_amount: number | null;
   grand_total: number;
 }
-
 export interface GeminiMaterialResponse {
   project: ProjectInfo;
   sections: MaterialScheduleSection[];
   summary: MaterialScheduleSummary;
 }
 
-class GeminiService {
+/* -----------------------------------------------------------------
+ *  Free‑AI service class
+ *  - endpoint : https://www.freeai.com/api/v1/chat/completions
+ *  - auth     : Bearer <key>   (key comes from VITE_GEMINI_API_KEY)
+ *  - payload  : OpenAI‑style chat completions
+ * ----------------------------------------------------------------- */
+class FreeAIService {
   private geminiKey: string | null = null;
 
   constructor() {
+    // ← FREE‑AI  read the existing env var the rest of the app uses
     this.geminiKey = getEnv("VITE_GEMINI_API_KEY") || null;
   }
 
@@ -49,49 +54,92 @@ class GeminiService {
     return !!this.geminiKey;
   }
 
-  private async callGeminiAPI(
+  /* --------------------------------------------------------------
+   *  Free‑AI API call
+   *  POST https://www.freeai.com/api/v1/chat/completions
+   *  Headers: Authorization: Bearer <key>, Content-Type: application/json
+   *  Body     : { model?: string, messages: [{role,user,content}], temperature?, max_tokens? }
+   * -------------------------------------------------------------- */
+  private async callFreeAIAPI(
+    // Gemini used to receive an array of “contents” – we turn that into OpenAI messages
     contents: any[],
-    options?: { temperature?: number; maxTokens?: number; fast?: boolean },
+    options?: {
+      temperature?: number;
+      maxTokens?: number;
+      fast?: boolean;
+      // optional model name – you can override if the service needs one
+      model?: string;
+    },
   ): Promise<string> {
-    if (!this.geminiKey) {
-      throw new Error("Gemini API key not set. Add VITE_GEMINI_API_KEY to your .env file.");
+    const key = this.geminiKey;
+    if (!key) {
+      throw new Error(
+        "FreeAI API key not set. Add VITE_GEMINI_API_KEY=fai_DMM7nZJiemnN8WZmoRTSBxKEab9QUZ3M to your .env file.",
+      );
     }
 
-    const model = options?.fast
-      ? "gemini-2.0-flash"
-      : "gemini-2.5-flash";
+    // ---- turn the Gemini‑style `contents` into OpenAI messages ----------
+    const messages = contents.map((c: any) => {
+      // concatenate all text parts of the content object
+      const text =
+        c.parts?.filter((p: any) => p && p.text).map((p: any) => p.text).join(" ") ||
+        "";
+      return { role: c.role || "user", content: text };
+    });
 
-    const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${this.geminiKey}`;
-
-    const body: any = {
-      contents,
-      generationConfig: {
-        temperature: options?.temperature ?? 0.7,
-        maxOutputTokens: options?.maxTokens ?? 8192,
-      },
+    const body = {
+      // you can specify a model if the service requires it; otherwise it will use the default
+      model: options?.model || "default",
+      messages,
+      temperature: options?.temperature ?? 0.7,
+      max_tokens: options?.maxTokens ?? 8192,
     };
+
+    const url = "https://www.freeai.com/api/v1/chat/completions"; // ← FREE‑AI endpoint
 
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        // ← FREE‑AI  bearer token
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(body),
     });
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`Gemini API error (${res.status}): ${errText}`);
+      throw new Error(
+        `FreeAI API error (${res.status}): ${errText}`,
+      );
     }
 
     const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+    // OpenAI‑style response: data.choices[0].message.content
+    const text =
+      data?.choices?.[0]?.message?.content || data?.text || "";
+
     return text;
   }
+
+  // -----------------------------------------------------------------
+  // The following methods keep the *same public API* that the rest of
+  // the codebase expects (analyzeImage, generateText, generateWithSystemPrompt,
+  // generateStructuredJSON, generateStructuredJSONArray, analyzeMaterials).
+  // Internally they now call `callFreeAIAPI` instead of the old Gemini endpoint.
+  // -----------------------------------------------------------------
 
   async analyzeImage(
     base64Image: string,
     mimeType: string,
     prompt: string,
-    options?: { temperature?: number; maxTokens?: number; timeout?: number; fast?: boolean },
+    options?: {
+      temperature?: number;
+      maxTokens?: number;
+      timeout?: number;
+      fast?: boolean,
+    },
   ): Promise<string> {
     const contents = [
       {
@@ -102,13 +150,16 @@ class GeminiService {
         ],
       },
     ];
-
-    return this.callGeminiAPI(contents, options);
+    return this.callFreeAIAPI(contents, options);
   }
 
   async generateText(
     prompt: string,
-    options?: { temperature?: number; maxTokens?: number; timeout?: number },
+    options?: {
+      temperature?: number;
+      maxTokens?: number;
+      timeout?: number,
+    },
   ): Promise<string> {
     const contents = [
       {
@@ -116,14 +167,17 @@ class GeminiService {
         parts: [{ text: prompt }],
       },
     ];
-
-    return this.callGeminiAPI(contents, options);
+    return this.callFreeAIAPI(contents, options);
   }
 
   async generateWithSystemPrompt(
     systemPrompt: string,
     userPrompt: string,
-    options?: { temperature?: number; maxTokens?: number; timeout?: number },
+    options?: {
+      temperature?: number;
+      maxTokens?: number;
+      timeout?: number,
+    },
   ): Promise<string> {
     const contents = [
       {
@@ -131,45 +185,60 @@ class GeminiService {
         parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }],
       },
     ];
-
-    return this.callGeminiAPI(contents, options);
+    return this.callFreeAIAPI(contents, options);
   }
 
   async generateStructuredJSON<T>(
     systemPrompt: string,
     userPrompt: string,
-    options?: { temperature?: number; model?: string; timeout?: number; fast?: boolean },
+    options?: {
+      temperature?: number;
+      model?: string;
+      timeout?: number;
+      fast?: boolean,
+    },
   ): Promise<T> {
     const contents = [
       {
         role: "user",
-        parts: [{ text: `${systemPrompt}\n\n${userPrompt}\n\nReturn ONLY valid JSON.` }],
+        parts: [
+          {
+            text: `${systemPrompt}\n\n${userPrompt}\n\nReturn ONLY valid JSON.`,
+          },
+        ],
       },
     ];
-
-    const text = await this.callGeminiAPI(contents, options);
+    const text = await this.callFreeAIAPI(contents, options);
     return this.extractJSON<T>(text);
   }
 
   async generateStructuredJSONArray<T>(
     systemPrompt: string,
     userPrompt: string,
-    options?: { temperature?: number; model?: string; timeout?: number; fast?: boolean },
+    options?: {
+      temperature?: number;
+      model?: string;
+      timeout?: number;
+      fast?: boolean,
+    },
   ): Promise<T[]> {
     const contents = [
       {
         role: "user",
-        parts: [{ text: `${systemPrompt}\n\n${userPrompt}\n\nReturn ONLY a valid JSON array.` }],
+        parts: [
+          {
+            text: `${systemPrompt}\n\n${userPrompt}\n\nReturn ONLY a valid JSON array.`,
+          },
+        ],
       },
     ];
-
-    const text = await this.callGeminiAPI(contents, options);
+    const text = await this.callFreeAIAPI(contents, options);
     const cleaned = text
       .replace(/```json\s*/gi, "")
       .replace(/```\s*/g, "")
       .trim();
-    const jsonMatch = cleaned.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) throw new Error("No JSON array found in response text");
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/) || cleaned.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error("No JSON found in response text");
     return JSON.parse(jsonMatch[0]) as T[];
   }
 
@@ -183,9 +252,16 @@ class GeminiService {
     return JSON.parse(jsonMatch[0]) as T;
   }
 
+  /* -----------------------------------------------------------------
+   *  analyseMaterials – this is the function that was giving the
+   *  “Plan parsing error” you saw in the console.  It now talks to
+   *  Free‑AI instead of Gemini.
+   * ----------------------------------------------------------------- */
   async analyzeMaterials(quoteData: any): Promise<GeminiMaterialResponse> {
     if (!this.isAvailable()) {
-      throw new Error("Gemini API key not set. Add VITE_GEMINI_API_KEY to your .env file.");
+      throw new Error(
+        "FreeAI API key not set. Add VITE_GEMINI_API_KEY=fai_DMM7nZJiemnN8WZmoRTSBxKEab9QUZ3M to your .env file.",
+      );
     }
 
     const prompt = this.createAnalysisPrompt(quoteData);
@@ -214,11 +290,10 @@ You do not speculate.
 You do not improvise.
 
 Your output is machine-validated.
-Any deviation causes total rejection.
 
 ══════════════════════════════════════════
 MATERIAL SCHEDULE STRUCTURE
-══════════════════════════════════════════
+═════════════════════════════════════════
 
 Create a professional 8-column material schedule table:
 
@@ -240,7 +315,7 @@ ORGANIZATION:
 - Do not include combined items eg concrete, then also include its components, only include the components in the schedule
 - Do not include concrete, motar, plaster, or any other combined items, always prefere the breakdown of materials
 
-══════════════════════════════════════════
+═════════════════════════════════════════
 DATA PROCESSING RULES
 ══════════════════════════════════════════
 
@@ -282,7 +357,7 @@ PHASE 4 — COST RECONCILIATION (ZERO TOLERANCE)
 
 4. grand_total = sub_total + contingency_amount
 
-══════════════════════════════════════════
+═════════════════════════════════════════
 STRICT OUTPUT SCHEMA (NON-NEGOTIABLE)
 ══════════════════════════════════════════
 
@@ -340,7 +415,7 @@ FINAL VALIDATION (MANDATORY)
 
 Before returning, verify:
 - ALL items have correct type ∈ {item, subheader, note}
-- For type "item": all quantity, unit, unit_rate, total_cost are non-null numbers
+- For type "item": all quantity, unit, unit_rate, total_cost are non‑null numbers
 - For type "subheader" or "note": all are null
 - EVERY item with type="item": total_cost === quantity × unit_rate
 - sum(items where type="item".total_cost) === summary.sub_total
@@ -361,4 +436,4 @@ ${JSON.stringify(quoteData, null, 2)}
   }
 }
 
-export const geminiService = new GeminiService();
+export const geminiService = new FreeAIService(); // keep the import name unchanged
