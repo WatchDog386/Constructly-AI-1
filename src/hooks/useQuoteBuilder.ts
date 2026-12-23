@@ -2540,7 +2540,7 @@ export const useQuoteBuilder = () => {  const location = useLocation();
           region: quoteData.region,
           project_type: quoteData.project_type,
           custom_specs: quoteData.custom_specs || null,
-          status: "draft",
+          status: "completed",
           wallDimensions: quoteData.wallDimensions,
           wallSections: quoteData.wallSections,
           wallProperties: quoteData.wallProperties,
